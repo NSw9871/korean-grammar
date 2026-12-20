@@ -560,7 +560,8 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
   background:var(--chalk);color:var(--on-chalk);padding:3px 7px;border-radius:6px;
 }
 .condbox .slots{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.placed{touch-action:none;-webkit-user-select:none;user-select:none}
+.placed{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.placed *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 .placed.dragging{opacity:.32;animation:none;transform:none}
 .placed.ins::before,.placed.insend::after{
   content:"";position:absolute;top:3px;bottom:3px;width:3px;border-radius:3px;
@@ -6236,6 +6237,7 @@ function rightLabels(it){ return rightOrder(it).map(function(k){ return it.pairs
    6. 렌더
    ========================================================= */
 function render(){
+  if(!dragState) removeAllGhosts();
   var keepY = 0;
   if(keepScroll){ try{ keepY = window.scrollY || 0; }catch(e){} }
   document.getElementById("status").innerHTML = renderStatus();
@@ -6712,27 +6714,57 @@ function clearInsMarks(){
     try{ els[i].classList.remove("ins","insend","dragging"); }catch(e){}
   }
 }
-function clearGhost(){
+function removeGhostNode(g){
+  if(!g) return;
+  try{ if(g.parentNode) g.parentNode.removeChild(g); }catch(e){}
+}
+function removeAllGhosts(){
   try{
-    if(dragState && dragState.ghost && dragState.ghost.parentNode) dragState.ghost.parentNode.removeChild(dragState.ghost);
+    var gs = document.querySelectorAll ? document.querySelectorAll(".dragghost,.drag-ghost") : [];
+    for(var i=gs.length-1;i>=0;i--) removeGhostNode(gs[i]);
   }catch(e){}
+  try{
+    if(document.body && document.body.querySelectorAll){
+      var gs2 = document.body.querySelectorAll(".dragghost,.drag-ghost");
+      for(var j=gs2.length-1;j>=0;j--) removeGhostNode(gs2[j]);
+    }
+  }catch(e){}
+}
+function clearGhost(){
+  if(dragState && dragState.ghost){ removeGhostNode(dragState.ghost); dragState.ghost = null; }
+  removeAllGhosts();
+}
+function restorePlacedOpacity(d){
+  try{ if(d && d.el) d.el.classList.remove("dragging","ins","insend"); }catch(e){}
+  try{
+    var stale = document.querySelectorAll ? document.querySelectorAll(".placed.dragging") : [];
+    for(var i=0;i<stale.length;i++){ try{ stale[i].classList.remove("dragging"); }catch(e){} }
+  }catch(e){}
+  clearInsMarks();
 }
 function makeGhost(x, y){
   try{
     if(!dragState || dragState.ghost || !dragState.el) return;
     if(!document.body || !document.createElement) return;
+    removeAllGhosts();                 /* 혹시 남아 있던 고스트를 먼저 모두 치운다 */
     var g = document.createElement("div");
     g.className = "dragghost";
     g.textContent = dragState.el.textContent;
+    if(g.setAttribute) g.setAttribute("aria-hidden", "true");
     g.style.left = x + "px"; g.style.top = y + "px";
     document.body.appendChild(g);
     dragState.ghost = g;
   }catch(e){}
 }
-function beginDrag(p, x, y, el){
+function beginDrag(p, x, y, el, pointerId, pointerType){
   if(last || !draft || !draft.placed) return;
+  if(dragState) finishDrag(false);     /* 이전 드래그가 남아 있으면 먼저 정리 */
+  removeAllGhosts();                   /* 드래그 시작 시 남은 고스트 무조건 전부 제거 */
   swallowClick = false;
-  dragState = { p:p, x0:x, y0:y, moved:false, target:null, el:el || null, ghost:null, lastIdx:null };
+  if(swallowTimer){ clearTimeout(swallowTimer); swallowTimer = null; }
+  dragState = { p:p, x0:x, y0:y, moved:false, target:null, el:el || null, ghost:null, lastIdx:null,
+                pointerId:(pointerId === undefined ? null : pointerId),
+                pointerType:pointerType || null, captureEl:null, captureHandler:null };
 }
 function moveDrag(x, y){
   if(!dragState) return;
@@ -6765,13 +6797,30 @@ function moveDrag(x, y){
   }catch(e){}
   if(dragState.lastIdx !== idx){ dragState.lastIdx = idx; soundTick(); }
 }
-function endDrag(){
+function releaseDragCapture(d, allowRelease){
+  if(!d) return;
+  try{ if(d.captureEl && d.captureHandler && d.captureEl.removeEventListener) d.captureEl.removeEventListener("lostpointercapture", d.captureHandler); }catch(e){}
+  if(allowRelease){
+    try{ if(d.captureEl && d.pointerId !== null && d.captureEl.releasePointerCapture) d.captureEl.releasePointerCapture(d.pointerId); }catch(e){}
+  }
+  d.captureEl = null;
+  d.captureHandler = null;
+}
+function finishDrag(commit){
   if(!dragState) return;
   var d = dragState;
   dragState = null;
-  clearGhost();
-  clearInsMarks();
-  if(!d.moved) return;            /* 움직이지 않았으면 click 핸들러가 카드를 뺀다 */
+  removeGhostNode(d.ghost);
+  d.ghost = null;
+  removeAllGhosts();               /* 어떤 종료 경로에서도 고스트 잔여 0개 */
+  restorePlacedOpacity(d);         /* 원래 카드 opacity·표시 복구 */
+  releaseDragCapture(d, !commit);  /* pointerup은 브라우저가 캡처를 자동 해제한다 */
+  if(!d.moved) return;             /* 움직이지 않았으면 click 핸들러가 카드를 뺀다 */
+  if(!commit){
+    swallowClick = false;
+    if(swallowTimer){ clearTimeout(swallowTimer); swallowTimer = null; }
+    return;
+  }
   swallowClick = true;
   if(swallowTimer) clearTimeout(swallowTimer);
   swallowTimer = setTimeout(function(){ swallowClick = false; swallowTimer = null; }, 400);
@@ -6780,6 +6829,7 @@ function endDrag(){
   render();
   if(to >= 0){ soundTick(); flashPlaced(to); }
 }
+function endDrag(){ finishDrag(true); }
 function flashPlaced(idx){
   if(idx < 0) return;
   try{
@@ -7261,29 +7311,79 @@ document.addEventListener("click", function(ev){
   try{ ev.stopPropagation(); ev.preventDefault(); }catch(e){}
 }, true);
 
+function dragPointerMatches(ev){
+  if(!dragState) return false;
+  if(dragState.pointerId === null) return true;
+  if(ev && ev.pointerId !== undefined && ev.pointerId !== null && ev.pointerId !== dragState.pointerId) return false;
+  return true;
+}
+function onDragLostCapture(ev){
+  if(!dragState) return;
+  if(!dragPointerMatches(ev)) return;
+  finishDrag(false);
+}
+function cancelActiveDrag(){ if(dragState) finishDrag(false); }
+
 document.addEventListener("pointerdown", function(ev){
   if(last || !draft || !draft.placed) return;
+  if(ev.isPrimary === false) return;                 /* 두 번째 손가락은 드래그를 시작하지 않는다 */
+  if(ev.pointerType === "mouse" && ev.button !== undefined && ev.button !== 0) return;
   var t = (ev.target && ev.target.closest) ? ev.target.closest("[data-act='oplace']") : null;
   if(!t) return;
-  beginDrag(parseInt(t.getAttribute("data-p"),10), ev.clientX || 0, ev.clientY || 0, t);
-  try{ if(t.setPointerCapture && ev.pointerId !== undefined) t.setPointerCapture(ev.pointerId); }catch(e){}
+  var pid = (ev.pointerId === undefined) ? null : ev.pointerId;
+  if(dragState){
+    /* 다른 손가락이 들어오면 진행 중인 드래그를 건드리지 않고 무시한다 */
+    if(dragState.pointerId !== null && pid !== null && dragState.pointerId !== pid) return;
+    finishDrag(false);
+  }
+  var p = parseInt(t.getAttribute("data-p"),10);
+  if(isNaN(p)) return;
+  beginDrag(p, ev.clientX || 0, ev.clientY || 0, t, pid, ev.pointerType || null);
+  if(!dragState) return;
+  if(t.setPointerCapture && pid !== null){
+    try{
+      t.setPointerCapture(pid);
+      dragState.captureEl = t;
+      dragState.captureHandler = onDragLostCapture;
+      if(t.addEventListener) t.addEventListener("lostpointercapture", onDragLostCapture);
+    }catch(e){}
+  }
 }, {passive:true});
 
 document.addEventListener("pointermove", function(ev){
-  if(!dragState) return;
+  if(!dragState || !dragPointerMatches(ev)) return;
+  if(ev.pointerType === "mouse" && ev.buttons === 0){ finishDrag(false); return; }
   moveDrag(ev.clientX || 0, ev.clientY || 0);
   if(dragState && dragState.moved){ try{ ev.preventDefault(); }catch(e){} }
 }, {passive:false});
 
-document.addEventListener("pointerup", function(){
-  if(!dragState) return;
-  endDrag();
+document.addEventListener("pointerup", function(ev){
+  if(!dragState || !dragPointerMatches(ev)) return;
+  finishDrag(true);
 }, {passive:true});
 
-document.addEventListener("pointercancel", function(){
-  if(!dragState) return;
-  endDrag();
+document.addEventListener("pointercancel", function(ev){
+  if(!dragState || !dragPointerMatches(ev)) return;
+  finishDrag(false);
 }, {passive:true});
+
+document.addEventListener("lostpointercapture", function(ev){
+  if(!dragState || !dragPointerMatches(ev)) return;
+  finishDrag(false);
+}, true);
+
+document.addEventListener("contextmenu", function(ev){
+  if(last) return;
+  var t = (ev.target && ev.target.closest) ? ev.target.closest("[data-act='oplace']") : null;
+  if(t){ try{ ev.preventDefault(); }catch(e){} }
+}, {passive:false});
+
+/* 창이 포커스를 잃거나 앱이 가려지는 등 중간에 끊겨도 고스트·드래그 상태를 반드시 정리 */
+window.addEventListener("blur", cancelActiveDrag);
+window.addEventListener("pagehide", cancelActiveDrag);
+document.addEventListener("visibilitychange", function(){
+  try{ if(document.hidden || document.visibilityState === "hidden") cancelActiveDrag(); }catch(e){}
+});
 
 /* 창 크기가 바뀌면 지도 길을 다시 그린다 */
 var resizeTimer = null;
@@ -7326,7 +7426,9 @@ window.__KG = {
     },
     overIndex: function(i){ if(!dragState) return null; dragState.moved = true; dragState.target = i; return i; },
     end: function(){ endDrag(); return { swallowed: swallowClick, placed: draft ? draft.placed.slice() : null }; },
-    active: function(){ return !!dragState; }
+    cancel: function(){ finishDrag(false); },
+    active: function(){ return !!dragState; },
+    pointerId: function(){ return dragState ? dragState.pointerId : null; }
   }
 };
 })();
