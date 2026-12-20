@@ -991,6 +991,93 @@ for s in data:
 check("상위-하위 품사 갈래가 같은 문항 선택지에 함께 나오지 않음(중복답안 방지)",
       not dup_hits, sorted(set(dup_hits))[:10])
 
+# ---------- 답 노출(스포일러) 방지 검사 (2026-12-20 제보 '만큼' 계기) ----------
+# 1) 모든 blank 문항의 발문은 '다음 빈 칸에 들어갈 말을 채우세요.'로 통일한다.
+BLANK_Q = "다음 빈 칸에 들어갈 말을 채우세요."
+blank_q_bad = [it["id"] for s in data for it in s["items"] if it["type"] == "blank" and it["q"] != BLANK_Q]
+check("blank 발문 통일: 모든 빈칸 문항 발문이 '다음 빈 칸에 들어갈 말을 채우세요.'",
+      not blank_q_bad, blank_q_bad[:10])
+
+
+def _plain_text(x):
+    return x.replace("[[", "").replace("]]", "")
+
+
+# 2) blank 정답 토큰이 같은 문항의 발문·지문(빈칸 자리 제외)에 그대로 적혀 있지 않아야 한다.
+#    정상 예외는 '가리키는 대상'을 묻는 지시 대상 문항뿐이다. 이 문항은 대명사가 앞말을
+#    가리키는 대상을 찾는 독해 문항이므로 지문 속 앞말이 그대로 정답이 되는 것이 의도된 설계다.
+#    (품사 비교 문항처럼 예문에 답이 되는 낱말이 아니라, 다른 말을 언급한 경우는 정답 토큰과
+#     일치하지 않으므로 걸리지 않는다. 부분 일치까지 잡도록 공백을 뺀 문자열도 함께 본다.)
+BLANK_REF_OK = {"s28q3"}
+blank_spoil = []
+for s in data:
+    for it in s["items"]:
+        if it["type"] != "blank":
+            continue
+        q = _plain_text(it["q"])
+        sent = _plain_text(" ".join(it.get("sent") or [])).replace("___", "")
+        q_ns, sent_ns = q.replace(" ", ""), sent.replace(" ", "")
+        for c in it["chips"]:
+            if c in q or c.replace(" ", "") in q_ns:
+                blank_spoil.append(it["id"] + ":q>chip:" + c)
+        for a in it["a"]:
+            if a in q or a.replace(" ", "") in q_ns:
+                blank_spoil.append(it["id"] + ":q>" + a)
+            if a in sent or a.replace(" ", "") in sent_ns:
+                if it["id"] in BLANK_REF_OK and "가리키" in sent:
+                    continue
+                blank_spoil.append(it["id"] + ":sent>" + a)
+        if len(set(it["chips"])) != len(it["chips"]):
+            blank_spoil.append(it["id"] + ":chips 중복")
+check("blank 정답 토큰이 발문·지문에 그대로 노출되지 않음(지시 대상 s28q3만 정상 예외)",
+      not blank_spoil, blank_spoil[:12])
+blank_ref_ok_valid = all("가리키" in _plain_text(" ".join(by_id[i].get("sent") or [])) for i in BLANK_REF_OK)
+check("blank 지시 대상 예외(s28q3)는 실제로 '가리키는' 대상을 묻는 문항",
+      BLANK_REF_OK <= set(by_id) and blank_ref_ok_valid)
+
+# 3) mc 정답 선지 문자열이 발문·지문에 그대로 적혀 있지 않아야 한다.
+#    정상 예외: ㉠~㉣ 같은 기호 선지(발문이 기호를 열거하는 방식), '가리키는 대상'을 묻는 문항.
+mc_spoil = []
+for s in data:
+    for it in s["items"]:
+        if it["type"] != "mc":
+            continue
+        ans = _plain_text(it["options"][it["a"]])
+        q = _plain_text(it["q"])
+        sent = _plain_text(" ".join(it.get("sent") or []))
+        if re.fullmatch(r"[㉠-㉿]", ans):
+            continue
+        if "가리키는 대상" in q:
+            continue
+        if ans in q:
+            mc_spoil.append(it["id"] + ":q>" + ans)
+        if ans in sent:
+            mc_spoil.append(it["id"] + ":sent>" + ans)
+check("mc 정답 선지가 발문·지문에 그대로 노출되지 않음(기호 선지·지시 대상만 정상 예외)",
+      not mc_spoil, mc_spoil[:12])
+
+# 4) ox 발문·지문에 정답을 직접 밝히는 표시가 없어야 한다.
+ox_spoil = []
+for s in data:
+    for it in s["items"]:
+        if it["type"] != "ox":
+            continue
+        blob = _plain_text(it["q"] + " " + " ".join(it.get("sent") or []))
+        if re.search(r"\(O\)|\(X\)|정답|오답", blob):
+            ox_spoil.append(it["id"])
+check("ox 발문·지문에 정답 표시((O)/(X)·정답 등) 없음", not ox_spoil, ox_spoil[:10])
+
+# 5) 2026-12-20 제보 문항 s4q3('만큼') — 온전한 문장 + 빈칸 2개([의존 명사], [조사])
+_s4 = by_id["s4q3"]
+check("s4q3 '만큼' — 온전한 문장 '노력한 만큼 성과를 얻었다'와 두 빈칸(의존 명사·조사)으로 수정",
+      "노력한 만큼 성과를 얻었다" in " ".join(_s4["sent"])
+      and _s4["a"] == ["의존 명사", "조사"]
+      and sum(line.count("___") for line in _s4["sent"]) == 2
+      and "만큼" not in _s4["chips"])
+check("s4q3 보기: 조사와 보조사를 함께 두지 않아 중복답안 없음",
+      "조사" in _s4["chips"] and "보조사" not in _s4["chips"]
+      and "의존 명사" in _s4["chips"] and len(set(_s4["chips"])) == len(_s4["chips"]))
+
 ctx_all = make_ctx()
 bad_chk = []
 for s in data:
