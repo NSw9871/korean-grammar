@@ -217,7 +217,7 @@ check("첫 로드에는 마이그레이션 표시만 기록(덮어쓰기 없음)
 check("초기 사운드 ON", ctx.eval("window.__KG.sound()") is True)
 map_html = ctx.eval("__html('screen')")
 status_html = ctx.eval("__html('status')")
-check("지도 화면 렌더", "국어 문법 22단계" in map_html and "pathwrap" in map_html)
+check("지도 화면 렌더", "국어 문법 52단계" in map_html and "pathwrap" in map_html)
 check("헤더 사운드 토글 존재", 'data-act="sound"' in status_html and 'class="sndbtn on"' in status_html
       and 'aria-pressed="true"' in status_html and 'aria-label="효과음 끄기"' in status_html)
 check("지도 하단 효과음 버튼 문구", "효과음 켜짐" in map_html)
@@ -401,15 +401,43 @@ ctx_f.eval("__click(" + json.dumps({"data-act": "sound"}) + ")")
 s_f = state(ctx_f)
 check("AudioContext 없는 환경에서도 오류 없이 동작", s_f["view"] == "quiz" and s_f["last"]["correct"] is False)
 
+# ---------- 컨텍스트 G: 표시 순서 기반 단계 열림 (기존 id 유지 + 새 단계 끼워 넣기) ----------
+seed_g = {"kg.mig.v2": "1"}
+for _n in range(1, 11):
+    seed_g["kg.v1.stage.%d.done" % _n] = "1"
+ctx_g = make_ctx(seed_g)
+click(ctx_g, {"data-act": "open-stage", "data-n": 23})
+check("10단계 완료 뒤 새 11단계(id 23) 열림", state(ctx_g)["sheet"] and state(ctx_g)["sheet"]["type"] == "stage"
+      and state(ctx_g)["sheet"]["stage"] == 23)
+click(ctx_g, {"data-act": "open-stage", "data-n": 24})
+check("새 12단계(id 24)는 앞 단계(23) 전까지 잠김", state(ctx_g)["sheet"] and state(ctx_g)["sheet"]["type"] == "locked", state(ctx_g)["sheet"])
+click(ctx_g, {"data-act": "open-stage", "data-n": 11})
+check("기존 2단원 첫 단계(id 11)는 새 40단계(뒤 id 52) 완료 전까지 잠김",
+      state(ctx_g)["sheet"] and state(ctx_g)["sheet"]["type"] == "locked", state(ctx_g)["sheet"])
+seed_g2 = dict(seed_g)
+seed_g2["kg.v1.stage.23.done"] = "1"
+ctx_g2 = make_ctx(seed_g2)
+click(ctx_g2, {"data-act": "open-stage", "data-n": 24})
+check("11단계(id 23) 완료 뒤 12단계(id 24) 열림", state(ctx_g2)["sheet"] and state(ctx_g2)["sheet"]["type"] == "stage")
+map_g = ctx_g.eval("__html('screen')")
+check("지도에 새 단계 표시 번호 11과 기존 2단원 시작 41", 'data-n="23"' in map_g and 'data-n="11"' in map_g and ">41<" in map_g)
+
 # ---------- 데이터 무결성 (Python 쪽에서 원본 데이터 직접 검사) ----------
 m = re.search(r"const STAGES = (\[.*?\n\]);\n", html, re.S)
 data = json.loads(m.group(1))
-check("단계 수 22", len(data) == 22, len(data))
-check("총 문항 수 110", sum(len(s["items"]) for s in data) == 110)
-check("단원 구성 1:1~10 / 2:11~14 / 3:15~18 / 4:19~22",
-      [s["unit"] for s in data] == [1] * 10 + [2] * 4 + [3] * 4 + [4] * 4)
+check("단계 수 52", len(data) == 52, len(data))
+check("총 문항 수 260 (1단원 200 + 2~4단원 60)", sum(len(s["items"]) for s in data) == 260)
+u1 = [s for s in data if s["unit"] == 1]
+check("1단원(품사) 40단계 · 200문항", len(u1) == 40 and sum(len(s["items"]) for s in u1) == 200,
+      (len(u1), sum(len(s["items"]) for s in u1)))
+check("단원 구성 1:1~40 / 2:41~44 / 3:45~48 / 4:49~52 (배열 순서)",
+      [s["unit"] for s in data] == [1] * 40 + [2] * 4 + [3] * 4 + [4] * 4)
+check("기존 단계 id 보존(1~10, 11~14, 15~18, 19~22) + 새 단계 id 23~52",
+      [s["id"] for s in data] == list(range(1, 11)) + list(range(23, 53)) + list(range(11, 23)))
 all_ids = [it["id"] for s in data for it in s["items"]]
-check("문항 ID 중복 없음", len(all_ids) == len(set(all_ids)) == 110)
+check("문항 ID 중복 없음", len(all_ids) == len(set(all_ids)) == 260)
+check("기존 문항 id s1q1~s22q5 그대로 존재",
+      all(("s%dq%d" % (sid, qi)) in set(all_ids) for sid in range(1, 23) for qi in range(1, 6)))
 check("문항 ID 규칙 sNqM", all(it["id"] == "s%dq%d" % (s["id"], qi + 1) for s in data for qi, it in enumerate(s["items"])))
 bad = []
 for s in data:
@@ -428,6 +456,43 @@ for s in data:
         if "exp" not in it or "q" not in it:
             bad.append(it["id"] + ":missing")
 check("모든 문항 정답 형식 유효", not bad, bad)
+
+schema_bad = []
+for s in data:
+    for it in s["items"]:
+        t = it["type"]
+        if t == "mc" and (len(it["options"]) != 4 or len(set(it["options"])) != 4):
+            schema_bad.append(it["id"])
+        if t == "blank" and sum(line.count("___") for line in (it.get("sent") or [])) != len(it["a"]):
+            schema_bad.append(it["id"])
+        if t == "match" and (len(it["pairs"]) < 3 or any(len(p) != 2 for p in it["pairs"])):
+            schema_bad.append(it["id"])
+        if t == "order" and not it.get("cond"):
+            schema_bad.append(it["id"])
+check("문항 스키마 세부(선지 4개·빈칸 수·짝 3개 이상·조건)", not schema_bad, schema_bad)
+
+ctx_all = make_ctx()
+bad_chk = []
+for s in data:
+    for it in s["items"]:
+        t = it["type"]
+        if t == "mc":
+            good, wrong = it["a"], (it["a"] + 1) % 4
+        elif t == "ox":
+            good, wrong = it["a"], not it["a"]
+        elif t == "blank":
+            good = it["a"]
+            wrong = [it["chips"][0] if it["chips"][0] != it["a"][0] else it["chips"][1]] + it["a"][1:]
+        elif t == "order":
+            good, wrong = it["answer"], list(reversed(it["answer"]))
+        else:
+            good = [[i, p[1]] for i, p in enumerate(it["pairs"])]
+            wrong = [[i, it["pairs"][(i + 1) % len(it["pairs"])][1]] for i in range(len(it["pairs"]))]
+        r_ok = ctx_all.eval("window.__KG.checkItem(" + json.dumps(it, ensure_ascii=False) + "," + json.dumps(good, ensure_ascii=False) + ")")
+        r_no = ctx_all.eval("window.__KG.checkItem(" + json.dumps(it, ensure_ascii=False) + "," + json.dumps(wrong, ensure_ascii=False) + ")")
+        if r_ok is not True or r_no is not False:
+            bad_chk.append(it["id"])
+check("전 260문항 checkItem 정답 인식·오답 거부", not bad_chk, bad_chk[:10])
 
 # checkItem 동작 검사 (quickjs)
 ctx_k = make_ctx()
