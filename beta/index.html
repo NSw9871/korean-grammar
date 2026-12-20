@@ -707,11 +707,16 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
 .deco.d1{animation-delay:.8s}
 .deco.d2{animation-delay:1.5s}
 @keyframes twinkle{0%,100%{transform:scale(1) rotate(0deg);opacity:.7}50%{transform:scale(1.12) rotate(6deg);opacity:1}}
-.mchar{position:absolute;right:1%;width:84px;z-index:1;pointer-events:none;animation:charhop 3.6s ease-in-out infinite}
-.mchar svg{width:84px;height:auto;display:block;filter:drop-shadow(0 6px 5px rgba(32,37,43,.16))}
-.mchar .say{position:absolute;right:86px;top:10px;white-space:nowrap;font-family:var(--hand);font-size:11.5px;font-weight:700;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px 12px 3px 12px;padding:4px 9px 5px;box-shadow:0 3px 0 var(--line)}
+/* 지도 캐릭터 — 누르면 미니게임이 열리는 버튼 (🎮 놀기! 뱃지) */
+.mchar{position:absolute;right:1%;width:84px;z-index:7;pointer-events:auto;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none;animation:charhop 3.6s ease-in-out infinite}
+.mchar svg{width:84px;height:auto;display:block;filter:drop-shadow(0 6px 5px rgba(32,37,43,.16));transition:transform .15s ease}
+.mchar:active svg{transform:scale(.92)}
+.mchar .say{position:absolute;right:86px;top:10px;white-space:nowrap;font-family:var(--hand);font-size:11.5px;font-weight:700;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px 12px 3px 12px;padding:4px 9px 5px;box-shadow:0 3px 0 var(--line);pointer-events:none}
+.mchar .mg-badge{position:absolute;left:auto;right:-2px;bottom:-2px;display:inline-flex;align-items:center;gap:2px;padding:4px 7px;border-radius:999px;font-family:var(--hand);font-size:10.5px;font-weight:800;line-height:1.1;color:#fff;background:linear-gradient(180deg,#EA8A34,#C9651A);box-shadow:0 2px 0 #9C4B10;white-space:nowrap;pointer-events:none;animation:mgbadge 2.4s ease-in-out infinite;z-index:2}
+@keyframes mgbadge{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-3px) rotate(3deg)}}
 .mchar.c-fox{animation-delay:.7s}
 .mchar.c-cat{animation-delay:1.3s}
+.mchar.c-squirrel{animation-delay:.25s;animation-duration:3.1s}
 @keyframes charhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
 /* ---------- 3D 입체 노드 ---------- */
@@ -1118,6 +1123,226 @@ button.tiercell:focus-visible{outline:2px solid var(--u-main);outline-offset:2px
 @media (prefers-color-scheme: dark){
   .btn.retry{background:#9DB8EE;color:#0E1B33;box-shadow:0 3px 0 #4E6BA8}
   .btn.retry:active{box-shadow:0 1px 0 #4E6BA8}
+}
+
+/* =========================================================
+   🎮 문법 요정 미니게임 4종 — 홈 허브 · 전체 화면 시트
+   ========================================================= */
+/* ---------- 홈 미니게임 허브 ---------- */
+.mg-hub{margin:0 0 12px;padding:11px 10px 10px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--u-soft) 80%, #fff),var(--paper));border:1.5px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.mg-hub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.mg-hub-head b{font-family:var(--display);font-size:14px;letter-spacing:-.01em}
+.mg-hub-head span{font-size:10.5px;font-weight:700;color:var(--muted);text-align:right}
+.mg-hub-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mg-hub-btn{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:98px;padding:8px 3px 7px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);box-shadow:0 3px 0 var(--line);transition:transform .1s ease, box-shadow .1s ease}
+.mg-hub-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.mg-hub-ico{display:block;width:40px;height:44px;pointer-events:none}
+.mg-hub-ico svg{width:40px;height:auto;display:block}
+.mg-hub-em{position:absolute;top:4px;left:5px;font-size:13px;line-height:1}
+.mg-hub-btn b{font-size:10.5px;line-height:1.2;letter-spacing:-.03em;text-align:center;word-break:keep-all}
+.mg-hub-btn .mg-hub-d{font-size:9px;line-height:1.25;color:var(--muted);text-align:center;word-break:keep-all}
+@media (max-width:350px){ .mg-hub-btn .mg-hub-d{display:none} .mg-hub-btn{min-height:82px} }
+@media (prefers-color-scheme: dark){
+  .mg-hub{background:linear-gradient(135deg,#1D3129,var(--paper));box-shadow:0 3px 0 #12181C}
+  .mg-hub-btn{box-shadow:0 3px 0 #12181C}
+}
+
+/* ---------- 미니게임 전체 화면 시트 ---------- */
+.mg-sheet{position:fixed;inset:0;z-index:41;display:flex;flex-direction:column;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 calc(26px + env(safe-area-inset-bottom));animation:mgup .2s ease}
+@keyframes mgup{from{opacity:.5;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.mg-sheet .confetti{z-index:60}
+.mg-top{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1.5px solid var(--line)}
+.mg-close{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--wash);color:var(--ink);font-size:17px;font-weight:800}
+.mg-close:active{transform:scale(.92)}
+.mg-top-t{flex:1;min-width:0;font-family:var(--display);font-size:15px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-top-r{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.mg-timer{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums;color:var(--coral)}
+.mg-top-xp{font-size:11px;font-weight:800;color:var(--muted);background:var(--wash);border-radius:999px;padding:5px 8px;white-space:nowrap}
+.mg-body{width:100%;max-width:620px;margin:0 auto;padding:10px 14px 0}
+.mg-timebar{height:9px;border-radius:999px;background:var(--wash);overflow:hidden;margin:2px 0 9px}
+.mg-timebar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#F2C14E,#E8802E);transition:width .1s linear}
+.mg-main-btn{min-height:56px;font-size:17px;border-radius:17px;margin-top:10px;width:100%}
+.mg-sub-btn{min-height:48px;margin-top:8px;width:100%}
+.mg-tip{margin:10px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center}
+.mg-bestline{margin:10px 0 0;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.55}
+.mg-bestline b{color:var(--ink)}
+
+/* ---------- 공통 인트로 · 결과 ---------- */
+.mg-intro{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 2px 4px}
+.mg-intro-char{width:120px;margin:2px auto 4px}
+.mg-intro-char svg{width:120px;height:auto;display:block;filter:drop-shadow(0 8px 6px rgba(32,37,43,.16))}
+.mg-intro h2{font-family:var(--display);font-size:22px;line-height:1.25;margin:6px 0 8px;letter-spacing:-.01em}
+.mg-intro-say{margin:0 0 10px;font-size:14px;line-height:1.6;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:11px 13px;box-shadow:0 3px 0 var(--line)}
+.mg-rules{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:5px;width:100%}
+.mg-rules li{font-size:13px;color:var(--muted);line-height:1.45;background:var(--wash);border-radius:12px;padding:7px 10px;text-align:left}
+.mg-rules li::before{content:"· ";font-weight:800;color:var(--coral)}
+.mg-result{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 4px}
+.mg-res-emoji{font-size:58px;line-height:1.1}
+.mg-result h2{font-family:var(--display);font-size:24px;margin:6px 0 3px;letter-spacing:-.01em}
+.mg-res-mission{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.mg-res-big{display:flex;align-items:baseline;gap:4px;margin:2px 0 8px;font-family:var(--display)}
+.mg-res-big b{font-size:52px;line-height:1;color:var(--coral);font-variant-numeric:tabular-nums}
+.mg-res-big span{font-size:17px;font-weight:800;color:var(--muted)}
+.mg-res-grid{display:flex;gap:8px;width:100%;margin:2px 0 8px}
+.mg-stat{flex:1;min-width:0;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:8px 4px;box-shadow:0 2px 0 var(--line)}
+.mg-stat b{display:block;font-family:var(--display);font-size:19px;font-variant-numeric:tabular-nums}
+.mg-stat span{font-size:10.5px;font-weight:800;color:var(--muted)}
+.mg-xpline{margin:4px 0 0;font-size:14px;font-weight:800;color:var(--ink);line-height:1.45}
+.mg-xpline b{color:var(--coral);font-size:17px}
+
+/* ---------- ⚡ 두더지 잡기 ---------- */
+.mg-mole-hud{display:flex;align-items:stretch;gap:8px;margin:0 0 10px}
+.mg-mission{flex:1;min-width:0;background:var(--paper);border:1.5px solid var(--line);border-radius:15px;padding:8px 10px;box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;gap:1px}
+.mg-mission span{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.mg-mission b{font-family:var(--display);font-size:17px;letter-spacing:-.01em;color:var(--coral)}
+.mg-mission em{font-style:normal;font-size:11px;color:var(--muted)}
+.mg-scorebox{flex:0 0 98px;background:var(--chalk);color:var(--on-chalk);border-radius:15px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 var(--chalk-d)}
+.mg-scorebox span{font-size:10px;font-weight:800;opacity:.85}
+.mg-scorebox b{font-family:var(--display);font-size:23px;line-height:1.05;font-variant-numeric:tabular-nums}
+.mg-scorebox em{font-style:normal;font-size:10.5px;font-weight:800;opacity:.92;white-space:nowrap}
+.mg-mole-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mg-hole{position:relative;height:88px;border-radius:16px;background:linear-gradient(180deg,#E9DFC8,#D8C9A8);border:0;box-shadow:inset 0 6px 0 rgba(255,255,255,.45), inset 0 -6px 0 rgba(96,74,32,.22), 0 3px 0 #BFA97C;overflow:hidden;padding:0;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+.mg-hole-pit{position:absolute;left:12px;right:12px;bottom:9px;height:26px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%, #4B3A22 0 55%, #6B5535 100%);box-shadow:inset 0 4px 6px rgba(0,0,0,.45);display:block;pointer-events:none}
+.mg-mole-card{position:absolute;left:7px;right:7px;bottom:14px;min-height:52px;border-radius:12px;background:linear-gradient(180deg,#FFFDF6,#FFF1CC);border:2px solid #E3B53C;box-shadow:0 4px 0 #C98A12;display:flex;align-items:center;justify-content:center;padding:4px 5px;transform:translateY(118%);opacity:0;transition:transform .15s cubic-bezier(.2,1.4,.4,1), opacity .09s linear;pointer-events:none;z-index:2}
+.mg-mole-card.up{transform:translateY(0);opacity:1}
+.mg-mole-card b{font-family:var(--display);font-size:17px;line-height:1.15;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.mg-mole-fx{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:var(--display);font-size:14px;font-weight:800;opacity:0;pointer-events:none;z-index:3}
+.mg-mole-fx.go{animation:mgfx .55s ease-out forwards}
+.mg-mole-fx.good{color:#1F8A5B}
+.mg-mole-fx.bad{color:#C0392B;font-size:12px}
+@keyframes mgfx{0%{opacity:0;transform:translateY(8px) scale(.8)}25%{opacity:1;transform:translateY(0) scale(1.08)}100%{opacity:0;transform:translateY(-18px) scale(1)}}
+.mg-hole.hit{background:linear-gradient(180deg,#CFF3E1,#8FD9B6);box-shadow:inset 0 6px 0 rgba(255,255,255,.5), 0 3px 0 #3E9A6E}
+.mg-hole.bad{background:linear-gradient(180deg,#FFD9CF,#F5A68C);box-shadow:inset 0 6px 0 rgba(255,255,255,.5), 0 3px 0 #B94420;animation:mgshake .32s ease}
+@keyframes mgshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-color-scheme: dark){
+  .mg-hole{background:linear-gradient(180deg,#3A3327,#2B261D);box-shadow:inset 0 6px 0 rgba(255,255,255,.08), 0 3px 0 #1A1610}
+  .mg-hole.hit{background:linear-gradient(180deg,#2F6B52,#1D4A37)}
+  .mg-hole.bad{background:linear-gradient(180deg,#5E2E22,#43201A)}
+  .mg-mole-card{background:linear-gradient(180deg,#3A3222,#2E2718);border-color:#8A6A2A;box-shadow:0 4px 0 #5A4515}
+  .mg-mole-card b{color:#F6E7C4}
+  .mg-scorebox{color:#0C1F17}
+  .mg-mole-fx.good{color:#6FD3A4}
+  .mg-mole-fx.bad{color:#FF8A6B}
+}
+
+/* ---------- 🃏 메모리 뒤집기 ---------- */
+.mg-mem-hud{display:flex;gap:8px;margin:0 0 10px}
+.mg-mem-stat{flex:1;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:6px 8px;text-align:center;box-shadow:0 2px 0 var(--line)}
+.mg-mem-stat span{display:block;font-size:10.5px;font-weight:800;color:var(--muted)}
+.mg-mem-stat b{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums}
+.mg-mem-grid{display:grid;gap:7px;margin-top:10px}
+.mg-mem-grid.n8{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mg-mem-grid.n12{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mg-mcard{position:relative;height:86px;padding:0;border:0;background:none;perspective:800px;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+.mg-mcard-in{position:absolute;inset:0;display:block;transform-style:preserve-3d;transition:transform .28s cubic-bezier(.3,1.2,.4,1)}
+.mg-mcard.flipped .mg-mcard-in{transform:rotateY(180deg)}
+.mg-mface{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:4px;overflow:hidden}
+.mg-mback{background:linear-gradient(160deg,#2F6B4F,#22503B);border:2px solid #1B4030;box-shadow:0 4px 0 #173828}
+.mg-mback-ico{width:44px;height:46px;display:block;opacity:.95}
+.mg-mback-ico svg{width:44px;height:auto;display:block}
+.mg-mfront{background:linear-gradient(180deg,#FFFDF6,#FFF1CC);border:2px solid #E3B53C;box-shadow:0 4px 0 #C98A12;transform:rotateY(180deg);color:var(--ink)}
+.mg-mfront em{font-style:normal;font-size:9.5px;font-weight:800;color:#946413;letter-spacing:.03em}
+.mg-mfront b{font-family:var(--display);font-size:16px;line-height:1.15;letter-spacing:-.02em;word-break:keep-all}
+.mg-mfront.pos{background:linear-gradient(180deg,#E7F1E8,#CFE7D7);border-color:#5FA57F;box-shadow:0 4px 0 #3E7A5C}
+.mg-mfront.pos em{color:#2F6B4F}
+.mg-mcard.matched .mg-mfront{box-shadow:0 0 0 3px #52B788, 0 4px 0 #2F6B4F;animation:mgmatch .45s ease}
+@keyframes mgmatch{0%{transform:rotateY(180deg) scale(1)}45%{transform:rotateY(180deg) scale(1.07)}100%{transform:rotateY(180deg) scale(1)}}
+@media (prefers-color-scheme: dark){
+  .mg-mfront{background:linear-gradient(180deg,#3A3222,#2E2718);border-color:#8A6A2A;box-shadow:0 4px 0 #5A4515;color:#F6E7C4}
+  .mg-mfront.pos{background:linear-gradient(180deg,#1D3129,#16261F);border-color:#2A6B4E;box-shadow:0 4px 0 #173828}
+  .mg-mfront em{color:#F0C066}
+  .mg-mfront.pos em{color:#6FD3A4}
+}
+
+/* ---------- 🐱 품사 릴레이 ---------- */
+.mg-relay-score{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 4px;font-family:var(--display)}
+.mg-relay-side{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:7px 10px;border-radius:16px;border:2px solid var(--line);background:var(--paper)}
+.mg-relay-side.me{border-color:var(--chalk)}
+.mg-relay-side.cat{border-color:#E8B85A}
+.mg-relay-side span{font-size:11px;font-weight:800;color:var(--muted);font-family:var(--body)}
+.mg-relay-side b{font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}
+.mg-relay-vs{font-size:15px;color:var(--muted)}
+.mg-relay-combo{text-align:center;font-size:12px;font-weight:800;color:var(--coral);margin:2px 0 8px}
+.mg-relay-combo .pips{display:inline-flex;gap:3px;vertical-align:middle;margin-left:5px}
+.mg-relay-combo .pips i{width:10px;height:10px;border-radius:50%;background:var(--wash);border:1.5px solid var(--line);display:inline-block}
+.mg-relay-combo .pips i.on{background:var(--coral);border-color:var(--coral)}
+.mg-combo-goal{color:var(--muted);font-weight:700}
+.mg-relay-say{display:flex;align-items:center;justify-content:center;min-height:36px;margin:0 auto 8px;padding:6px 12px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);box-shadow:0 2px 0 var(--line);font-family:var(--hand);font-size:13.5px;text-align:center}
+.mg-rq-card{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:12px 12px 13px;text-align:center;box-shadow:0 3px 0 var(--line)}
+.mg-rq-turn{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:4px 9px;margin-bottom:6px}
+.mg-rq-turn.me{background:var(--chalk-soft);color:var(--chalk)}
+.mg-rq-turn.cat{background:#FFF3D6;color:#8A5A12}
+.mg-rq-big{font-family:var(--display);font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:2px 0 4px}
+.mg-rq-sub{font-size:13px;font-weight:700;color:var(--muted)}
+.mg-ropts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mg-ropt{position:relative;min-height:52px;padding:8px 8px 8px 30px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);font-size:15px;font-weight:800;text-align:left;box-shadow:0 3px 0 var(--line);transition:transform .1s ease}
+.mg-ropt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.mg-ropt[disabled]{opacity:.85}
+.mg-ropt-n{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--wash);font-size:10.5px;display:grid;place-items:center;color:var(--muted)}
+.mg-ropt.right{background:#DCEFE2;border-color:#2F6B4F;box-shadow:0 3px 0 #2F6B4F;color:#173828}
+.mg-ropt.wrong{background:#FBEBE4;border-color:#B94420;box-shadow:0 3px 0 #B94420;color:#7A2A10;animation:mgshake .3s ease}
+@media (prefers-color-scheme: dark){
+  .mg-ropt.right{background:#1D4A37;border-color:#6FD3A4;color:#E6FAF0}
+  .mg-ropt.wrong{background:#5E2E22;border-color:#FF8A6B;color:#FFE3D9}
+  .mg-rq-turn.cat{background:#33270F;color:#F0C066}
+  .mg-relay-side.cat{border-color:#8a6a2a}
+}
+
+/* ---------- 🥠 쓰다듬기 & 행운 뽑기 ---------- */
+.mg-pet-stage{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;padding:4px 0 6px}
+.mg-pet-sky{font-size:16px;letter-spacing:8px;opacity:.75;margin-bottom:2px}
+.mg-pet-hearts{position:absolute;left:0;right:0;top:30px;height:130px;pointer-events:none;overflow:visible;z-index:3}
+.mg-heart{position:absolute;bottom:10px;font-size:18px;opacity:0;animation:mgheart .95s ease-out forwards}
+@keyframes mgheart{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.15) rotate(8deg)}}
+.mg-pet-char{position:relative;width:186px;height:200px;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;touch-action:manipulation;z-index:2;filter:drop-shadow(0 10px 8px rgba(32,37,43,.16))}
+.mg-pet-char:active{transform:scale(.96)}
+.mg-pet-svg{display:block;width:186px;height:200px}
+.mg-pet-svg svg{width:100%;height:100%;display:block}
+.mg-pet-svg.happy{display:none}
+.mg-pet-char.happy .mg-pet-svg.normal{display:none}
+.mg-pet-char.happy .mg-pet-svg.happy{display:block;animation:mghop .5s ease}
+@keyframes mghop{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-10px) scale(1.04)}70%{transform:translateY(0) scale(.98)}}
+.mg-pet-bubble{position:relative;max-width:320px;margin:8px auto 0;padding:10px 14px;border-radius:16px;background:var(--paper);border:1.5px solid var(--line);box-shadow:0 3px 0 var(--line);font-family:var(--hand);font-size:15px;font-weight:700;line-height:1.45;min-height:48px;display:flex;align-items:center;justify-content:center;z-index:2}
+.mg-pet-hint{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.mg-pet-hint span{display:block;font-size:11px}
+.mg-pet-hint b{color:var(--ink)}
+.mg-crack{display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 16px 20px}
+.mg-cookie{font-size:86px;line-height:1;filter:drop-shadow(0 8px 6px rgba(32,37,43,.18))}
+.mg-cookie.shaking{animation:mgcrack .72s ease-in-out}
+@keyframes mgcrack{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-12deg) scale(1.04)}45%{transform:rotate(12deg) scale(1.06)}70%{transform:rotate(-8deg) scale(1.1)}85%{transform:rotate(6deg) scale(1.16)}}
+.mg-crack h2{font-family:var(--display);font-size:20px;margin:16px 0 4px}
+.mg-crack p{font-size:13px;color:var(--muted);margin:0}
+.mg-fortune{display:flex;flex-direction:column;align-items:center;text-align:center}
+.mg-cookie.open{font-size:64px;margin:2px 0 4px;animation:mgpop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes mgpop{0%{transform:scale(.4) rotate(-20deg);opacity:.3}70%{transform:scale(1.12) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+.mg-fcard{width:100%;background:linear-gradient(160deg,#FFF6D8,#FFE9C2);border:2px solid #E8B85A;border-radius:18px;padding:13px 14px 14px;box-shadow:0 4px 0 #C98A12;color:#4A3208;margin-bottom:10px}
+.mg-fcard-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;background:#E8802E;color:#fff;border-radius:999px;padding:3px 9px;margin-bottom:6px}
+.mg-fmsg{margin:0;font-family:var(--hand);font-size:17px;font-weight:700;line-height:1.5}
+.mg-fquiz{width:100%;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:12px 12px 13px;box-shadow:0 3px 0 var(--line);text-align:left}
+.mg-fquiz-tag{display:inline-block;font-size:11px;font-weight:800;color:var(--chalk);background:var(--chalk-soft);border-radius:999px;padding:3px 9px;margin-bottom:6px}
+.mg-fq{margin:0 0 9px;font-size:15px;font-weight:800;line-height:1.45}
+.mg-fopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mg-fopt{position:relative;min-height:48px;padding:7px 7px 7px 27px;border-radius:13px;border:1.5px solid var(--line);background:var(--paper);font-size:14px;font-weight:800;text-align:left;box-shadow:0 3px 0 var(--line)}
+.mg-fopt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.mg-fopt-n{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:var(--wash);font-size:10px;display:grid;place-items:center;color:var(--muted)}
+.mg-fopt.right{background:#DCEFE2;border-color:#2F6B4F;box-shadow:0 3px 0 #2F6B4F;color:#173828}
+.mg-fopt.wrong{background:#FBEBE4;border-color:#B94420;box-shadow:0 3px 0 #B94420;color:#7A2A10}
+.mg-fres{margin-top:10px;border-radius:13px;padding:9px 11px;font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:2px}
+.mg-fres.ok{background:var(--chalk-soft);color:var(--chalk);border:1.5px solid color-mix(in srgb,var(--chalk) 35%, transparent)}
+.mg-fres.no{background:var(--coral-soft);color:var(--coral);border:1.5px solid color-mix(in srgb,var(--coral) 35%, transparent)}
+.mg-fres b{font-size:14px}
+.mg-fres em{font-style:normal;font-weight:800;text-decoration:underline}
+.mg-fexp{margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+@media (prefers-color-scheme: dark){
+  .mg-fcard{background:linear-gradient(160deg,#3A2E12,#33270F);border-color:#8a6a2a;box-shadow:0 4px 0 #5a4515;color:#F6E7C4}
+  .mg-fopt.right{background:#1D4A37;border-color:#6FD3A4;box-shadow:0 3px 0 #2F6B4F;color:#E6FAF0}
+  .mg-fopt.wrong{background:#5E2E22;border-color:#FF8A6B;box-shadow:0 3px 0 #B94420;color:#FFE3D9}
+  .mg-fres.ok{color:#9BD9BD}
+  .mg-fres.no{color:#FFA98F}
+}
+@media (prefers-reduced-motion: reduce){
+  .mg-sheet,.mg-cookie,.mg-pet-char.happy .mg-pet-svg.happy,.mg-mcard-in,.mg-hole.bad,.mg-ropt.wrong,.mg-mole-fx.go,.mg-heart,.mchar .mg-badge{animation:none !important;transition:none !important}
+  .mg-sheet .confetti{display:none}
 }
 
 </style>
@@ -1725,14 +1950,60 @@ var CHAR_SVG = {
     '<line x1="60" y1="49" x2="56" y2="49" stroke="#2F6B4F" stroke-width="2.6"/>'+
     '<path d="M30 99 Q44 93 58 99 Q72 93 86 99 L86 119 Q72 113 58 119 Q44 113 30 119 Z" fill="#FFF7E0" stroke="#2F6B4F" stroke-width="2.2" stroke-linejoin="round"/>'+
     '<line x1="58" y1="99" x2="58" y2="119" stroke="#2F6B4F" stroke-width="2.2"/>'+
+  '</svg>',
+  /* 4번째 캐릭터 — 도토리와 책갈피를 든 아기 다람쥐 */
+  squirrel: '<svg viewBox="0 0 120 130" role="img" aria-label="도토리와 책갈피를 든 아기 다람쥐">'+
+    '<ellipse cx="56" cy="121" rx="30" ry="6" fill="rgba(0,0,0,.12)"/>'+
+    '<path d="M82 106 Q116 100 113 64 Q111 38 88 42 Q101 56 94 78 Q90 92 78 98 Z" fill="#C98A4B"/>'+
+    '<path d="M106 62 Q108 47 96 46 Q100 55 95 68 Z" fill="#F4D7B0"/>'+
+    '<ellipse cx="54" cy="92" rx="26" ry="27" fill="#C98A4B"/>'+
+    '<ellipse cx="54" cy="99" rx="15" ry="16" fill="#FBEBCB"/>'+
+    '<path d="M28 42 L24 16 L47 30 Z" fill="#C98A4B"/><path d="M80 42 L84 16 L61 30 Z" fill="#C98A4B"/>'+
+    '<path d="M32 37 L30 23 L42 31 Z" fill="#F7C6CF"/><path d="M76 37 L78 23 L66 31 Z" fill="#F7C6CF"/>'+
+    '<ellipse cx="54" cy="53" rx="30" ry="25" fill="#C98A4B"/>'+
+    '<ellipse cx="54" cy="62" rx="14" ry="10" fill="#FFF6E8"/>'+
+    '<circle cx="42" cy="49" r="4.6" fill="#2B2118"/><circle cx="66" cy="49" r="4.6" fill="#2B2118"/>'+
+    '<circle cx="43.6" cy="47.4" r="1.6" fill="#fff"/><circle cx="67.6" cy="47.4" r="1.6" fill="#fff"/>'+
+    '<ellipse cx="54" cy="58" rx="4" ry="3.1" fill="#8B4A2B"/>'+
+    '<path d="M54 61 Q50 67 45 64 M54 61 Q58 67 63 64" fill="none" stroke="#3B2F2A" stroke-width="2" stroke-linecap="round"/>'+
+    '<circle cx="33" cy="59" r="5" fill="#F7C6CF" opacity=".75"/><circle cx="75" cy="59" r="5" fill="#F7C6CF" opacity=".75"/>'+
+    '<path d="M62 93 L76 93 L76 118 L69 113 L62 118 Z" fill="#2F6B4F"/>'+
+    '<path d="M66 99 h6 M66 104 h6" stroke="#9BD9BD" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<ellipse cx="36" cy="104" rx="7.5" ry="6" fill="#C98A4B"/>'+
+    '<ellipse cx="37" cy="110" rx="8.5" ry="8.5" fill="#A9713F"/>'+
+    '<path d="M29 106 Q37 99 45 106 Q37 110 29 106 Z" fill="#7A4E28"/>'+
+    '<line x1="37" y1="100" x2="37" y2="95" stroke="#7A4E28" stroke-width="2.4" stroke-linecap="round"/>'+
+  '</svg>',
+  /* 다람쥐가 쓰다듬어질 때 기뻐하는 표정(웃는 눈·방긋 입·볼터치) */
+  squirrelHappy: '<svg viewBox="0 0 120 130" role="img" aria-label="기뻐하는 아기 다람쥐">'+
+    '<ellipse cx="56" cy="121" rx="30" ry="6" fill="rgba(0,0,0,.12)"/>'+
+    '<path d="M82 106 Q116 100 113 64 Q111 38 88 42 Q101 56 94 78 Q90 92 78 98 Z" fill="#C98A4B"/>'+
+    '<path d="M106 62 Q108 47 96 46 Q100 55 95 68 Z" fill="#F4D7B0"/>'+
+    '<ellipse cx="54" cy="92" rx="26" ry="27" fill="#C98A4B"/>'+
+    '<ellipse cx="54" cy="99" rx="15" ry="16" fill="#FBEBCB"/>'+
+    '<path d="M28 42 L24 16 L47 30 Z" fill="#C98A4B"/><path d="M80 42 L84 16 L61 30 Z" fill="#C98A4B"/>'+
+    '<path d="M32 37 L30 23 L42 31 Z" fill="#F7C6CF"/><path d="M76 37 L78 23 L66 31 Z" fill="#F7C6CF"/>'+
+    '<ellipse cx="54" cy="53" rx="30" ry="25" fill="#C98A4B"/>'+
+    '<ellipse cx="54" cy="62" rx="14" ry="10" fill="#FFF6E8"/>'+
+    '<path d="M37 51 Q42 44 47 51" fill="none" stroke="#2B2118" stroke-width="3" stroke-linecap="round"/>'+
+    '<path d="M61 51 Q66 44 71 51" fill="none" stroke="#2B2118" stroke-width="3" stroke-linecap="round"/>'+
+    '<ellipse cx="54" cy="58" rx="4" ry="3.1" fill="#8B4A2B"/>'+
+    '<path d="M46 62 Q54 70 62 62" fill="none" stroke="#3B2F2A" stroke-width="2.2" stroke-linecap="round"/>'+
+    '<circle cx="31" cy="59" r="6.5" fill="#F7A8B8" opacity=".85"/><circle cx="77" cy="59" r="6.5" fill="#F7A8B8" opacity=".85"/>'+
+    '<path d="M62 93 L76 93 L76 118 L69 113 L62 118 Z" fill="#2F6B4F"/>'+
+    '<path d="M66 99 h6 M66 104 h6" stroke="#9BD9BD" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<ellipse cx="36" cy="104" rx="7.5" ry="6" fill="#C98A4B"/>'+
+    '<ellipse cx="37" cy="110" rx="8.5" ry="8.5" fill="#A9713F"/>'+
+    '<path d="M29 106 Q37 99 45 106 Q37 110 29 106 Z" fill="#7A4E28"/>'+
+    '<line x1="37" y1="100" x2="37" y2="95" stroke="#7A4E28" stroke-width="2.4" stroke-linecap="round"/>'+
   '</svg>'
 };
 var MAP_CHARS = [
-  {at:1,  kind:"owl", say:"체언 앞에서 뜻을 꾸며 줘!"},
-  {at:13, kind:"fox", say:"은색 도전 어때?"},
-  {at:25, kind:"cat", say:"금색 노드 멋지지?"},
-  {at:35, kind:"owl", say:"틀려도 괜찮아, 다시!"},
-  {at:45, kind:"fox", say:"끝까지 가 보자!"}
+  {at:1,  kind:"owl",      game:"mole",  say:"나랑 두더지 잡자! 🎮"},
+  {at:13, kind:"fox",      game:"mem",   say:"메모리 뒤집기 어때? 🃏"},
+  {at:25, kind:"cat",      game:"relay", say:"나랑 1:1 릴레이! 🐱"},
+  {at:35, kind:"squirrel", game:"pet",   say:"쓰다듬고 행운 뽑기! 🥠"},
+  {at:45, kind:"fox",      game:"mem",   say:"끝까지 가 보자! 🃏"}
 ];
 
 function decoSVG(kind){
@@ -1760,10 +2031,12 @@ function charLayer(){
   MAP_CHARS.forEach(function(c){
     var st = STAGES[c.at]; if(!st) return;
     var top = nodeY(c.at) - 100;
-    out += '<div class="mchar c-'+c.kind+'" style="top:'+top+'px">'+
+    var meta = (typeof MG_META !== "undefined" && MG_META[c.game]) ? MG_META[c.game] : null;
+    out += '<button type="button" class="mchar c-'+c.kind+'" data-act="mg-open" data-game="'+esc(c.game || "mole")+'" aria-label="'+esc(meta ? (meta.short + " 미니게임 열기") : "캐릭터 미니게임 열기")+'" style="top:'+top+'px">'+
       '<span class="say">'+esc(c.say)+'</span>'+
       CHAR_SVG[c.kind]+
-    '</div>';
+      '<span class="mg-badge" aria-hidden="true">🎮 놀기!</span>'+
+    '</button>';
   });
   return out;
 }
@@ -1824,6 +2097,7 @@ function renderMap(){
   var html = '<div class="screen">';
   html += shareBarHTML();
   html += quickTestBarHTML();
+  html += miniGameHubHTML();
   html += '<div class="hero">'+
     '<div class="stamp">'+STAGES.length+' COURSE</div>'+
     '<div class="k">🧪 베타 · 1단계 품사 · 은색·금색 도전</div>'+
@@ -2888,6 +3162,8 @@ function renderResult(){
 
 /* ---------- 시트 ---------- */
 function renderSheet(){
+  /* 🎮 문법 요정 미니게임 시트 */
+  if(sheet && sheet.type === "mg") return renderMiniGameSheet();
   if(sheet.type === "stage"){
     var s = stageOf(sheet.stage);
     if(!s) return "";
@@ -3545,6 +3821,9 @@ document.addEventListener("click", function(ev){
   var n = parseInt(t.getAttribute("data-n")||"0", 10);
   var it = currentItem();
 
+  /* ---- 🎮 문법 요정 미니게임 4종 ---- */
+  if(act && act.indexOf("mg-") === 0){ miniGameAct(act, t); return; }
+
   /* ---- 공유 · 회차 도우미 ---- */
   if(act === "share"){ soundTick(); doShare(); return; }
   if(act === "share-copy"){
@@ -3905,6 +4184,8 @@ function heartTick(now){
   now = (now === undefined) ? nowMs() : now;
   var st = heartsSync(now);
   if(st.unlimited){ updateUnlimitedTimers(st, now); return st; }
+  /* 🎮 미니게임이 열려 있으면 화면을 다시 그리지 않는다 (게임 판이 사라지지 않게) */
+  if(sheet && sheet.type === "mg") return st;
   if(st.expired){
     if(view === "quiz"){
       var sbx = document.getElementById("status");
@@ -3939,6 +4220,1153 @@ document.addEventListener("visibilitychange", function(){
 window.addEventListener("focus", onHeartResume);
 if(typeof setInterval === "function"){
   setInterval(function(){ heartTick(); }, 1000);
+}
+
+/* =========================================================
+   🎮 문법 요정 미니게임 4종 (베타)
+   - 올빼미  ⚡ 15초 품사 두더지 잡기
+   - 여우    🃏 30초 품사 메모리 뒤집기
+   - 고양이  🐱 캐릭터랑 1:1 품사 릴레이
+   - 다람쥐  🥠 캐릭터 쓰다듬기 & 행운 문법 뽑기
+   지도 캐릭터(🎮 놀기! 뱃지)나 홈의 '놀이터' 허브를 누르면 열린다.
+   모든 보너스 XP는 하루 횟수 제한이 있어 본 학습 XP를 해치지 않는다.
+   ========================================================= */
+var MG_META = {
+  mole:  { kind:"owl",      emoji:"⚡", short:"두더지 잡기", tagline:"15초! 미션 품사만 톡톡", title:"⚡ 15초 품사 두더지 잡기", who:"올빼미" },
+  mem:   { kind:"fox",      emoji:"🃏", short:"메모리 뒤집기", tagline:"30초! 낱말↔품사 짝", title:"🃏 30초 품사 메모리 뒤집기", who:"여우" },
+  relay: { kind:"cat",      emoji:"🐱", short:"품사 릴레이", tagline:"30초! 고양이와 1:1", title:"🐱 캐릭터랑 1:1 품사 릴레이", who:"고양이" },
+  pet:   { kind:"squirrel", emoji:"🥠", short:"행운 뽑기", tagline:"쓰다듬고 오늘의 행운", title:"🥠 쓰다듬기 & 행운 뽑기", who:"다람쥐" }
+};
+var MG_GAME_ORDER = ["mole", "mem", "relay", "pet"];
+
+/* ---------- 품사별 낱말 은행 (문항 예시와 겹치지 않는 분명한 낱말만) ---------- */
+var MG_POS_LIST = ["명사", "대명사", "수사", "조사", "동사", "형용사", "관형사", "부사", "감탄사"];
+var MG_BANK = {
+  "명사":   ["사과", "학교", "친구", "하늘", "강아지", "마음", "나무", "꿈", "연필", "가방", "바다", "도토리", "교실", "창문", "구름"],
+  "대명사": ["나", "너", "우리", "이것", "저것", "누구", "무엇", "어디", "그녀", "그분", "여기", "거기"],
+  "수사":   ["하나", "둘", "셋", "넷", "다섯", "열", "스무", "백", "천", "첫째", "둘째", "셋째"],
+  "조사":   ["은", "는", "을", "를", "도", "만", "에", "에서", "에게", "으로", "까지", "부터", "한테", "이랑"],
+  "동사":   ["먹다", "가다", "웃다", "읽다", "뛰다", "자다", "듣다", "만나다", "씻다", "그리다", "열다", "기다리다"],
+  "형용사": ["예쁘다", "크다", "작다", "빠르다", "착하다", "높다", "즐겁다", "차갑다", "밝다", "따뜻하다", "귀엽다", "조용하다"],
+  "관형사": ["새", "헌", "어떤", "여러", "두", "세", "첫", "다른", "모든", "온갖", "무슨", "웬"],
+  "부사":   ["바로", "아주", "매우", "빨리", "잘", "함께", "다시", "일찍", "많이", "천천히", "꼭", "과연", "아마"],
+  "감탄사": ["아", "어머", "우와", "앗", "헐", "흥", "아이고", "어휴", "앗싸", "야호"]
+};
+
+/* ---------- 행운 문법 뽑기 문구·퀴즈 ---------- */
+var MG_PET_HELLO = "안녕! 나는 책갈피 다람쥐 '도토리'야. 나를 쓰다듬어 줘! 🐿️";
+var MG_PET_LINES = [
+  "히히, 간질간질! 기분 좋아~",
+  "도토리 하나 줄게! 🌰",
+  "꼬리가 복슬복슬해졌어!",
+  "책갈피는 내가 지켜 줄게! 📖",
+  "오늘도 문법 한 조각, 화이팅!",
+  "쓰다듬어 줘서 용기 백배 충전! ⚡",
+  "너는 이미 충분히 멋진 사람이야!",
+  "같이 공부하니까 정말 신나! 🐿️",
+  "후후, 머리도 꼬리도 말랑말랑~",
+  "한 번 더 쓰다듬어도 좋아!"
+];
+var MG_FORTUNES = [
+  "오늘은 관형사처럼 내 꿈을 살며시 꾸며 봐요! ✨",
+  "부사처럼 콕콕! 작은 걸음 하나가 오늘을 바꿔요.",
+  "감탄사처럼 가끔은 ‘와!’ 하고 감탄하는 하루 어때요?",
+  "명사처럼 반짝이는 이름이 될 준비가 됐어요!",
+  "조사처럼 소중한 건 꼭 붙잡고 놓치지 마요.",
+  "동사처럼 씩씩하게! 오늘 할 일 하나는 꼭 해내요.",
+  "형용사처럼 오늘 기분은 ‘기분 좋다’로 정해요!",
+  "수사처럼 하나, 둘, 셋! 차근차근 세어 가면 돼요.",
+  "대명사 ‘우리’처럼, 혼자보다 같이 가면 더 멀리 가요.",
+  "문장이 길어져도 괜찮아요. 너는 이미 멋진 문장이에요.",
+  "도토리 한 알처럼 작은 공부가 내일의 큰 나무가 돼요. 🌰",
+  "틀린 문제는 성장의 씨앗! 오늘 한 번 더 봐 주면 좋아요.",
+  "책갈피 하나로 오늘의 좋은 문장을 꼭 끼워 두세요. 📖",
+  "지금의 속도로도 충분해요. 천천히, 꾸준히, 반짝반짝!"
+];
+var MG_FORTUNE_QUIZ = [
+  { q:"다음 중 관형사인 낱말은?", options:["새", "새롭다", "새로", "새롭게"], a:0,
+    exp:"‘새’는 체언 앞에서 뜻을 꾸며 주는 관형사예요. ‘새롭다’는 형용사, ‘새로·새롭게’는 부사예요." },
+  { q:"다음 중 부사인 낱말은?", options:["빨리", "빠르다", "빠른", "빠름"], a:0,
+    exp:"‘빨리’는 움직임을 꾸미는 부사예요. ‘빠르다’는 형용사예요." },
+  { q:"‘사과’의 품사는 무엇일까요?", options:["명사", "대명사", "관형사", "부사"], a:0,
+    exp:"‘사과’는 사람이나 사물의 이름을 나타내는 명사예요." },
+  { q:"다음 중 동사는?", options:["먹다", "예쁘다", "크다", "조용하다"], a:0,
+    exp:"‘먹다’는 ‘-는다’가 붙는 동사예요. ‘예쁘다·크다·조용하다’는 형용사예요." },
+  { q:"다음 중 조사는?", options:["에서", "바로", "하늘", "나"], a:0,
+    exp:"‘에서’는 앞말에 붙어 장소를 나타내는 조사예요." },
+  { q:"다음 중 감탄사는?", options:["어머", "우리", "여러", "매우"], a:0,
+    exp:"‘어머’는 놀람을 나타내며 홀로 쓰이는 감탄사예요." },
+  { q:"다음 중 대명사는?", options:["너", "너구리", "너른", "너무"], a:0,
+    exp:"‘너’는 사람을 가리키는 대명사예요. ‘너무’는 부사예요." },
+  { q:"다음 중 수사는?", options:["셋", "세", "세우다", "세상"], a:0,
+    exp:"‘셋’은 조사가 붙을 수 있는 수사예요. ‘세’는 체언 앞에서 꾸미는 관형사예요." },
+  { q:"‘바로’의 품사는 무엇일까요?", options:["부사", "관형사", "명사", "감탄사"], a:0,
+    exp:"‘바로’는 동작이나 상태를 꾸미는 부사예요." },
+  { q:"다음 중 형용사는?", options:["착하다", "먹다", "읽다", "가다"], a:0,
+    exp:"‘착하다’는 상태를 나타내는 형용사예요. ‘-는다’를 붙일 수 없어요." },
+  { q:"‘첫’의 품사는 무엇일까요?", options:["관형사", "수사", "명사", "부사"], a:0,
+    exp:"‘첫’은 뒤의 체언을 꾸미는 관형사예요. ‘첫째’는 수사예요." },
+  { q:"다음 중 ‘명사’가 아닌 것은?", options:["먹다", "학교", "하늘", "친구"], a:0,
+    exp:"‘먹다’는 동사예요. ‘학교·하늘·친구’는 모두 명사예요." }
+];
+
+/* ---------- 상태 ---------- */
+var mg = { game:null, phase:"start", mole:null, mem:null, relay:null, pet:null, fortune:null };
+var mgTimers = [];
+var mgInterval = null;
+
+function mgClearTimers(){
+  for(var i=0;i<mgTimers.length;i++){ try{ clearTimeout(mgTimers[i]); }catch(e){} }
+  mgTimers = [];
+  if(mgInterval){ try{ clearInterval(mgInterval); }catch(e){} mgInterval = null; }
+}
+function mgLater(fn, ms){
+  var id = setTimeout(function(){ fn(); }, ms);
+  mgTimers.push(id);
+  return id;
+}
+function mgRender(){
+  keepScroll = true;
+  render();
+}
+
+/* ---------- 공용 유틸 · 하루 제한 보너스 XP ---------- */
+function mgRand(n){ return Math.floor(Math.random() * n); }
+function mgPick(arr){ return arr[mgRand(arr.length)]; }
+function mgShuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = mgRand(i+1);
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function mgOtherPos(notPos){
+  var pool = [];
+  for(var i=0;i<MG_POS_LIST.length;i++){ if(MG_POS_LIST[i] !== notPos) pool.push(MG_POS_LIST[i]); }
+  return mgPick(pool);
+}
+function mgToday(){
+  var d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function mgK(kind, name){ return "kg_beta.v1.mg." + kind + "." + name; }
+function mgDailyUsed(kind){
+  return store.get(mgK(kind, "date"), "") === mgToday() ? num(mgK(kind, "used")) : 0;
+}
+function mgDailyLeft(kind, limit){
+  return Math.max(0, (limit || 3) - mgDailyUsed(kind));
+}
+function mgUseDaily(kind){
+  var used = mgDailyUsed(kind);
+  store.set(mgK(kind, "date"), mgToday());
+  store.set(mgK(kind, "used"), String(used + 1));
+}
+function mgGrantXP(kind, amount, limit){
+  limit = limit || 3;
+  if(!amount || amount <= 0) return { granted:0, limited:false };
+  if(mgDailyUsed(kind) >= limit) return { granted:0, limited:true };
+  mgUseDaily(kind);
+  store.set(K.xp, xp() + amount);
+  return { granted:amount, limited:false };
+}
+
+/* ---------- 홈 미니게임 허브 ---------- */
+function miniGameHubHTML(){
+  var h = '<section class="mg-hub" aria-label="문법 요정 미니게임 4종">' +
+    '<div class="mg-hub-head"><b>🎮 문법 요정 놀이터</b><span>캐릭터를 누르면 미니게임이 열려요 · 4종</span></div>' +
+    '<div class="mg-hub-row">';
+  MG_GAME_ORDER.forEach(function(g){
+    var m = MG_META[g];
+    h += '<button type="button" class="mg-hub-btn mg-hub-' + g + '" data-act="mg-open" data-game="' + g + '" aria-label="' + esc(m.title) + ' 열기">' +
+      '<span class="mg-hub-em" aria-hidden="true">' + m.emoji + '</span>' +
+      '<span class="mg-hub-ico" aria-hidden="true">' + CHAR_SVG[m.kind] + '</span>' +
+      '<b>' + esc(m.short) + '</b>' +
+      '<span class="mg-hub-d">' + esc(m.tagline) + '</span>' +
+    '</button>';
+  });
+  h += '</div></section>';
+  return h;
+}
+
+/* ---------- 열기 · 닫기 · 동작 분기 ---------- */
+function mgOpen(game){
+  if(!MG_META[game]) return;
+  mgClearTimers();
+  mg.game = game;
+  mg.phase = "start";
+  mg.mole = null; mg.mem = null; mg.relay = null; mg.fortune = null;
+  if(game === "pet"){
+    if(!mg.pet) mg.pet = { taps:0, bubble:MG_PET_HELLO };
+    mg.pet.bubble = MG_PET_HELLO;
+    mg.phase = "pet";
+  }
+  sheet = { type:"mg", game:game };
+  keepScroll = true;
+  render();
+}
+function mgClose(){
+  mgClearTimers();
+  mg.game = null; mg.phase = "start";
+  mg.mole = null; mg.mem = null; mg.relay = null; mg.fortune = null;
+  sheet = null;
+  keepScroll = true;
+  render();
+}
+function miniGameAct(act, t){
+  var g = t.getAttribute("data-game") || "";
+  if(act === "mg-open"){ soundTick(); mgOpen(g); return; }
+  if(act === "mg-close"){ mgClose(); return; }
+  if(act === "mg-mole-start" || act === "mg-mole-again"){ mgMoleStart(); return; }
+  if(act === "mg-mole-hit"){ mgMoleHit(parseInt(t.getAttribute("data-hole"), 10)); return; }
+  if(act === "mg-mem-start"){ mgMemStart(parseInt(t.getAttribute("data-size"), 10)); return; }
+  if(act === "mg-mem-card"){ mgMemCard(parseInt(t.getAttribute("data-i"), 10)); return; }
+  if(act === "mg-relay-start" || act === "mg-relay-again"){ mgRelayStart(); return; }
+  if(act === "mg-relay-pick"){ mgRelayPick(parseInt(t.getAttribute("data-i"), 10)); return; }
+  if(act === "mg-pet-tap"){ mgPetTap(); return; }
+  if(act === "mg-fortune-draw"){ mgFortuneDraw(); return; }
+  if(act === "mg-fortune-pick"){ mgFortunePick(parseInt(t.getAttribute("data-i"), 10)); return; }
+  if(act === "mg-pet-back"){
+    mgClearTimers(); mg.phase = "pet"; mg.fortune = null;
+    keepScroll = true; render(); return;
+  }
+}
+
+/* ---------- 미니게임 시트 렌더 (renderSheet에서 호출) ---------- */
+function renderMiniGameSheet(){
+  if(!sheet || sheet.type !== "mg") return "";
+  var g = sheet.game || mg.game;
+  if(!MG_META[g]) return "";
+  var inner = "";
+  if(g === "mole") inner = mgMoleHTML();
+  else if(g === "mem") inner = mgMemHTML();
+  else if(g === "relay") inner = mgRelayHTML();
+  else if(g === "pet") inner = mgPetHTML();
+  return '<div class="mg-sheet mg-sheet-' + g + '" role="dialog" aria-modal="true" aria-label="' + esc(MG_META[g].title) + '">' + inner + '</div>';
+}
+function mgTopBarHTML(game, rightHTML){
+  var m = MG_META[game];
+  return '<header class="mg-top">' +
+    '<button type="button" class="mg-close" data-act="mg-close" aria-label="미니게임 닫기">✕</button>' +
+    '<div class="mg-top-t">' + esc(m.title) + '</div>' +
+    '<div class="mg-top-r">' + (rightHTML || "") + '</div>' +
+  '</header>';
+}
+
+/* =========================================================
+   1) ⚡ 15초 품사 두더지 잡기 (올빼미)
+   ========================================================= */
+var MG_MOLE_DURATION = 15000;
+var MG_MOLE_HOLES = 9;
+function mgMoleStart(){
+  mgClearTimers();
+  mg.game = "mole"; mg.phase = "play";
+  mg.mole = {
+    target: mgPick(MG_POS_LIST),
+    endsAt: Date.now() + MG_MOLE_DURATION,
+    score: 0, combo: 0, bestCombo: 0, hits: 0, wrong: 0,
+    cards: [null, null, null, null, null, null, null, null, null],
+    nextAt: Date.now() + 380,
+    result: null
+  };
+  keepScroll = true; render();
+  mgMoleTick();
+  mgInterval = setInterval(mgMoleTick, 80);
+}
+function mgMoleWordOnBoard(word){
+  var m = mg.mole; if(!m) return false;
+  for(var i=0;i<MG_MOLE_HOLES;i++){ if(m.cards[i] && m.cards[i].word === word) return true; }
+  return false;
+}
+function mgMolePaintHole(i, card){
+  var el = document.getElementById("mgMoleHole" + i);
+  if(!el) return;
+  var inner = el.querySelector(".mg-mole-card");
+  if(!inner) return;
+  if(card){
+    inner.innerHTML = '<b>' + esc(card.word) + '</b>';
+    el.classList.remove("hit", "bad");
+    el.classList.add("has");
+    inner.classList.remove("up");
+    void inner.offsetWidth;
+    inner.classList.add("up");
+  }else{
+    inner.classList.remove("up");
+    el.classList.remove("has");
+  }
+}
+function mgMoleTick(){
+  var m = mg.mole;
+  if(!m || mg.game !== "mole" || mg.phase !== "play") return;
+  var now = Date.now();
+  var left = Math.max(0, m.endsAt - now);
+  var tEl = document.getElementById("mgMoleTime");
+  if(tEl) tEl.textContent = (left / 1000).toFixed(1) + "초";
+  var bar = document.getElementById("mgMoleBar");
+  if(bar) bar.style.width = (left / MG_MOLE_DURATION * 100).toFixed(1) + "%";
+  if(left <= 0){ mgMoleEnd(); return; }
+  /* 시간이 다 된 카드 숨기기 */
+  for(var i=0;i<MG_MOLE_HOLES;i++){
+    var c = m.cards[i];
+    if(c && c.until <= now){ m.cards[i] = null; mgMolePaintHole(i, null); }
+  }
+  /* 빈 구멍 세기 */
+  var active = 0, free = [];
+  for(var k=0;k<MG_MOLE_HOLES;k++){
+    if(m.cards[k]) active++;
+    else free.push(k);
+  }
+  if(now >= m.nextAt && free.length && active < 5){
+    var hole = mgPick(free);
+    var wantTarget = Math.random() < 0.48;
+    var pos = wantTarget ? m.target : mgOtherPos(m.target);
+    var word = mgPick(MG_BANK[pos]);
+    var guard = 0;
+    while((mgMoleWordOnBoard(word) || word === (m.lastWord || "")) && guard < 14){
+      guard++;
+      pos = wantTarget ? m.target : mgOtherPos(m.target);
+      word = mgPick(MG_BANK[pos]);
+    }
+    m.lastWord = word;
+    var life = 1150 + mgRand(540);
+    m.cards[hole] = { word:word, pos:pos, correct:(pos === m.target), until:now + life };
+    mgMolePaintHole(hole, m.cards[hole]);
+    m.nextAt = now + 420 + mgRand(230);
+  }
+}
+function mgMoleFloat(i, text, cls){
+  var el = document.getElementById("mgMoleFx" + i);
+  if(!el) return;
+  el.textContent = text;
+  el.className = "mg-mole-fx " + cls;
+  void el.offsetWidth;
+  el.classList.add("go");
+}
+function mgMoleHud(){
+  var m = mg.mole; if(!m) return;
+  var s = document.getElementById("mgMoleScore");
+  if(s) s.textContent = String(m.score);
+  var c = document.getElementById("mgMoleCombo");
+  if(c) c.textContent = m.combo >= 2 ? ("🔥 " + m.combo + "콤보") : "콤보 0";
+}
+function mgMoleHit(i){
+  var m = mg.mole;
+  if(!m || mg.game !== "mole" || mg.phase !== "play") return;
+  if(i < 0 || i >= MG_MOLE_HOLES) return;
+  var card = m.cards[i];
+  if(!card) return;
+  var holeEl = document.getElementById("mgMoleHole" + i);
+  if(card.correct){
+    m.combo++;
+    if(m.combo > m.bestCombo) m.bestCombo = m.combo;
+    var gain = 10 + Math.min(10, (m.combo - 1) * 2);
+    m.score += gain; m.hits++;
+    if(m.combo >= 3) soundCombo(); else soundRight();
+    mgMoleFloat(i, "+" + gain, "good");
+    if(holeEl){
+      holeEl.classList.remove("bad");
+      holeEl.classList.add("hit");
+      mgLater(function(){ var h = document.getElementById("mgMoleHole" + i); if(h) h.classList.remove("hit"); }, 280);
+    }
+  }else{
+    m.combo = 0; m.wrong++;
+    m.score = Math.max(0, m.score - 5);
+    soundWrong();
+    mgMoleFloat(i, "앗! " + card.pos, "bad");
+    if(holeEl){
+      holeEl.classList.remove("hit");
+      holeEl.classList.add("bad");
+      mgLater(function(){ var h = document.getElementById("mgMoleHole" + i); if(h) h.classList.remove("bad"); }, 320);
+    }
+  }
+  m.cards[i] = null;
+  mgMolePaintHole(i, null);
+  mgMoleHud();
+}
+function mgMoleEnd(){
+  var m = mg.mole;
+  if(!m || mg.game !== "mole" || mg.phase !== "play") return;
+  mgClearTimers();
+  var prevBest = num(mgK("mole", "best"));
+  var isNew = m.score > prevBest;
+  if(isNew) store.set(mgK("mole", "best"), String(m.score));
+  var xpAmt = m.hits > 0 ? (m.score >= 100 ? 10 : (m.score >= 60 ? 8 : 5)) : 0;
+  var grant = mgGrantXP("mole", xpAmt, 3);
+  m.result = {
+    score:m.score, hits:m.hits, wrong:m.wrong, bestCombo:m.bestCombo,
+    accuracy:(m.hits + m.wrong) ? Math.round(m.hits / (m.hits + m.wrong) * 100) : 0,
+    xp:grant.granted, limited:grant.limited,
+    best:Math.max(prevBest, m.score), isNewBest:isNew, target:m.target
+  };
+  mg.phase = "result";
+  soundFinish();
+  keepScroll = true; render();
+}
+function mgMoleHTML(){
+  if(mg.phase === "play") return mgMolePlayHTML();
+  if(mg.phase === "result") return mgMoleResultHTML();
+  return mgMoleStartHTML();
+}
+function mgMoleStartHTML(){
+  var best = num(mgK("mole", "best"));
+  var left = mgDailyLeft("mole", 3);
+  return mgTopBarHTML("mole", '<span class="mg-top-xp">보너스 XP 하루 3번</span>') +
+    '<div class="mg-body"><div class="mg-intro">' +
+      '<div class="mg-intro-char">' + CHAR_SVG.owl + '</div>' +
+      '<h2>⚡ 15초 품사 두더지 잡기</h2>' +
+      '<p class="mg-intro-say"><b>올빼미</b>: “구멍에서 뿅뿅 튀어나오는 낱말 중 <b>미션 품사</b>만 15초 동안 톡톡 잡아! 다른 품사를 치면 −5점에 콤보가 끊겨!”</p>' +
+      '<ul class="mg-rules">' +
+        '<li>3×3 구멍에서 낱말 카드가 뿅뿅!</li>' +
+        '<li>맞히면 +10점·콤보 보너스, 틀리면 −5점</li>' +
+        '<li>끝나면 소소한 보너스 XP (+5~10)</li>' +
+      '</ul>' +
+      '<div class="mg-bestline">🏆 내 최고 점수 <b>' + (best || "아직 없음") + '</b> · 오늘 받을 보너스 기회 <b>' + left + '/3</b></div>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-mole-start">두더지 잡기 시작! ⚡</button>' +
+    '</div></div>';
+}
+function mgMolePlayHTML(){
+  var m = mg.mole; if(!m) return mgMoleStartHTML();
+  var ex = MG_BANK[m.target].slice(0, 3).join(" · ");
+  var holes = "";
+  for(var i=0;i<MG_MOLE_HOLES;i++){
+    holes += '<button type="button" class="mg-hole" id="mgMoleHole' + i + '" data-act="mg-mole-hit" data-hole="' + i + '" aria-label="두더지 구멍 ' + (i + 1) + '">' +
+      '<span class="mg-hole-pit" aria-hidden="true"></span>' +
+      '<span class="mg-mole-card"></span>' +
+      '<span class="mg-mole-fx" id="mgMoleFx' + i + '" aria-hidden="true"></span>' +
+    '</button>';
+  }
+  return mgTopBarHTML("mole", '<span class="mg-timer" id="mgMoleTime">15.0초</span>') +
+    '<div class="mg-body">' +
+      '<div class="mg-timebar"><i id="mgMoleBar" style="width:100%"></i></div>' +
+      '<div class="mg-mole-hud">' +
+        '<div class="mg-mission"><span>미션</span><b>' + esc(m.target) + '만 잡기!</b><em>예: ' + esc(ex) + '</em></div>' +
+        '<div class="mg-scorebox"><span>점수</span><b id="mgMoleScore">0</b><em id="mgMoleCombo">콤보 0</em></div>' +
+      '</div>' +
+      '<div class="mg-mole-grid" id="mgMoleGrid">' + holes + '</div>' +
+      '<p class="mg-tip">미션 품사가 아닌 낱말을 치면 −5점! 신중하게 톡톡!</p>' +
+    '</div>';
+}
+function mgMoleResultHTML(){
+  var r = mg.mole && mg.mole.result;
+  if(!r) return mgMoleStartHTML();
+  var xpLine = r.xp > 0
+    ? ('보너스 +<b>' + r.xp + '</b> XP를 받았어요!')
+    : (r.limited ? "오늘 보너스 XP 3번을 모두 받았어요. 내일 또 도전!" : "다음엔 미션 품사를 더 잡아 봐요!");
+  var emoji = r.score >= 80 ? "🏆" : (r.score >= 40 ? "🎉" : "🌱");
+  return mgTopBarHTML("mole", "") +
+    '<div class="mg-body"><div class="mg-result">' +
+      (r.xp > 0 && r.score >= 60 ? confettiHTML("mgmole" + r.score, 26) : "") +
+      '<div class="mg-res-emoji">' + emoji + '</div>' +
+      '<h2>' + (r.isNewBest ? "신기록!" : "15초 끝!") + '</h2>' +
+      '<p class="mg-res-mission">미션은 <b>' + esc(r.target) + '</b>였어요!</p>' +
+      '<div class="mg-res-big"><b>' + r.score + '</b><span>점</span></div>' +
+      '<div class="mg-res-grid">' +
+        '<div class="mg-stat"><b>' + r.hits + '</b><span>맞힘</span></div>' +
+        '<div class="mg-stat"><b>' + r.bestCombo + '</b><span>최고 콤보</span></div>' +
+        '<div class="mg-stat"><b>' + r.accuracy + '%</b><span>정확도</span></div>' +
+      '</div>' +
+      '<p class="mg-xpline">' + xpLine + '</p>' +
+      '<p class="mg-bestline">🏆 내 최고 점수 <b>' + r.best + '</b></p>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-mole-again">한 번 더! ⚡</button>' +
+      '<button type="button" class="btn ghost mg-sub-btn" data-act="mg-close">지도로 돌아가기</button>' +
+    '</div></div>';
+}
+
+/* =========================================================
+   2) 🃏 30초 품사 메모리 뒤집기 (여우)
+   ========================================================= */
+var MG_MEM_TIME = 30000;
+var MG_MEM_SIZES = { 8:4, 12:6 };
+function mgMemStart(size){
+  if(!MG_MEM_SIZES[size]) size = 8;
+  mgClearTimers();
+  var pairN = MG_MEM_SIZES[size];
+  var posPool = mgShuffle(MG_POS_LIST).slice(0, pairN);
+  var deck = [];
+  posPool.forEach(function(pos, pi){
+    var word = mgPick(MG_BANK[pos].slice(0, 8));
+    deck.push({ pair:pi, face:"word", label:word });
+    deck.push({ pair:pi, face:"pos", label:pos });
+  });
+  deck = mgShuffle(deck);
+  mg.game = "mem"; mg.phase = "play";
+  mg.mem = {
+    size:size, pairN:pairN, deck:deck,
+    open:[], matched:{}, lock:false,
+    tries:0, flips:0,
+    endsAt:Date.now() + MG_MEM_TIME,
+    result:null
+  };
+  keepScroll = true; render();
+  mgMemTick();
+  mgInterval = setInterval(mgMemTick, 100);
+}
+function mgMemTick(){
+  var m = mg.mem;
+  if(!m || mg.game !== "mem" || mg.phase !== "play") return;
+  var left = Math.max(0, m.endsAt - Date.now());
+  var tEl = document.getElementById("mgMemTime");
+  if(tEl) tEl.textContent = (left / 1000).toFixed(1) + "초";
+  var bar = document.getElementById("mgMemBar");
+  if(bar) bar.style.width = (left / MG_MEM_TIME * 100).toFixed(1) + "%";
+  if(left <= 0) mgMemEnd(false);
+}
+function mgMemPaint(i){
+  var m = mg.mem; if(!m) return;
+  var el = document.getElementById("mgMemCard" + i);
+  if(!el) return;
+  var isOpen = m.open.indexOf(i) >= 0 || !!m.matched[i];
+  if(isOpen) el.classList.add("flipped"); else el.classList.remove("flipped");
+  if(m.matched[i]) el.classList.add("matched"); else el.classList.remove("matched");
+}
+function mgMemCard(i){
+  var m = mg.mem;
+  if(!m || mg.game !== "mem" || mg.phase !== "play" || m.lock) return;
+  if(i < 0 || i >= m.deck.length) return;
+  if(m.matched[i] || m.open.indexOf(i) >= 0) return;
+  if(m.open.length >= 2) return;
+  m.open.push(i); m.flips++;
+  mgMemPaint(i);
+  if(m.open.length === 1){ soundTick(); return; }
+  m.tries++;
+  var a = m.open[0], b = m.open[1];
+  var da = m.deck[a], db = m.deck[b];
+  var triesEl = document.getElementById("mgMemTries");
+  if(triesEl) triesEl.textContent = String(m.tries);
+  if(da.pair === db.pair){
+    m.matched[a] = true; m.matched[b] = true;
+    m.open = [];
+    mgMemPaint(a); mgMemPaint(b);
+    soundRight();
+    var cnt = Object.keys(m.matched).length / 2;
+    var mc = document.getElementById("mgMemMatched");
+    if(mc) mc.textContent = cnt + "/" + m.pairN;
+    if(cnt >= m.pairN){
+      m.lock = true;
+      mgLater(function(){ mgMemEnd(true); }, 540);
+    }
+    return;
+  }
+  m.lock = true;
+  soundWrong();
+  mgLater(function(){
+    if(!mg.mem || mg.game !== "mem" || mg.phase !== "play") return;
+    m.open = [];
+    mgMemPaint(a); mgMemPaint(b);
+    m.lock = false;
+  }, 820);
+}
+function mgMemEnd(cleared){
+  var m = mg.mem;
+  if(!m || mg.game !== "mem" || mg.phase !== "play") return;
+  mgClearTimers();
+  var left = Math.max(0, m.endsAt - Date.now());
+  var usedMs = MG_MEM_TIME - left;
+  var matchedCnt = Object.keys(m.matched).length / 2;
+  var prevTries = num(mgK("mem" + m.size, "bestTries"));
+  var prevTime = num(mgK("mem" + m.size, "bestTime"));
+  var grant = { granted:0, limited:false };
+  var newTriesBest = false, newTimeBest = false;
+  if(cleared){
+    grant = mgGrantXP("mem", m.size === 12 ? 10 : 5, 3);
+    if(!prevTries || m.tries < prevTries){ store.set(mgK("mem" + m.size, "bestTries"), String(m.tries)); newTriesBest = true; }
+    if(!prevTime || usedMs < prevTime){ store.set(mgK("mem" + m.size, "bestTime"), String(usedMs)); newTimeBest = true; }
+  }
+  m.result = {
+    cleared:cleared, size:m.size, pairN:m.pairN,
+    tries:m.tries, flips:m.flips, matched:matchedCnt,
+    usedMs:usedMs, leftMs:left,
+    xp:grant.granted, limited:grant.limited,
+    bestTries:prevTries ? Math.min(prevTries, m.tries) : m.tries,
+    bestTimeMs:cleared ? (prevTime ? Math.min(prevTime, usedMs) : usedMs) : prevTime,
+    newTriesBest:newTriesBest, newTimeBest:newTimeBest
+  };
+  mg.phase = "result";
+  if(cleared) soundFinish(); else soundWrong();
+  keepScroll = true; render();
+}
+function mgMemHTML(){
+  if(mg.phase === "play") return mgMemPlayHTML();
+  if(mg.phase === "result") return mgMemResultHTML();
+  return mgMemStartHTML();
+}
+function mgMemBestText(size){
+  var t = num(mgK("mem" + size, "bestTries"));
+  var ms = num(mgK("mem" + size, "bestTime"));
+  if(!t) return "아직 기록 없음";
+  return "최소 시도 " + t + "번" + (ms ? (" · " + (ms / 1000).toFixed(1) + "초") : "");
+}
+function mgMemBestShort(size){
+  var t = num(mgK("mem" + size, "bestTries"));
+  return t ? (t + "번") : "—";
+}
+function mgMemStartHTML(){
+  var left = mgDailyLeft("mem", 3);
+  return mgTopBarHTML("mem", '<span class="mg-top-xp">보너스 XP 하루 3번</span>') +
+    '<div class="mg-body"><div class="mg-intro">' +
+      '<div class="mg-intro-char">' + CHAR_SVG.fox + '</div>' +
+      '<h2>🃏 30초 품사 메모리 뒤집기</h2>' +
+      '<p class="mg-intro-say"><b>여우</b>: “뒤집힌 카드 두 장을 골라 <b>낱말 ↔ 품사</b> 짝을 맞혀! 30초 안에 다 맞히면 클리어야!”</p>' +
+      '<ul class="mg-rules">' +
+        '<li>8장(4쌍) 또는 12장(6쌍) 중 골라 도전!</li>' +
+        '<li>시도 횟수와 걸린 시간이 기록돼요</li>' +
+        '<li>클리어하면 보너스 XP (+5 / +10)</li>' +
+      '</ul>' +
+      '<div class="mg-bestline">🌱 8장 · <b>' + esc(mgMemBestText(8)) + '</b><br>🔥 12장 · <b>' + esc(mgMemBestText(12)) + '</b><br>오늘 받을 보너스 기회 <b>' + left + '/3</b></div>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-mem-start" data-size="8">🃏 8장(4쌍)으로 시작!</button>' +
+      '<button type="button" class="btn ghost mg-sub-btn" data-act="mg-mem-start" data-size="12">🔥 12장(6쌍) 도전!</button>' +
+    '</div></div>';
+}
+function mgMemPlayHTML(){
+  var m = mg.mem; if(!m) return mgMemStartHTML();
+  var cards = "";
+  for(var i=0;i<m.deck.length;i++){
+    var c = m.deck[i];
+    var faceLabel = c.face === "word" ? "낱말" : "품사";
+    cards += '<button type="button" class="mg-mcard" id="mgMemCard' + i + '" data-act="mg-mem-card" data-i="' + i + '" aria-label="카드 ' + (i + 1) + ' 뒤집기">' +
+      '<span class="mg-mcard-in">' +
+        '<span class="mg-mface mg-mback"><span class="mg-mback-ico">' + CHAR_SVG.fox + '</span></span>' +
+        '<span class="mg-mface mg-mfront ' + c.face + '"><em>' + faceLabel + '</em><b>' + esc(c.label) + '</b></span>' +
+      '</span>' +
+    '</button>';
+  }
+  return mgTopBarHTML("mem", '<span class="mg-timer" id="mgMemTime">30.0초</span>') +
+    '<div class="mg-body">' +
+      '<div class="mg-timebar"><i id="mgMemBar" style="width:100%"></i></div>' +
+      '<div class="mg-mem-hud">' +
+        '<div class="mg-mem-stat"><span>맞힌 짝</span><b id="mgMemMatched">0/' + m.pairN + '</b></div>' +
+        '<div class="mg-mem-stat"><span>시도</span><b id="mgMemTries">0</b></div>' +
+      '</div>' +
+      '<p class="mg-tip">낱말 카드와 그 <b>품사</b> 카드를 짝지어 뒤집어요!</p>' +
+      '<div class="mg-mem-grid n' + m.size + '">' + cards + '</div>' +
+    '</div>';
+}
+function mgMemResultHTML(){
+  var r = mg.mem && mg.mem.result;
+  if(!r) return mgMemStartHTML();
+  var timeUsed = (r.usedMs / 1000).toFixed(1) + "초";
+  var xpLine;
+  if(r.cleared){
+    xpLine = r.xp > 0
+      ? ('보너스 +<b>' + r.xp + '</b> XP를 받았어요!')
+      : "오늘 보너스 XP 3번을 모두 받았어요. 내일 또 도전!";
+  }else{
+    xpLine = "시간 초과! " + r.matched + "/" + r.pairN + "쌍을 맞혔어요. 다음엔 더 빨리!";
+  }
+  var badge = "";
+  if(r.cleared && r.newTriesBest) badge = "🏆 최소 시도 신기록! ";
+  if(r.cleared && r.newTimeBest) badge += "⚡ 최고 속도 신기록!";
+  return mgTopBarHTML("mem", "") +
+    '<div class="mg-body"><div class="mg-result">' +
+      (r.cleared ? confettiHTML("mgmem" + r.tries + r.size, 30) : "") +
+      '<div class="mg-res-emoji">' + (r.cleared ? "🎉" : "⏰") + '</div>' +
+      '<h2>' + (r.cleared ? (r.size === 12 ? "12장 클리어!" : "8장 클리어!") : "시간 초과!") + '</h2>' +
+      (badge ? '<p class="mg-res-mission">' + badge + '</p>' : '<p class="mg-res-mission">' + r.matched + '/' + r.pairN + '쌍 · ' + esc(timeUsed) + '</p>') +
+      '<div class="mg-res-grid">' +
+        '<div class="mg-stat"><b>' + r.tries + '</b><span>시도 횟수</span></div>' +
+        '<div class="mg-stat"><b>' + esc(timeUsed) + '</b><span>걸린 시간</span></div>' +
+        '<div class="mg-stat"><b>' + r.flips + '</b><span>뒤집은 횟수</span></div>' +
+      '</div>' +
+      '<p class="mg-xpline">' + xpLine + '</p>' +
+      '<p class="mg-bestline">🌱 8장 최소 시도 <b>' + esc(mgMemBestShort(8)) + '</b> · 🔥 12장 <b>' + esc(mgMemBestShort(12)) + '</b></p>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-mem-start" data-size="' + r.size + '">한 번 더! 🃏</button>' +
+      '<button type="button" class="btn ghost mg-sub-btn" data-act="mg-close">지도로 돌아가기</button>' +
+    '</div></div>';
+}
+
+/* =========================================================
+   3) 🐱 캐릭터랑 1:1 품사 릴레이 (고양이)
+   ========================================================= */
+var MG_RELAY_TIME = 30000;
+var MG_RELAY_CAT_ACC = 0.62;
+function mgRelayStart(){
+  mgClearTimers();
+  mg.game = "relay"; mg.phase = "play";
+  mg.relay = {
+    endsAt:Date.now() + MG_RELAY_TIME,
+    me:0, cat:0, combo:0, bestCombo:0, solved:0, wrong:0,
+    turn:"cat", q:null, picked:null, lock:true, result:null
+  };
+  keepScroll = true; render();
+  mgRelayTick();
+  mgInterval = setInterval(mgRelayTick, 100);
+  mgRelayCatTurn();
+}
+function mgRelayTick(){
+  var r = mg.relay;
+  if(!r || mg.game !== "relay" || mg.phase !== "play") return;
+  var left = Math.max(0, r.endsAt - Date.now());
+  var tEl = document.getElementById("mgRelayTime");
+  if(tEl) tEl.textContent = (left / 1000).toFixed(1) + "초";
+  var bar = document.getElementById("mgRelayBar");
+  if(bar) bar.style.width = (left / MG_RELAY_TIME * 100).toFixed(1) + "%";
+  if(left <= 0) mgRelayEnd();
+}
+function mgRelayMakeQ(){
+  var kind = Math.random() < 0.5 ? "pos" : "word";
+  if(kind === "pos"){
+    var pos = mgPick(MG_POS_LIST);
+    var word = mgPick(MG_BANK[pos]);
+    var others = mgShuffle(MG_POS_LIST.filter(function(p){ return p !== pos; })).slice(0, 3);
+    var opts = mgShuffle([pos].concat(others));
+    return { kind:"pos", pos:pos, word:word, options:opts, answer:opts.indexOf(pos) };
+  }
+  var pos2 = mgPick(MG_POS_LIST);
+  var right = mgPick(MG_BANK[pos2]);
+  var wrongWords = [];
+  var guard = 0;
+  while(wrongWords.length < 3 && guard < 80){
+    guard++;
+    var op = mgOtherPos(pos2);
+    var w = mgPick(MG_BANK[op]);
+    if(w === right || wrongWords.indexOf(w) >= 0) continue;
+    wrongWords.push(w);
+  }
+  var opts2 = mgShuffle([right].concat(wrongWords));
+  return { kind:"word", pos:pos2, word:right, options:opts2, answer:opts2.indexOf(right) };
+}
+function mgRelayWrongIdx(q){
+  var pool = [];
+  for(var i=0;i<q.options.length;i++){ if(i !== q.answer) pool.push(i); }
+  return mgPick(pool);
+}
+function mgRelaySay(text){
+  var el = document.getElementById("mgRelaySay");
+  if(el) el.textContent = text;
+}
+function mgRelayPaintHud(){
+  var r = mg.relay; if(!r) return;
+  var me = document.getElementById("mgRelayMe"); if(me) me.textContent = String(r.me);
+  var cat = document.getElementById("mgRelayCat"); if(cat) cat.textContent = String(r.cat);
+  var combo = document.getElementById("mgRelayCombo");
+  if(combo){
+    var pips = "";
+    for(var i=1;i<=5;i++) pips += '<i class="' + (r.combo >= i ? "on" : "") + '"></i>';
+    combo.innerHTML = '연속 ' + r.combo + '콤보 <span class="pips" aria-hidden="true">' + pips + '</span> <span class="mg-combo-goal">5콤보 도전!</span>';
+  }
+}
+function mgRelayQHTML(){
+  var r = mg.relay; if(!r || !r.q) return "";
+  var q = r.q;
+  var big = q.kind === "pos" ? q.word : "‘" + q.pos + "’";
+  var sub = q.kind === "pos" ? "이 낱말의 품사는?" : "이 품사에 해당하는 낱말은?";
+  var opts = "";
+  for(var i=0;i<q.options.length;i++){
+    var o = q.options[i];
+    var dis = (r.turn === "me" && !r.lock) ? "" : " disabled";
+    opts += '<button type="button" class="mg-ropt" data-act="mg-relay-pick" data-i="' + i + '"' + dis + '>' +
+      '<span class="mg-ropt-n">' + (i + 1) + '</span>' + esc(o) + '</button>';
+  }
+  return '<div class="mg-rq-card">' +
+      '<span class="mg-rq-turn ' + (r.turn === "me" ? "me" : "cat") + '">' + (r.turn === "me" ? "🙋 내 차례!" : "🐱 고양이 차례…") + '</span>' +
+      '<div class="mg-rq-big">' + esc(big) + '</div>' +
+      '<div class="mg-rq-sub">' + esc(sub) + '</div>' +
+    '</div>' +
+    '<div class="mg-ropts">' + opts + '</div>';
+}
+function mgRelayMark(){
+  var r = mg.relay;
+  if(!r || !r.q) return;
+  var btns = document.querySelectorAll(".mg-ropt");
+  for(var i=0;i<btns.length;i++){
+    var idx = parseInt(btns[i].getAttribute("data-i"), 10);
+    btns[i].classList.remove("right", "wrong");
+    if(r.picked !== null && r.picked !== undefined){
+      if(idx === r.q.answer) btns[i].classList.add("right");
+      else if(idx === r.picked) btns[i].classList.add("wrong");
+    }
+  }
+}
+function mgRelayPaintQ(){
+  var box = document.getElementById("mgRelayQ");
+  if(!box) return;
+  box.innerHTML = mgRelayQHTML();
+  mgRelayMark();
+}
+function mgRelayCatTurn(){
+  var r = mg.relay;
+  if(!r || mg.game !== "relay" || mg.phase !== "play") return;
+  r.turn = "cat"; r.lock = true; r.picked = null;
+  r.q = mgRelayMakeQ();
+  mgRelayPaintHud();
+  mgRelayPaintQ();
+  mgRelaySay(mgPick(["음…", "이건 뭘까냥?", "냥냥, 생각 중…"]));
+  mgLater(function(){
+    var r2 = mg.relay;
+    if(!r2 || mg.game !== "relay" || mg.phase !== "play") return;
+    if(r2.endsAt - Date.now() <= 0) return;
+    var ok = Math.random() < MG_RELAY_CAT_ACC;
+    var pickIdx = ok ? r2.q.answer : mgRelayWrongIdx(r2.q);
+    r2.picked = pickIdx;
+    if(ok){
+      r2.cat++; soundRight();
+      mgRelaySay(mgPick(["냥! 맞았지?", "이 정도는 척척!", "받아라, 정답!"]));
+    }else{
+      soundWrong();
+      mgRelaySay(mgPick(["앗… 틀렸다냥!", "음, 아쉬워!", "이걸 틀리다니…"]));
+    }
+    mgRelayPaintHud();
+    mgRelayMark();
+    mgLater(function(){
+      var r3 = mg.relay;
+      if(!r3 || mg.game !== "relay" || mg.phase !== "play") return;
+      if(r3.endsAt - Date.now() <= 0) return;
+      mgRelayUserTurn();
+    }, 800);
+  }, 900);
+}
+function mgRelayUserTurn(){
+  var r = mg.relay;
+  if(!r || mg.game !== "relay" || mg.phase !== "play") return;
+  r.turn = "me"; r.lock = false; r.picked = null;
+  r.q = mgRelayMakeQ();
+  mgRelaySay(mgPick(["네 차례야! 화이팅!", "자, 이번엔 네가 골라!", "냥, 집중해!"]));
+  mgRelayPaintHud();
+  mgRelayPaintQ();
+}
+function mgRelayPick(i){
+  var r = mg.relay;
+  if(!r || mg.game !== "relay" || mg.phase !== "play" || r.turn !== "me" || r.lock || !r.q) return;
+  if(i < 0 || i >= r.q.options.length) return;
+  r.lock = true;
+  r.picked = i;
+  var ok = (i === r.q.answer);
+  if(ok){
+    r.me++; r.solved++; r.combo++;
+    if(r.combo > r.bestCombo) r.bestCombo = r.combo;
+    if(r.combo >= 3) soundCombo(); else soundRight();
+    if(r.combo % 5 === 0){
+      r.me += 2;
+      mgRelaySay("🔥 " + r.combo + "콤보 달성! 보너스 +2점!");
+    }else{
+      mgRelaySay(mgPick(["냥! 정답!", "역시! 멋지다!", "좋아, 이 기세!"]));
+    }
+  }else{
+    r.wrong++; r.combo = 0;
+    soundWrong();
+    mgRelaySay(mgPick(["앗, 아깝다!", "정답을 잘 봐 둬!", "다음엔 잡을 수 있어!"]));
+  }
+  mgRelayPaintHud();
+  mgRelayMark();
+  mgLater(function(){
+    var r2 = mg.relay;
+    if(!r2 || mg.game !== "relay" || mg.phase !== "play") return;
+    if(r2.endsAt - Date.now() <= 0) return;
+    mgRelayCatTurn();
+  }, ok ? 620 : 980);
+}
+function mgRelayEnd(){
+  var r = mg.relay;
+  if(!r || mg.game !== "relay" || mg.phase !== "play") return;
+  mgClearTimers();
+  var win = r.me > r.cat;
+  var tie = r.me === r.cat;
+  var prevBest = num(mgK("relay", "best"));
+  if(r.me > prevBest) store.set(mgK("relay", "best"), String(r.me));
+  if(win) store.set(mgK("relay", "wins"), String(num(mgK("relay", "wins")) + 1));
+  var xpAmt = r.solved > 0 ? (win ? 10 : 5) : 0;
+  var grant = mgGrantXP("relay", xpAmt, 3);
+  r.result = {
+    me:r.me, cat:r.cat, win:win, tie:tie,
+    bestCombo:r.bestCombo, solved:r.solved, wrong:r.wrong,
+    accuracy:(r.solved + r.wrong) ? Math.round(r.solved / (r.solved + r.wrong) * 100) : 0,
+    xp:grant.granted, limited:grant.limited,
+    best:Math.max(prevBest, r.me)
+  };
+  mg.phase = "result";
+  if(win) soundFinish(); else soundWrong();
+  keepScroll = true; render();
+}
+function mgRelayHTML(){
+  if(mg.phase === "play") return mgRelayPlayHTML();
+  if(mg.phase === "result") return mgRelayResultHTML();
+  return mgRelayStartHTML();
+}
+function mgRelayStartHTML(){
+  var best = num(mgK("relay", "best"));
+  var wins = num(mgK("relay", "wins"));
+  var left = mgDailyLeft("relay", 3);
+  return mgTopBarHTML("relay", '<span class="mg-top-xp">보너스 XP 하루 3번</span>') +
+    '<div class="mg-body"><div class="mg-intro">' +
+      '<div class="mg-intro-char">' + CHAR_SVG.cat + '</div>' +
+      '<h2>🐱 캐릭터랑 1:1 품사 릴레이</h2>' +
+      '<p class="mg-intro-say"><b>고양이</b>: “나와 번갈아 가며 30초 동안 품사 문제를 푸는 릴레이야! 보기 3~4개 중 정답을 골라 <b>연속 5콤보</b>에 도전해 봐!”</p>' +
+      '<ul class="mg-rules">' +
+        '<li>고양이 차례 → 내 차례 번갈아 출제!</li>' +
+        '<li>맞히면 1점, 5콤보마다 보너스 +2점</li>' +
+        '<li>고양이보다 점수가 높으면 보너스 XP +10!</li>' +
+      '</ul>' +
+      '<div class="mg-bestline">🏆 최고 점수 <b>' + (best || "아직 없음") + '</b> · 고양이에게 이긴 횟수 <b>' + wins + '번</b> · 오늘 보너스 기회 <b>' + left + '/3</b></div>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-relay-start">릴레이 시작! 🐱</button>' +
+    '</div></div>';
+}
+function mgRelayPlayHTML(){
+  var r = mg.relay; if(!r) return mgRelayStartHTML();
+  return mgTopBarHTML("relay", '<span class="mg-timer" id="mgRelayTime">30.0초</span>') +
+    '<div class="mg-body">' +
+      '<div class="mg-timebar"><i id="mgRelayBar" style="width:100%"></i></div>' +
+      '<div class="mg-relay-score">' +
+        '<div class="mg-relay-side me"><span>🙋 나</span><b id="mgRelayMe">0</b></div>' +
+        '<div class="mg-relay-vs">VS</div>' +
+        '<div class="mg-relay-side cat"><span>🐱 고양이</span><b id="mgRelayCat">0</b></div>' +
+      '</div>' +
+      '<div class="mg-relay-combo" id="mgRelayCombo"></div>' +
+      '<div class="mg-relay-say" id="mgRelaySay"></div>' +
+      '<div id="mgRelayQ">' + mgRelayQHTML() + '</div>' +
+      '<p class="mg-tip">고양이 차례에는 잠깐 기다려 주세요. 내 차례가 오면 보기를 누를 수 있어요!</p>' +
+    '</div>';
+}
+function mgRelayResultHTML(){
+  var r = mg.relay && mg.relay.result;
+  if(!r) return mgRelayStartHTML();
+  var head = r.win ? "내가 이겼다! 🏆" : (r.tie ? "비겼다! 한 판 더? 🤝" : "고양이 승리! 🐱");
+  var xpLine = r.xp > 0
+    ? ('보너스 +<b>' + r.xp + '</b> XP를 받았어요!')
+    : (r.limited ? "오늘 보너스 XP 3번을 모두 받았어요. 내일 또 도전!" : "다음엔 고양이를 꼭 이겨 봐요!");
+  return mgTopBarHTML("relay", "") +
+    '<div class="mg-body"><div class="mg-result">' +
+      (r.win ? confettiHTML("mgrelay" + r.me + r.cat, 28) : "") +
+      '<div class="mg-res-emoji">' + (r.win ? "🏆" : (r.tie ? "🤝" : "🐱")) + '</div>' +
+      '<h2>' + head + '</h2>' +
+      '<div class="mg-res-big"><b>' + r.me + '</b><span>: ' + r.cat + '</span></div>' +
+      '<div class="mg-res-grid">' +
+        '<div class="mg-stat"><b>' + r.bestCombo + '</b><span>최고 콤보</span></div>' +
+        '<div class="mg-stat"><b>' + r.solved + '</b><span>맞힘</span></div>' +
+        '<div class="mg-stat"><b>' + r.accuracy + '%</b><span>정확도</span></div>' +
+      '</div>' +
+      '<p class="mg-xpline">' + xpLine + '</p>' +
+      '<p class="mg-bestline">🏆 내 최고 점수 <b>' + r.best + '</b></p>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-relay-again">한 판 더! 🐱</button>' +
+      '<button type="button" class="btn ghost mg-sub-btn" data-act="mg-close">지도로 돌아가기</button>' +
+    '</div></div>';
+}
+
+/* =========================================================
+   4) 🥠 캐릭터 쓰다듬기 & 행운 문법 뽑기 (다람쥐)
+   ========================================================= */
+function mgPetTap(){
+  if(mg.game !== "pet" || (mg.phase !== "pet" && mg.phase !== "fortune")) return;
+  if(!mg.pet) mg.pet = { taps:0, bubble:MG_PET_HELLO };
+  mg.pet.taps++;
+  var total = num(mgK("pet", "count")) + 1;
+  store.set(mgK("pet", "count"), String(total));
+  var line = mgPick(MG_PET_LINES);
+  var guard = 0;
+  while(line === mg.pet.bubble && guard < 10){ line = mgPick(MG_PET_LINES); guard++; }
+  mg.pet.bubble = line;
+  var b = document.getElementById("mgPetBubble");
+  if(b) b.textContent = line;
+  var c = document.getElementById("mgPetCount");
+  if(c) c.textContent = String(total);
+  var ch = document.getElementById("mgPetChar");
+  if(ch) ch.classList.add("happy");
+  mgLater(function(){
+    var ch2 = document.getElementById("mgPetChar");
+    if(ch2) ch2.classList.remove("happy");
+  }, 560);
+  mgPetHearts();
+  tone(784, 0, 90, "sine", 0.035);
+  tone(1046.5, 0.06, 130, "sine", 0.035);
+}
+function mgPetHearts(){
+  var box = document.getElementById("mgPetHearts");
+  if(!box) return;
+  for(var i=0;i<4;i++){
+    var s = document.createElement("span");
+    s.className = "mg-heart";
+    s.textContent = mgPick(["💛", "🧡", "💚", "💖", "🌰"]);
+    s.style.left = (22 + mgRand(56)) + "%";
+    s.style.animationDelay = mgRand(180) + "ms";
+    s.style.fontSize = (14 + mgRand(10)) + "px";
+    box.appendChild(s);
+    (function(el){
+      mgLater(function(){ if(el && el.parentNode) el.parentNode.removeChild(el); }, 1000);
+    })(s);
+  }
+}
+function mgFortuneSoundOpen(){
+  tone(659.25, 0, 110, "triangle", 0.045);
+  tone(880, 0.09, 130, "triangle", 0.045);
+  tone(1174.66, 0.19, 200, "sine", 0.05);
+}
+function mgFortuneDraw(){
+  mgClearTimers();
+  mg.game = "pet"; mg.phase = "crack";
+  var qi = mgRand(MG_FORTUNE_QUIZ.length);
+  var src = MG_FORTUNE_QUIZ[qi];
+  var right = src.options[src.a];
+  var opts = mgShuffle(src.options);
+  mg.fortune = {
+    msgIdx: mgRand(MG_FORTUNES.length),
+    quiz: { q:src.q, options:opts, answer:opts.indexOf(right), exp:src.exp },
+    picked:null, revealed:false, correct:false, xp:0, limited:false
+  };
+  keepScroll = true; render();
+  soundTick();
+  mgLater(function(){
+    if(mg.phase !== "crack" || !mg.fortune) return;
+    mg.phase = "fortune";
+    keepScroll = true; render();
+    mgFortuneSoundOpen();
+  }, 720);
+}
+function mgFortunePick(i){
+  var f = mg.fortune;
+  if(!f || mg.game !== "pet" || mg.phase !== "fortune" || f.revealed) return;
+  if(i < 0 || i >= f.quiz.options.length) return;
+  f.picked = i;
+  var ok = (i === f.quiz.answer);
+  f.revealed = true;
+  f.correct = ok;
+  if(ok){
+    var gotToday = store.get(mgK("fortune", "date"), "") === mgToday() && store.get(mgK("fortune", "got"), "0") === "1";
+    if(!gotToday){
+      store.set(mgK("fortune", "date"), mgToday());
+      store.set(mgK("fortune", "got"), "1");
+      store.set(K.xp, xp() + 10);
+      f.xp = 10;
+    }else{
+      f.limited = true;
+    }
+    soundFinish();
+  }else{
+    soundWrong();
+  }
+  keepScroll = true; render();
+}
+function mgPetHTML(){
+  if(mg.phase === "crack") return mgCrackHTML();
+  if(mg.phase === "fortune") return mgFortuneHTML();
+  return mgPetMainHTML();
+}
+function mgPetMainHTML(){
+  var total = num(mgK("pet", "count"));
+  var gotToday = store.get(mgK("fortune", "date"), "") === mgToday() && store.get(mgK("fortune", "got"), "0") === "1";
+  return mgTopBarHTML("pet", '<span class="mg-top-xp">' + (gotToday ? "오늘 행운 완료!" : "🥠 오늘 행운 보너스") + '</span>') +
+    '<div class="mg-body"><div class="mg-pet-stage">' +
+      '<div class="mg-pet-sky" aria-hidden="true">🌰 ✨ 🍃 ✨ 🌰</div>' +
+      '<div class="mg-pet-hearts" id="mgPetHearts" aria-hidden="true"></div>' +
+      '<button type="button" class="mg-pet-char" id="mgPetChar" data-act="mg-pet-tap" aria-label="다람쥐 쓰다듬기">' +
+        '<span class="mg-pet-svg normal">' + CHAR_SVG.squirrel + '</span>' +
+        '<span class="mg-pet-svg happy">' + CHAR_SVG.squirrelHappy + '</span>' +
+      '</button>' +
+      '<div class="mg-pet-bubble" id="mgPetBubble">' + esc((mg.pet && mg.pet.bubble) || MG_PET_HELLO) + '</div>' +
+      '<p class="mg-pet-hint">다람쥐를 톡톡 쓰다듬어 보세요!<span>지금까지 <b id="mgPetCount">' + total + '</b>번 쓰다듬었어요</span></p>' +
+      '<button type="button" class="btn primary mg-main-btn" data-act="mg-fortune-draw">🥠 행운 문법 뽑기!</button>' +
+      '<button type="button" class="btn ghost mg-sub-btn" data-act="mg-close">지도로 돌아가기</button>' +
+    '</div></div>';
+}
+function mgCrackHTML(){
+  return mgTopBarHTML("pet", "") +
+    '<div class="mg-body"><div class="mg-crack">' +
+      '<div class="mg-cookie shaking">🥠</div>' +
+      '<h2>행운 캡슐을 여는 중…</h2>' +
+      '<p>오늘의 응원 한 마디와 럭키 퀴즈가 나와요!</p>' +
+    '</div></div>';
+}
+function mgFortuneHTML(){
+  var f = mg.fortune;
+  if(!f) return mgPetMainHTML();
+  var q = f.quiz;
+  var opts = "";
+  for(var i=0;i<q.options.length;i++){
+    var o = q.options[i];
+    var cls = "mg-fopt";
+    if(f.revealed){
+      if(i === q.answer) cls += " right";
+      else if(i === f.picked) cls += " wrong";
+    }
+    opts += '<button type="button" class="' + cls + '" data-act="mg-fortune-pick" data-i="' + i + '"' + (f.revealed ? " disabled" : "") + '>' +
+      '<span class="mg-fopt-n">' + (i + 1) + '</span>' + esc(o) + '</button>';
+  }
+  var resHTML = "";
+  if(f.revealed){
+    if(f.correct){
+      resHTML = '<div class="mg-fres ok"><b>정답! 🎉</b><span>' +
+        (f.xp ? ('보너스 +' + f.xp + ' XP를 받았어요!') : "오늘의 보너스 XP는 이미 받았어요. 내일 또 받아요!") +
+        '</span></div>';
+    }else{
+      resHTML = '<div class="mg-fres no"><b>아쉬워요!</b><span>정답은 <em>' + esc(q.options[q.answer]) + '</em> — 내일 다시 뽑아 봐요!</span></div>';
+    }
+    resHTML += '<p class="mg-fexp">' + esc(q.exp) + '</p>';
+  }
+  return mgTopBarHTML("pet", '<span class="mg-top-xp">🥠 오늘의 행운</span>') +
+    '<div class="mg-body"><div class="mg-fortune">' +
+      '<div class="mg-cookie open">🥠</div>' +
+      '<div class="mg-fcard">' +
+        '<span class="mg-fcard-tag">오늘의 한 마디</span>' +
+        '<p class="mg-fmsg">' + esc(MG_FORTUNES[f.msgIdx]) + '</p>' +
+      '</div>' +
+      '<div class="mg-fquiz">' +
+        '<span class="mg-fquiz-tag">🍀 원포인트 럭키 퀴즈</span>' +
+        '<p class="mg-fq">' + esc(q.q) + '</p>' +
+        '<div class="mg-fopts">' + opts + '</div>' +
+        resHTML +
+      '</div>' +
+      (f.revealed ? '<button type="button" class="btn primary mg-main-btn" data-act="mg-fortune-draw">🍀 한 번 더 뽑기!</button>' : '') +
+      '<button type="button" class="btn ghost mg-sub-btn" data-act="mg-pet-back">🐿️ 다람쥐 쓰다듬으러 가기</button>' +
+    '</div></div>';
+}
+
+/* =========================================================
+   검증용 스냅샷 · 테스트 도우미
+   ========================================================= */
+function mgSnapshot(){
+  var out = {
+    game: mg.game, phase: mg.phase,
+    sheet: (sheet && sheet.type === "mg") ? sheet.game : null,
+    xp: xp()
+  };
+  if(mg.mole){
+    out.mole = {
+      target: mg.mole.target, score: mg.mole.score, combo: mg.mole.combo, bestCombo: mg.mole.bestCombo,
+      hits: mg.mole.hits, wrong: mg.mole.wrong,
+      leftMs: Math.max(0, mg.mole.endsAt - Date.now()),
+      holes: mg.mole.cards.map(function(c){ return c ? { word:c.word, pos:c.pos, correct:c.correct } : null; }),
+      result: mg.mole.result
+    };
+  }
+  if(mg.mem){
+    out.mem = {
+      size: mg.mem.size, pairN: mg.mem.pairN, tries: mg.mem.tries, flips: mg.mem.flips,
+      open: mg.mem.open.slice(), matched: Object.keys(mg.mem.matched),
+      lock: mg.mem.lock,
+      deck: mg.mem.deck.map(function(c, i){ return { i:i, pair:c.pair, face:c.face, label:c.label }; }),
+      leftMs: Math.max(0, mg.mem.endsAt - Date.now()),
+      result: mg.mem.result
+    };
+  }
+  if(mg.relay){
+    out.relay = {
+      me: mg.relay.me, cat: mg.relay.cat, combo: mg.relay.combo, bestCombo: mg.relay.bestCombo,
+      solved: mg.relay.solved, wrong: mg.relay.wrong,
+      turn: mg.relay.turn, lock: mg.relay.lock,
+      q: mg.relay.q ? { kind:mg.relay.q.kind, pos:mg.relay.q.pos, word:mg.relay.q.word, options:mg.relay.q.options.slice(), answer:mg.relay.q.answer } : null,
+      picked: (mg.relay.picked === undefined ? null : mg.relay.picked),
+      leftMs: Math.max(0, mg.relay.endsAt - Date.now()),
+      result: mg.relay.result
+    };
+  }
+  out.pet = { taps:(mg.pet && mg.pet.taps) || 0, total:num(mgK("pet", "count")), bubble:(mg.pet && mg.pet.bubble) || "" };
+  if(mg.fortune){
+    out.fortune = {
+      msg: MG_FORTUNES[mg.fortune.msgIdx], q: mg.fortune.quiz.q,
+      options: mg.fortune.quiz.options.slice(), answer: mg.fortune.quiz.answer,
+      picked: mg.fortune.picked, revealed: mg.fortune.revealed, xp: mg.fortune.xp, limited: mg.fortune.limited
+    };
+  }
+  out.daily = {
+    mole: mgDailyUsed("mole"), mem: mgDailyUsed("mem"), relay: mgDailyUsed("relay"),
+    fortuneGot: store.get(mgK("fortune", "date"), "") === mgToday() && store.get(mgK("fortune", "got"), "0") === "1"
+  };
+  return out;
+}
+function mgForceEnd(){
+  if(mg.phase !== "play") return false;
+  if(mg.game === "mole"){ mgMoleEnd(); return true; }
+  if(mg.game === "mem"){ mgMemEnd(false); return true; }
+  if(mg.game === "relay"){ mgRelayEnd(); return true; }
+  return false;
 }
 
 /* 시작 */
@@ -4038,6 +5466,15 @@ window.__KG = {
     cancel: function(){ finishDrag(false); },
     active: function(){ return !!dragState; },
     pointerId: function(){ return dragState ? dragState.pointerId : null; }
+  },
+  /* 🎮 문법 요정 미니게임 4종 검증용 */
+  mg: {
+    state: function(){ return mgSnapshot(); },
+    open: mgOpen,
+    close: mgClose,
+    forceEnd: mgForceEnd,
+    meta: MG_META,
+    bank: MG_BANK
   }
 };
 })();
