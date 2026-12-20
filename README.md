@@ -52,5 +52,5 @@
     메타 태그 방식이면 그 코드를 `korean-grammar-web-sync.py`의 `SEO_META`에 넣는다.
 
 ## 검증
-- `python3 apps/korean-grammar-web/work/verify.py` — 원본 미니앱의 215개 검사(44단계 220문항·저장 키·단원 테마 명암비·3·4단원 백업·동작 등)를 웹 버전에 그대로 실행.
+- `python3 apps/korean-grammar-web/work/verify.py` — 원본 미니앱의 216개 검사(44단계 220문항·저장 키·단원 테마 명암비·3·4단원 백업·동작 등)를 웹 버전에 그대로 실행.
 - `python3 apps/korean-grammar-web/work/verify_web.py` — 웹 전용 기능(방문자 수·의견 창·SEO·동기화) 검사.

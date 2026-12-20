@@ -642,6 +642,58 @@ for s in data:
             schema_bad.append(it["id"])
 check("문항 스키마 세부(선지 4개·빈칸 수·짝 3개 이상·조건)", not schema_bad, schema_bad)
 
+# ---------- 중복답안 방지 검사 ----------
+# 품사 분류의 상위 범주와 바로 아래 갈래(예: 관형사→수관형사, 명사→보통 명사,
+# 조사→보격 조사, 동사→보조 동사)가 한 문항의 선택지(mc options·blank chips·match 오른쪽 라벨)에
+# 함께 나오면, 하위 갈래를 물으면서 상위 범주도 정답이 되는 중복답안이 생긴다.
+# 형태 기준의 가변어·불변어는 기능 기준 갈래와 축이 달라(서술격 조사 '이다'가 가변어이면서 관계언)
+# 이 목록에서는 제외한다.
+POS_HIERARCHY = {
+    "체언": ("명사", "대명사", "수사"),
+    "수식언": ("관형사", "부사"),
+    "관계언": ("조사",),
+    "독립언": ("감탄사",),
+    "용언": ("동사", "형용사"),
+    "명사": ("보통 명사", "고유 명사", "의존 명사", "구체 명사", "추상 명사", "집합 명사", "단위성 의존 명사"),
+    "대명사": ("인칭 대명사", "지시 대명사", "재귀 대명사", "1인칭 대명사", "2인칭 대명사", "3인칭 대명사"),
+    "수사": ("양수사", "서수사", "고유어 양수사", "한자어 양수사"),
+    "관형사": ("성상 관형사", "지시 관형사", "수관형사"),
+    "부사": ("성분 부사", "문장 부사", "성분부사", "문장부사", "지시 부사"),
+    "조사": ("격조사", "보조사", "접속 조사", "서술격 조사"),
+    "격조사": ("주격 조사", "목적격 조사", "부사격 조사", "관형격 조사", "호격 조사", "보격 조사", "서술격 조사"),
+    "동사": ("보조 동사", "본용언 동사"),
+    "형용사": ("보조 형용사", "본용언 형용사"),
+    "보조 용언": ("보조 동사", "보조 형용사"),
+    "형태소": ("자립 형태소", "의존 형태소", "실질 형태소", "형식 형태소"),
+    "어미": ("선어말 어미", "어말 어미"),
+    "복합어": ("합성어", "파생어"),
+}
+POS_HIER_EDGES = {(sup, sub) for sup, subs in POS_HIERARCHY.items() for sub in subs}
+
+def choice_labels(it):
+    t = it["type"]
+    if t == "mc":
+        return it["options"]
+    if t == "blank":
+        return it["chips"]
+    if t == "match":
+        return [p[1] for p in it["pairs"]]
+    return []
+
+def norm_label(s):
+    return s.replace("[[", "").replace("]]", "").strip()
+
+dup_hits = []
+for s in data:
+    for it in s["items"]:
+        labs = [norm_label(c) for c in choice_labels(it)]
+        for a in labs:
+            for b in labs:
+                if a != b and (a, b) in POS_HIER_EDGES:
+                    dup_hits.append(it["id"] + ":" + a + ">" + b)
+check("상위-하위 품사 갈래가 같은 문항 선택지에 함께 나오지 않음(중복답안 방지)",
+      not dup_hits, sorted(set(dup_hits))[:10])
+
 ctx_all = make_ctx()
 bad_chk = []
 for s in data:
