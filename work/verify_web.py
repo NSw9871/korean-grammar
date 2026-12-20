@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """고등 국어 문법 웹앱(PWA) — 웹 전용 기능 검증 스크립트
 
-- 원본 미니앱 검사 138개는 work/verify.py가 담당하고,
+- 원본 미니앱 검사 244개는 work/verify.py가 담당하고,
   이 스크립트는 웹에서만 추가된 기능을 검사한다:
   방문자 수 카운터(abacus), 의견 남기기 창(Google Form), SEO(메타·JSON-LD·sitemap·robots),
   동기화 스크립트(korean-grammar-web-sync.py)의 재현성·원본 불변.
@@ -28,7 +28,8 @@ ORIG_PATH = os.path.join(os.path.dirname(WEB_DIR), "korean-grammar", "index.html
 SITE_URL = "https://nsw9871.github.io/korean-grammar/"
 FORM_URL = ("https://docs.google.com/forms/d/e/"
             "1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform")
-DESCRIPTION = "품사 40단계 200문항과 형태소 4단계 20문항, 44단계 220문항 무료 고등 국어 문법 학습"
+DESCRIPTION = "국어 문법 퀴즈로 배우자 1단계 품사 — 품사 40단계 200문항 무료 국어 문법 학습"
+SEO_TITLE = "국어 문법 퀴즈로 배우자 — 1단계 품사 40단계 200문항"
 
 RESULTS = []
 
@@ -49,21 +50,24 @@ web_script = next((s for s in scripts if "__KG_WEB" in s), "")
 # ============================================================
 # 1. SEO 정적 검사
 # ============================================================
-check("검색용 <title> 에 44단계 220문항·품사 포함",
-      re.search(r"<title>([^<]*)</title>", html).group(1).count("고등 국어 문법") == 1
-      and "44단계 220문항" in re.search(r"<title>([^<]*)</title>", html).group(1)
-      and "품사" in re.search(r"<title>([^<]*)</title>", html).group(1)
-      and "단어의 형성" not in re.search(r"<title>([^<]*)</title>", html).group(1))
+_title_txt = re.search(r"<title>([^<]*)</title>", html).group(1)
+check("검색용 <title> 이 새 제목·1단계 품사·40단계 200문항",
+      _title_txt == SEO_TITLE and "국어 문법 퀴즈로 배우자" in _title_txt and "1단계 품사" in _title_txt
+      and "40단계 200문항" in _title_txt
+      and all(t not in _title_txt for t in ("고등 국어 문법", "형태소", "44단계", "220문항", "단어의 형성")))
 check("meta description 정확히 일치",
       f'<meta name="description" content="{DESCRIPTION}">' in html)
 km = re.search(r'<meta name="keywords" content="([^"]*)">', html)
-check("meta keywords 존재(품사·형태소, 제외된 3·4단원 없음)",
-      km and all(w in km.group(1) for w in ("품사", "형태소"))
-      and all(w not in km.group(1) for w in ("단어의 형성", "용언의 활용")))
+check("meta keywords 존재(품사·새 제목, 제외된 단원 없음)",
+      km and all(w in km.group(1) for w in ("품사", "국어 문법 퀴즈로 배우자", "1단계 품사"))
+      and all(w not in km.group(1) for w in ("형태소", "단어의 형성", "용언의 활용")))
 check("Open Graph: og:type=website",
       '<meta property="og:type" content="website">' in html)
-check("Open Graph: og:title", '<meta property="og:title" content="' in html and "44단계 220문항" in re.search(r'<meta property="og:title" content="([^"]*)">', html).group(1))
+check("Open Graph: og:title", '<meta property="og:title" content="' in html and "국어 문법 퀴즈로 배우자" in re.search(r'<meta property="og:title" content="([^"]*)">', html).group(1)
+      and "40단계 200문항" in re.search(r'<meta property="og:title" content="([^"]*)">', html).group(1))
 check("Open Graph: og:description", f'<meta property="og:description" content="{DESCRIPTION}">' in html)
+check("Open Graph: og:site_name = 새 제목",
+      '<meta property="og:site_name" content="국어 문법 퀴즈로 배우자">' in html)
 check("Open Graph: og:url = 게시 예정 URL",
       f'<meta property="og:url" content="{SITE_URL}">' in html)
 check("Open Graph: og:image = icon-512.png 절대 주소",
@@ -81,27 +85,31 @@ check("JSON-LD LearningResource 파싱",
       isinstance(ld, dict) and ld.get("@type") == "LearningResource"
       and ld.get("@context") == "https://schema.org")
 check("JSON-LD 제목·설명·한국어·무료·고등학생 audience",
-      ld and "고등 국어 문법" in ld.get("name", "") and "44단계 220문항" in ld.get("description", "")
+      ld and "국어 문법 퀴즈로 배우자" in ld.get("name", "") and "40단계 200문항" in ld.get("description", "")
       and ld.get("inLanguage") == "ko" and ld.get("isAccessibleForFree") is True
       and (ld.get("offers") or {}).get("price") == "0"
       and (ld.get("audience") or {}).get("@type") == "EducationalAudience"
       and ld.get("url") == SITE_URL)
-check("JSON-LD teaches/featureList가 현재 1·2단원(44단계 220문항)에 맞음",
-      ld and ld.get("teaches") == ["품사", "형태소"]
-      and any("44단계 220문항" in f for f in (ld.get("featureList") or []))
-      and all("단어의 형성" not in str(x) and "용언의 활용" not in str(x) for x in (ld.get("teaches") or []) + (ld.get("featureList") or [])))
-check("크롤러용 정적 h1·소개문 존재(44단계 220문항)",
-      "<h1>고등 국어 문법 44단계 220문항 무료 연습</h1>" in html
-      and "품사 40단계 200문항과 형태소 4단계 20문항" in html
-      and "고등 국어 문법 학습 앱입니다" in html
-      and "52단계" not in html and "260문항" not in html)
-check("웹 버전에도 단원별 색상 테마 포함(1단원 에메랄드·2단원 블루)",
-      '[data-unit="2"]{--u-main:#2E5392' in style and '[data-unit="1"]{--u-main:#2F6B4F' in style
+check("JSON-LD teaches/featureList가 1단계 품사 40단계 200문항에 맞음",
+      ld and ld.get("teaches") == ["품사"]
+      and any("40단계 200문항" in f for f in (ld.get("featureList") or []))
+      and all("형태소" not in str(x) and "단어의 형성" not in str(x) and "용언의 활용" not in str(x)
+              for x in (ld.get("teaches") or []) + (ld.get("featureList") or [])))
+check("크롤러용 정적 h1·소개문 존재(새 제목·1단계 품사·40단계 200문항)",
+      "<h1>국어 문법 퀴즈로 배우자 — 1단계 품사 40단계 200문항</h1>" in html
+      and "국어 문법 퀴즈로 배우자 1단계 품사는 품사 40단계 200문항으로" in html
+      and "고등 국어 문법의 품사 개념을 무료로 연습하는 학습 앱입니다" in html
+      and "44단계" not in html and "220문항" not in html
+      and "형태소 4단계" not in html)
+check("웹 버전에도 단원별 색상 테마 포함(1단원 에메랄드, 2·3·4 팔레트는 재추가용 유지)",
+      '[data-unit="1"]{--u-main:#2F6B4F' in style
       and ".screen[data-unit] .btn.primary" in style)
-check("manifest 설명이 현재 1·2단원(44단계 220문항)에 맞음",
-      "품사·형태소" in open(os.path.join(WEB_DIR, "manifest.json"), encoding="utf-8").read()
-      and "단어의 형성" not in open(os.path.join(WEB_DIR, "manifest.json"), encoding="utf-8").read())
-check("서비스 워커 캐시 이름 v2로 갱신", 'const CACHE = "korean-grammar-v2";' in open(os.path.join(WEB_DIR, "sw.js"), encoding="utf-8").read())
+_manifest_txt = open(os.path.join(WEB_DIR, "manifest.json"), encoding="utf-8").read()
+check("manifest 이름·설명이 새 제목과 1단계 품사 40단계 200문항에 맞음",
+      "국어 문법 퀴즈로 배우자" in _manifest_txt
+      and "1단계 품사" in _manifest_txt and "40단계 200문항" in _manifest_txt
+      and all(t not in _manifest_txt for t in ("형태소", "단어의 형성", "용언의 활용")))
+check("서비스 워커 캐시 이름 v3로 갱신", 'const CACHE = "korean-grammar-v3";' in open(os.path.join(WEB_DIR, "sw.js"), encoding="utf-8").read())
 check("정적 h1·소개문은 시각적으로 숨김(.seo-intro)", ".seo-intro{" in style and "clip-path:inset(50%)" in style)
 
 # robots / sitemap
@@ -134,7 +142,7 @@ check("의견 창: dialog 역할 + aria-modal",
       'role="dialog" aria-modal="true"' in html and 'aria-labelledby="wg-fb-title"' in html)
 check("의견 창: iframe 은 Google Form embedded 주소(지연 로드 data-src)",
       f'data-src="{FORM_URL}?embedded=true"' in html and 'id="wg-fb-frame"' in html
-      and 'id="wg-fb-frame" title="고등 국어 문법 의견 설문지"' in html)
+      and 'id="wg-fb-frame" title="국어 문법 퀴즈로 배우자 의견 설문지"' in html)
 check("의견 창: 새 창 링크(target=_blank, noopener)",
       f'href="{FORM_URL}" target="_blank" rel="noopener noreferrer"' in html)
 check("카운터 설정: abacus 서비스·namespace·key",
@@ -318,7 +326,7 @@ s3 = wstate(c3)
 check("카운터 실패 시 조용히 숨김(문구 없음, 예외 없음)",
       s3["visits"] == {"hidden": True, "text": ""}, s3["visits"])
 check("실패해도 앱 화면은 정상 렌더",
-      "국어 문법 44단계" in c3.eval("__els['screen'].innerHTML"))
+      "국어 문법 퀴즈로 배우자" in c3.eval("__els['screen'].innerHTML"))
 
 # ============================================================
 # 5. 동기화 스크립트 재현성 (원본 → 웹 재생성)

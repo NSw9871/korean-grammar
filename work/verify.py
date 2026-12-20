@@ -3,9 +3,9 @@
 """고등 국어 문법 미니앱 검증 스크립트
 - HTML/CSS 정적 검사 (외부 리소스 금지, safe-area, 접근성 대비, 새 UI 클래스)
 - JS 문법 검사 (esprima) + quickjs 가상 DOM 실행 검사
-- 문항 데이터 44단계·220문항(1단원 품사 40단계 200문항 + 2단원 형태소 4단계 20문항) 무결성
+- 문항 데이터 40단계·200문항(1단계 품사 40단계 200문항) 무결성
 - kg.v1.* 저장 키 구조, migrateV2 보존 검사
-- 단원별 색상 테마(data-unit·--u-* 변수) 라이트/다크 명암비 4.5 이상 검사, 3·4단원 제외 백업 검사
+- 단원별 색상 테마(data-unit·--u-* 변수) 라이트/다크 명암비 4.5 이상 검사, 2·3·4단원 제외 백업 검사
 - 퀴즈 흐름·효과음(Web Audio)·사운드 토글 동작 검사
 """
 import json
@@ -52,6 +52,28 @@ for sel in [".sndbtn", ".xpfloat", "@keyframes xpfloat", "@keyframes combopulse"
 
 check("사운드 토글 터치 영역 44px",
       re.search(r"\.sndbtn\{[^}]*width:44px;height:44px", style) is not None)
+
+# ---------- order(카드 배열) 가로 문장형 배치 CSS ----------
+def css_rule(sel):
+    mm = re.search(r"(?m)^" + re.escape(sel) + r"\{([^}]*)\}", style)
+    return mm.group(1) if mm else ""
+
+_tray_css = css_rule(".tray")
+check("order 가로 배치: .tray 가 flex-wrap 가로 흐름",
+      "display:flex" in _tray_css and "flex-wrap:wrap" in _tray_css
+      and "align-items:center" in _tray_css and "gap:" in _tray_css, _tray_css)
+_placed_css = css_rule(".placed")
+check("order 가로 배치: .placed 가 내용 폭 인라인 칩",
+      "inline-flex" in _placed_css and "width:auto" in _placed_css
+      and "flex:0 0 auto" in _placed_css, _placed_css)
+check("order 가로 배치: 세로 번호 배지(.placed .no) 제거", ".placed .no{" not in style)
+check("order 가로 배치: 끼워 넣기 인디케이터가 좌우 세로 바",
+      ".placed.ins::before" in style and ".placed.insend::after" in style
+      and "left:-5px" in style and "right:-5px" in style)
+check("order 가로 배치: 선택 풀 .chips 도 flex-wrap 가로 흐름",
+      re.search(r"\.chips\{[^}]*display:flex[^}]*flex-wrap:wrap", style) is not None)
+check("match 라벨 래퍼 .mtxt + flex gap", ".mbtn .mtxt{" in style
+      and re.search(r"\.mbtn\{[^}]*display:flex[^}]*\bgap:", style) is not None)
 
 # ---------- 단원별 색상 테마 CSS ----------
 for sel in ['[data-unit="1"]{--u-main:#2F6B4F', '[data-unit="2"]{--u-main:#2E5392',
@@ -314,26 +336,33 @@ check("첫 로드에는 마이그레이션 표시만 기록(덮어쓰기 없음)
 check("초기 사운드 ON", ctx.eval("window.__KG.sound()") is True)
 map_html = ctx.eval("__html('screen')")
 status_html = ctx.eval("__html('status')")
-check("지도 화면 렌더(44단계·220문항)", "국어 문법 44단계" in map_html and "44 COURSE" in map_html
-      and "pathwrap" in map_html and "문항 220개" in map_html and "완료 0/44단계" in map_html)
-check("지도: 단원 배너 2개(data-unit 1·2)만 표시",
-      map_html.count('class="unitband"') == 2
-      and 'class="unitband" data-unit="1"' in map_html and 'class="unitband" data-unit="2"' in map_html)
-check("지도: 1단원 40개·2단원 4개 노드에 data-unit",
+check("지도 화면 렌더(40단계·200문항·새 제목)",
+      "국어 문법 퀴즈로 배우자" in map_html and "40 COURSE" in map_html
+      and "<h1>국어 문법 퀴즈로 배우자</h1>" in map_html
+      and "1단계 품사" in map_html and "pathwrap" in map_html
+      and "품사 40단계 200문항" in map_html
+      and "문항 200개" in map_html and "완료 0/40단계" in map_html)
+check("지도 상단 헤더: 새 제목·1단계 품사",
+      '<span class="bt">국어 문법 퀴즈로 배우자</span><em>1단계 품사</em>' in status_html)
+check("지도: 단원 배너 1개(data-unit 1)만 표시",
+      map_html.count('class="unitband"') == 1
+      and 'class="unitband" data-unit="1"' in map_html
+      and 'class="unitband" data-unit="2"' not in map_html)
+check("지도: 1단원 40개 노드에 data-unit=1",
       len(re.findall(r'class="node-wrap[^"]*" data-unit="1"', map_html)) == 40
-      and len(re.findall(r'class="node-wrap[^"]*" data-unit="2"', map_html)) == 4)
-check("지도: stop 카드 44개에 data-unit(1단원 40·2단원 4)",
+      and len(re.findall(r'class="node-wrap[^"]*" data-unit="2"', map_html)) == 0)
+check("지도: stop 카드 40개에 data-unit=1",
       len(re.findall(r'class="stop[^"]*" data-act="open-stage" data-n="\d+" data-unit="1"', map_html)) == 40
-      and len(re.findall(r'class="stop[^"]*" data-act="open-stage" data-n="\d+" data-unit="2"', map_html)) == 4)
-check("지도: 커넥터 path.seg·km에 data-unit",
-      'data-seg="0" data-unit="1"' in map_html and 'data-seg="39" data-unit="1"' in map_html
-      and 'data-seg="40" data-unit="2"' in map_html
-      and len(re.findall(r'class="seg[^"]*" data-seg="\d+" data-unit="1"', map_html)) == 40
-      and len(re.findall(r'class="seg[^"]*" data-seg="\d+" data-unit="2"', map_html)) == 3
-      and len(re.findall(r'class="km[^"]*" data-unit="2"', map_html)) == 3)
-check("지도: 3·4단원 이름·배지 없음",
-      all(t not in map_html for t in ("단어의 형성", "용언의 활용", "단원 3", "단원 4")))
-check("지도 하단 합계 '2개 단원 · 220문항'", "2개 단원 · 220문항" in map_html)
+      and len(re.findall(r'class="stop[^"]*" data-act="open-stage" data-n="\d+" data-unit="2"', map_html)) == 0)
+check("지도: 커넥터 path.seg·km 39개가 모두 data-unit=1",
+      'data-seg="0" data-unit="1"' in map_html and 'data-seg="38" data-unit="1"' in map_html
+      and 'data-seg="39"' not in map_html
+      and len(re.findall(r'class="seg[^"]*" data-seg="\d+" data-unit="1"', map_html)) == 39
+      and len(re.findall(r'class="seg[^"]*" data-unit="2"', map_html)) == 0
+      and len(re.findall(r'class="km[^"]*" data-unit="1"', map_html)) == 39)
+check("지도: 2·3·4단원 이름·배지 없음",
+      all(t not in map_html for t in ("형태소", "단어의 형성", "용언의 활용", "단원 2", "단원 3", "단원 4")))
+check("지도 하단 합계 '40단계 · 200문항'", "40단계 · 200문항" in map_html)
 check("헤더 사운드 토글 존재", 'data-act="sound"' in status_html and 'class="sndbtn on"' in status_html
       and 'aria-pressed="true"' in status_html and 'aria-label="효과음 끄기"' in status_html)
 check("지도 하단 효과음 버튼 문구", "효과음 켜짐" in map_html)
@@ -429,6 +458,18 @@ combo_tones = [o for o in combo_osc if o["f"] in (880, 1108.73, 1318.51, 1760)]
 check("콤보 효과음 = 높은 화음 4음", [round(o["f"], 2) for o in combo_tones] == [880, 1108.73, 1318.51, 1760], combo_osc)
 check("XP 누적 36", ls(ctx).get("kg.v1.xp") == "36")
 click(ctx, {"data-act": "continue"})
+
+# --- 5번 문항(match) 라벨 렌더: flex 직속 노드로 쪼개지지 않고 .mtxt 한 덩어리 안에 밑줄·공백 유지 ---
+match_html = ctx.eval("__html('screen')")
+check("match 라벨: [[새]] 옷 공백 유지(한 덩어리 .mtxt span)",
+      '<span class="mtxt"><u>새</u> 옷</span>' in match_html
+      and '<span class="mtxt"><u>먹다</u></span>' in match_html
+      and '<span class="mtxt">학생<u>이다</u></span>' in match_html
+      and match_html.count('class="mtxt"') == 8, match_html.count('class="mtxt"'))
+check("match 왼쪽 라벨이 .mtxt span 안에 들어가 flex 직속으로 쪼개지지 않음",
+      re.search(r'data-act="mleft"[^>]*><span class="mtxt"', match_html) is not None
+      and re.search(r'data-act="mleft"[^>]*><u>', match_html) is None
+      and re.search(r'data-act="mleft"[^>]*>[^<]', match_html) is None)
 
 # --- 5번 문항(match) 정답 ---
 q5 = items[4]
@@ -532,83 +573,197 @@ check("10단계 완료 뒤 새 11단계(id 23) 열림", state(ctx_g)["sheet"] an
 click(ctx_g, {"data-act": "open-stage", "data-n": 24})
 check("새 12단계(id 24)는 앞 단계(23) 전까지 잠김", state(ctx_g)["sheet"] and state(ctx_g)["sheet"]["type"] == "locked", state(ctx_g)["sheet"])
 click(ctx_g, {"data-act": "open-stage", "data-n": 11})
-check("기존 2단원 첫 단계(id 11)는 새 40단계(뒤 id 52) 완료 전까지 잠김",
-      state(ctx_g)["sheet"] and state(ctx_g)["sheet"]["type"] == "locked", state(ctx_g)["sheet"])
+check("제외된 2단원 단계(id 11)는 목록에 없어 열 수 없음",
+      state(ctx_g)["sheet"] and state(ctx_g)["sheet"]["type"] == "locked"
+      and state(ctx_g)["sheet"].get("stage") == 11, state(ctx_g)["sheet"])
 seed_g2 = dict(seed_g)
 seed_g2["kg.v1.stage.23.done"] = "1"
 ctx_g2 = make_ctx(seed_g2)
 click(ctx_g2, {"data-act": "open-stage", "data-n": 24})
 check("11단계(id 23) 완료 뒤 12단계(id 24) 열림", state(ctx_g2)["sheet"] and state(ctx_g2)["sheet"]["type"] == "stage")
 map_g = ctx_g.eval("__html('screen')")
-check("지도에 새 단계 표시 번호 11과 기존 2단원 시작 41", 'data-n="23"' in map_g and 'data-n="11"' in map_g and ">41<" in map_g)
+check("지도에 새 단계 표시 번호 11(id 23)·마지막 40단계(id 52)",
+      'data-n="23"' in map_g and 'data-n="52"' in map_g and 'data-n="11"' not in map_g
+      and 'aria-label="수사 ② — 수사와 관형사 심화"' in map_g)
 
-# ---------- 컨텍스트 H: 2단원(형태소) 단원 색상 테마 ----------
+# ---------- 컨텍스트 H: 2단원 제외 후 1단원만 남은 상태 ----------
 ctx_h = make_ctx({"kg.mig.v2": "1", "kg.v1.allopen": "1"})
-click(ctx_h, {"data-act": "open-stage", "data-n": 11})
-sheet_h = ctx_h.eval("__html('overlay')")
-check("2단원 단계 시트 data-unit=2", '<div class="sheet" data-unit="2">' in sheet_h and "단원 2 · 형태소" in sheet_h)
-click(ctx_h, {"data-act": "concept", "data-n": 11})
-concept_h = ctx_h.eval("__html('screen')")
-check("2단원 개념 카드: data-unit=2·단원 배지·41단계 표시",
-      'class="screen" data-unit="2"' in concept_h
-      and '<span class="tag unit">단원 2 · 형태소</span>' in concept_h
-      and "41단계" in concept_h and 'class="ccard"' in concept_h
-      and '<div class="k">단원 2 · 형태소 · 30초 개념 카드</div>' in concept_h)
-click(ctx_h, {"data-act": "start", "data-n": 11})
-quiz_h = ctx_h.eval("__html('screen')")
-status_h = ctx_h.eval("__html('status')")
-check("2단원 문제 화면 data-unit=2·단원 배지·진행 바",
-      'class="screen" data-unit="2"' in quiz_h
-      and '<span class="tag unit">단원 2 · 형태소</span>' in quiz_h and 'class="bar"' in quiz_h)
-check("2단원 문제 상태바 data-unit=2", '<div class="statusbar" data-unit="2">' in status_h)
-ctx_h_r = make_ctx({"kg.mig.v2": "1", "kg.v1.allopen": "1", "kg.v1.item.s11q1.wrong": "1"})
+map_h = ctx_h.eval("__html('screen')")
+check("2단원 제외: 지도에 형태소 단원·id 11~14 노드 없음",
+      'data-unit="2"' not in map_h
+      and all(('data-n="%d"' % n) not in map_h for n in (11, 12, 13, 14))
+      and 'data-n="52"' in map_h and 'data-n="1"' in map_h)
+check("2단원 제외: 남은 단계는 모두 1단원 품사 40단계",
+      len(re.findall(r'class="node-wrap[^"]*" data-unit="1"', map_h)) == 40)
+ctx_h_r = make_ctx({"kg.mig.v2": "1", "kg.v1.allopen": "1", "kg.v1.item.s1q1.wrong": "1"})
 click(ctx_h_r, {"data-act": "review"})
 status_hr = ctx_h_r.eval("__html('status')")
 check("오답 복습 상태바는 특정 단원 색을 입히지 않음", 'class="statusbar"' in status_hr and 'class="statusbar" data-unit' not in status_hr)
 
+# ---------- 컨텍스트 I: order(카드 배열) 가로 문장형 UI·2차원 끼워 넣기 ----------
+ctx_o = make_ctx({"kg.mig.v2": "1"})
+click(ctx_o, {"data-act": "open-stage", "data-n": 1})
+click(ctx_o, {"data-act": "start", "data-n": 1})
+click(ctx_o, {"data-act": "answer", "data-v": 2})
+click(ctx_o, {"data-act": "continue"})
+click(ctx_o, {"data-act": "answer", "data-v": "o" if items[1]["a"] else "x"})
+click(ctx_o, {"data-act": "continue"})
+used_o = set()
+for want in q3["a"]:
+    idx = next(i for i, c in enumerate(q3["chips"]) if c == want and i not in used_o)
+    used_o.add(idx)
+    click(ctx_o, {"data-act": "chip", "data-i": idx})
+click(ctx_o, {"data-act": "blank-check"})
+click(ctx_o, {"data-act": "continue"})
+s_o = state(ctx_o)
+check("order 문항 도달", s_o["run"]["i"] == 3, s_o.get("run"))
+html_o = ctx_o.eval("__html('screen')")
+check("order 초기: 빈 문장 트레이 + 안내 문구(세로 번호 배지 없음)",
+      'class="tray"' in html_o and 'class="emptyline"' in html_o
+      and "문장처럼" in html_o and 'class="no"' not in html_o)
+click(ctx_o, {"data-act": "ocard", "data-i": 0})
+html_o = ctx_o.eval("__html('screen')")
+check("order 카드 배치: .tray.has 가로 칩(.placed)·.w 래퍼, 번호 배지 없음",
+      'class="tray has"' in html_o and 'class="placed"' in html_o
+      and '<span class="w">' in html_o and 'data-act="oplace"' in html_o
+      and 'class="no"' not in html_o)
+
+rects_o = [
+    {"top": 100, "bottom": 138, "left": 20, "right": 76},
+    {"top": 100, "bottom": 138, "left": 84, "right": 140},
+    {"top": 100, "bottom": 138, "left": 148, "right": 220},
+    {"top": 146, "bottom": 184, "left": 20, "right": 76},
+    {"top": 146, "bottom": 184, "left": 84, "right": 150},
+]
+def drop_o(x, y):
+    return ctx_o.eval("window.__KG.dropIndexFrom(" + json.dumps(rects_o) + "," + str(x) + "," + str(y) + ")")
+check("2차원 끼워 넣기: 첫 줄 왼쪽 절반/오른쪽 절반", drop_o(30, 118) == 0 and drop_o(60, 118) == 1)
+check("2차원 끼워 넣기: 첫 줄 카드 사이·오른쪽 끝(줄바꿈 앞)",
+      drop_o(80, 118) == 1 and drop_o(144, 118) == 2 and drop_o(225, 118) == 3)
+check("2차원 끼워 넣기: 둘째 줄 안 한가운데/끝",
+      drop_o(30, 165) == 3 and drop_o(88, 165) == 4 and drop_o(200, 165) == 5)
+check("2차원 끼워 넣기: 위로 벗어나면 처음, 아래로 벗어나면 끝",
+      drop_o(200, 60) == 0 and drop_o(30, 230) == 5)
+check("2차원 끼워 넣기: 카드가 없으면 0", ctx_o.eval("window.__KG.dropIndexFrom([], 10, 10)") == 0)
+
+for ci in (1, 2, 3):
+    click(ctx_o, {"data-act": "ocard", "data-i": ci})
+check("order 카드 4장 배치", state(ctx_o)["draft"]["placed"] == [0, 1, 2, 3], state(ctx_o)["draft"]["placed"])
+ctx_o.eval("window.__KG.drag.begin(0)")
+idx_o = ctx_o.eval("window.__KG.drag.over(144, 118, " + json.dumps(rects_o) + ")")
+end_o = json.loads(ctx_o.eval("JSON.stringify(window.__KG.drag.end())"))
+check("드래그 over(x,y) 2차원 삽입 자리 + end 시 순서 변경",
+      idx_o == 2 and end_o["swallowed"] is True and end_o["placed"] == [1, 0, 2, 3], (idx_o, end_o))
+check("reorderPlaced: 첫 카드를 끝으로", ctx_o.eval("window.__KG.reorderPlaced(0, 4)") == 3
+      and state(ctx_o)["draft"]["placed"] == [0, 2, 3, 1], state(ctx_o)["draft"]["placed"])
+
 # ---------- 데이터 무결성 (Python 쪽에서 원본 데이터 직접 검사) ----------
 m = re.search(r"const STAGES = (\[.*?\n\]);\n", html, re.S)
 data = json.loads(m.group(1))
-check("단계 수 44 (1단원 품사 40 + 2단원 형태소 4)", len(data) == 44, len(data))
-check("총 문항 수 220 (1단원 200 + 2단원 20)", sum(len(s["items"]) for s in data) == 220,
+check("단계 수 40 (1단계 품사만)", len(data) == 40, len(data))
+check("총 문항 수 200 (1단계 품사 40단계 200문항)", sum(len(s["items"]) for s in data) == 200,
       sum(len(s["items"]) for s in data))
 u1 = [s for s in data if s["unit"] == 1]
-u2 = [s for s in data if s["unit"] == 2]
 check("1단원(품사) 40단계 · 200문항", len(u1) == 40 and sum(len(s["items"]) for s in u1) == 200,
       (len(u1), sum(len(s["items"]) for s in u1)))
-check("2단원(형태소) 4단계 · 20문항", len(u2) == 4 and sum(len(s["items"]) for s in u2) == 20,
-      (len(u2), sum(len(s["items"]) for s in u2)))
-check("3·4단원 제외(단원은 1·2만)", all(s["unit"] in (1, 2) for s in data) and len(data) == len(u1) + len(u2))
-check("단원 구성 1:1~40 / 2:41~44 (배열 순서)", [s["unit"] for s in data] == [1] * 40 + [2] * 4)
-check("단계 id 보존(1~10, 23~52, 11~14) — 기존 저장 키 유지",
-      [s["id"] for s in data] == list(range(1, 11)) + list(range(23, 53)) + list(range(11, 15)))
+check("2·3·4단원 제외(모든 단계가 unit 1)", all(s["unit"] == 1 for s in data))
+check("단원 구성 1:1~40 (배열 순서)", [s["unit"] for s in data] == [1] * 40)
+check("단계 id 보존(1~10, 23~52) — 기존 저장 키 유지",
+      [s["id"] for s in data] == list(range(1, 11)) + list(range(23, 53)))
 all_ids = [it["id"] for s in data for it in s["items"]]
-check("문항 ID 중복 없음", len(all_ids) == len(set(all_ids)) == 220, len(all_ids))
-check("문항 id sNqM 유지(1~14·23~52 각 5문항)",
+check("문항 ID 중복 없음", len(all_ids) == len(set(all_ids)) == 200, len(all_ids))
+check("문항 id sNqM 유지(1~10·23~52 각 5문항)",
       all(("s%dq%d" % (sid, qi)) in set(all_ids)
-          for sid in list(range(1, 15)) + list(range(23, 53)) for qi in range(1, 6)))
+          for sid in list(range(1, 11)) + list(range(23, 53)) for qi in range(1, 6)))
 
-# ---------- 3·4단원 제외 백업 파일 ----------
+by_id = {it["id"]: it for s in data for it in s["items"]}
+
+# ---------- 관형사 / 수관형사 출제 기준 통일 ----------
+# 수관형사는 관형사의 세부 갈래(성상·지시·수관형사)를 묻는 35단계 문항에서만 선지·답·조건으로 쓰고,
+# 그 밖의 일반 품사 문항은 품사명인 '관형사'를 쓴다(해설 exp 에서 부연하는 것은 허용).
+SOO_ALLOWED = {"s35q1", "s35q2", "s35q3", "s35q4", "s35q5"}
+soo_bad = []
+for _id, it in by_id.items():
+    if _id in SOO_ALLOWED:
+        continue
+    for k in ("q", "options", "chips", "cards", "pairs", "a", "cond", "base", "tag"):
+        if k in it and "수관형사" in json.dumps(it[k], ensure_ascii=False):
+            soo_bad.append(_id + ":" + k)
+check("수관형사는 관형사 세 갈래 문항(35단계)의 선지·답에만 사용", not soo_bad, soo_bad)
+check("35단계 관형사 세 갈래 문항은 수관형사 선지·답 유지",
+      "수관형사" in by_id["s35q1"]["options"] and "수관형사" in by_id["s35q2"]["q"]
+      and "수관형사" in by_id["s35q3"]["chips"]
+      and any(p[1].startswith("수관형사") for p in by_id["s35q5"]["pairs"]))
+check("일반 품사 문항 s2q1: '세'의 품사 선지가 관형사",
+      by_id["s2q1"]["options"][by_id["s2q1"]["a"]] == "관형사"
+      and "수관형사" not in by_id["s2q1"]["options"])
+check("일반 품사 문항 s2q5: '두 사람'의 짝이 관형사이고 중복 라벨 없음",
+      dict((p[0], p[1]) for p in by_id["s2q5"]["pairs"]).get("[[두]] 사람") == "관형사"
+      and len(set(p[1] for p in by_id["s2q5"]["pairs"])) == len(by_id["s2q5"]["pairs"]))
+check("일반 품사 문항 s30q3: '세'의 품사 답이 관형사",
+      by_id["s30q3"]["a"][0] == "관형사" and "수관형사" not in by_id["s30q3"]["chips"])
+check("일반 품사 문항 s30q5: 수 표현 품사 라벨이 관형사·수사",
+      [p[1] for p in by_id["s30q5"]["pairs"]] == ["관형사 '한'", "수사 '하나'", "관형사 '넉'", "수사 '스물'"])
+check("관형사 세 갈래 직전 2·9·25·29·46단계 일반 문항에 수관형사 선지 없음",
+      all("수관형사" not in json.dumps(by_id[i].get(k), ensure_ascii=False)
+          for i in ("s9q1", "s9q5", "s25q2", "s25q4", "s29q1", "s29q3", "s29q5", "s46q2", "s46q5", "s51q2")
+          for k in ("q", "options", "chips", "pairs", "a", "cond", "base") if k in by_id[i]))
+
+# ---------- 띄어쓰기 실제 문자열 점검 ----------
+_ws_bad = []
+for _id, it in by_id.items():
+    for k in ("q", "sent", "options", "chips", "cards", "exp", "base", "cond"):
+        v = it.get(k)
+        vals = [v] if isinstance(v, str) else (v if isinstance(v, list) else [])
+        for x in vals:
+            if isinstance(x, str) and any(t in x for t in ("두사람", "새옷", "아주밝다", "한번 해")):
+                _ws_bad.append(_id + ":" + k)
+            if isinstance(x, str) and ("  " in x or x != x.strip()):
+                _ws_bad.append(_id + ":" + k + ":ws")
+    if it["type"] == "match":
+        for p in it["pairs"]:
+            for x in p:
+                if any(t in x for t in ("두사람", "새옷", "아주밝다")):
+                    _ws_bad.append(_id + ":pairs")
+check("붙어 쓴 띄어쓰기 오류(두사람·새옷·아주밝다·한번 해) 없음", not _ws_bad, _ws_bad)
+all_pairs_blob = json.dumps([p for it in by_id.values() if it["type"] == "match" for p in it["pairs"]], ensure_ascii=False)
+check("match 라벨 [[두]] 사람·[[새]] 옷·[[아주]] 밝다 원문 공백 유지",
+      "[[두]] 사람" in json.dumps(by_id["s2q5"]["pairs"], ensure_ascii=False)
+      and "[[새]] 옷" in all_pairs_blob
+      and "[[아주]] 밝다" in json.dumps(by_id["s2q5"]["pairs"], ensure_ascii=False))
+check("'한번 해' 띄어쓰기 수정('한 번 해') 반영",
+      "한 번 해" in by_id["s8q1"]["sent"][0] and "한번 해" not in by_id["s8q1"]["sent"][0])
+
+# ---------- 2·3·4단원 제외 백업 파일 ----------
 # 백업 파일은 원본 미니앱의 work/에 있고, 웹 저장소 사본은 work/ 안에 함께 두거나 원본 경로를 찾는다
 BACKUP_CANDIDATES = [
-    os.path.join(HERE, "excluded_units_3_4.json"),
-    os.path.join(HERE, "..", "..", "korean-grammar", "work", "excluded_units_3_4.json"),
+    os.path.join(HERE, "excluded_units_2_3_4.json"),
+    os.path.join(HERE, "..", "..", "korean-grammar", "work", "excluded_units_2_3_4.json"),
 ]
 EXCLUDED_PATH = next((q for q in BACKUP_CANDIDATES if os.path.isfile(q)), BACKUP_CANDIDATES[0])
-check("3·4단원 백업 파일 존재", os.path.isfile(EXCLUDED_PATH), EXCLUDED_PATH)
+check("2·3·4단원 백업 파일 존재", os.path.isfile(EXCLUDED_PATH), EXCLUDED_PATH)
 ex = json.load(open(EXCLUDED_PATH, encoding="utf-8")) if os.path.isfile(EXCLUDED_PATH) else {}
 ex_stages = ex.get("stages", [])
-check("백업: 8단계 40문항 · 단원 3(15~18)·4(19~22) 원본 그대로",
-      ex.get("stageCount") == 8 and ex.get("itemCount") == 40 and len(ex_stages) == 8
-      and [s["id"] for s in ex_stages] == [15, 16, 17, 18, 19, 20, 21, 22]
-      and [s["unit"] for s in ex_stages] == [3] * 4 + [4] * 4
-      and sum(len(s["items"]) for s in ex_stages) == 40,
+check("백업: 12단계 60문항 · 단원 2(11~14)·3(15~18)·4(19~22) 원본 그대로",
+      ex.get("stageCount") == 12 and ex.get("itemCount") == 60 and len(ex_stages) == 12
+      and [s["id"] for s in ex_stages] == list(range(11, 23))
+      and [s["unit"] for s in ex_stages] == [2] * 4 + [3] * 4 + [4] * 4
+      and sum(len(s["items"]) for s in ex_stages) == 60,
       (ex.get("stageCount"), ex.get("itemCount"), [s.get("id") for s in ex_stages]))
 check("백업: 문항 ID sNqM·5문항씩 온전",
       all(len(s["items"]) == 5 for s in ex_stages)
       and all(it["id"] == "s%dq%d" % (s["id"], qi + 1) for s in ex_stages for qi, it in enumerate(s["items"])))
-check("백업: 단원 이름 3·4", [u.get("name") for u in ex.get("units", [])] == ["단원 3 · 단어의 형성", "단원 4 · 용언의 활용"])
+check("백업: 단원 이름 2·3·4",
+      [u.get("name") for u in ex.get("units", [])] == ["단원 2 · 형태소", "단원 3 · 단어의 형성", "단원 4 · 용언의 활용"])
 check("백업 문항이 현재 STAGES와 겹치지 않음", not (set(all_ids) & set(it["id"] for s in ex_stages for it in s["items"])))
+# 기존 3·4단원 백업 파일도 그대로 보존
+OLD34 = os.path.join(HERE, "excluded_units_3_4.json")
+if not os.path.isfile(OLD34):
+    OLD34 = os.path.join(HERE, "..", "..", "korean-grammar", "work", "excluded_units_3_4.json")
+old34 = json.load(open(OLD34, encoding="utf-8")) if os.path.isfile(OLD34) else {}
+check("기존 excluded_units_3_4.json 보존(8단계 40문항)",
+      os.path.isfile(OLD34) and old34.get("stageCount") == 8 and old34.get("itemCount") == 40
+      and [s["id"] for s in old34.get("stages", [])] == list(range(15, 23)))
 check("문항 ID 규칙 sNqM", all(it["id"] == "s%dq%d" % (s["id"], qi + 1) for s in data for qi, it in enumerate(s["items"])))
 bad = []
 for s in data:
@@ -715,7 +870,7 @@ for s in data:
         r_no = ctx_all.eval("window.__KG.checkItem(" + json.dumps(it, ensure_ascii=False) + "," + json.dumps(wrong, ensure_ascii=False) + ")")
         if r_ok is not True or r_no is not False:
             bad_chk.append(it["id"])
-check("전 220문항 checkItem 정답 인식·오답 거부", not bad_chk, bad_chk[:10])
+check("전 200문항 checkItem 정답 인식·오답 거부", not bad_chk, bad_chk[:10])
 
 # checkItem 동작 검사 (quickjs)
 ctx_k = make_ctx()
