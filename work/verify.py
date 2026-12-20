@@ -734,6 +734,124 @@ check("match 라벨 [[두]] 사람·[[새]] 옷·[[아주]] 밝다 원문 공백
 check("'한번 해' 띄어쓰기 수정('한 번 해') 반영",
       "한 번 해" in by_id["s8q1"]["sent"][0] and "한번 해" not in by_id["s8q1"]["sent"][0])
 
+# ---------- 체언+조사 결합 어절 단일 품사 오인 방지 검사 ----------
+# 국어 교사 지적(2026-12-20): "'지민아'는 명사+조사라서 '지민아'는 감탄사이다.(X)로 물어야 한다."
+# 밑줄([[ ]])·카드·선지·답안·OX 문장에서 체언(명사·대명사·수사)과 조사가 붙은 어절 전체를
+# 조사 없는 단일 품사로 취급하지 않는다. (예: '꽃이'를 밑줄 치고 '주격 조사'라 하거나,
+# '지민아'를 '명사'라고 단정하는 경우)
+# 체언 어휘 목록은 order_design.json 의 카드 품사 주석과 match 라벨의 "명사 'X'" 표기에서 모은다.
+PARTICLE_SUFFIXES = sorted([
+    "으로부터", "에게서", "으로", "에서", "에게", "한테", "께서", "보다", "처럼", "만큼", "까지",
+    "조차", "마저", "밖에", "하고", "이랑", "이나", "이며", "이고", "이니", "이면", "이었다",
+    "이었습니다", "입니다", "이시다", "이습니까", "으로서", "으로써", "께", "도", "만", "와", "과",
+    "로", "아", "야", "에", "의", "을", "를", "은", "는", "이", "가", "랑", "나", "이다", "다",
+], key=len, reverse=True)
+PARTICLE_WORDS = {
+    "이", "가", "은", "는", "을", "를", "에", "의", "도", "만", "와", "과", "로", "아", "야",
+    "으로", "에서", "에게", "께", "께서", "보다", "처럼", "만큼", "까지", "조차", "마저", "밖에",
+    "하고", "이나", "이랑", "랑", "이다", "이시다", "입니다", "이었다", "다", "이고", "이니", "이면",
+    "었습니다", "습니다", "에게도", "에서도", "까지도", "이지만", "인데", "니까", "니", "고", "은/는",
+}
+PARTICLE_FORM_RE = re.compile(r"^(이|였|이었)(고|니|면|다|습니다|었습니다|어요|지|지만|는데|니까|시다|십니다)$")
+ORDER_DESIGN_PATH = os.path.join(HERE, "order_design.json")
+order_design = json.load(open(ORDER_DESIGN_PATH, encoding="utf-8")) if os.path.isfile(ORDER_DESIGN_PATH) else {"items": {}}
+NOMINAL_LEXICON = set()
+for _d in order_design.get("items", {}).values():
+    for _c, _a in zip(_d.get("cards", []), _d.get("ann", [])):
+        _prim = _a.split("|")[0].split(">")[0].strip()
+        if _prim in ("명사", "대명사", "수사"):
+            NOMINAL_LEXICON.add(_c)
+for _s in data:
+    for _it in _s["items"]:
+        for _l, _r in (_it.get("pairs") or []):
+            for _mm in re.finditer(r"(?:명사|대명사|수사)\s*'([^']+)'", _r):
+                NOMINAL_LEXICON.add(_mm.group(1))
+        for _k in ("exp", "q"):
+            _v = _it.get(_k, "")
+            if isinstance(_v, str):
+                for _mm in re.finditer(r"(?:명사|대명사|수사)\s*'([^']+)'", _v):
+                    NOMINAL_LEXICON.add(_mm.group(1))
+
+def noun_particle(word):
+    """'꽃이' → ('꽃','이') 처럼 체언+조사 결합으로 보이면 (어간, 조사)를 돌려준다."""
+    if word in PARTICLE_WORDS or PARTICLE_FORM_RE.match(word):
+        return None
+    for _suf in PARTICLE_SUFFIXES:
+        if word.endswith(_suf) and len(word) > len(_suf):
+            _stem = word[:-len(_suf)]
+            if _stem in NOMINAL_LEXICON:
+                return (_stem, _suf)
+    return None
+
+POS_NAME_TOKENS = ("명사", "대명사", "수사", "동사", "형용사", "관형사", "부사", "감탄사", "조사")
+np_bad = []
+for _s in data:
+    for _it in _s["items"]:
+        _id = _it["id"]
+        if _it["type"] == "match":
+            for _l, _r in _it["pairs"]:
+                _mm = re.search(r"\[\[(.*?)\]\]", _l)
+                if _mm:
+                    _span = _mm.group(1)
+                    if " " in _span:
+                        # 두 단어 이상을 밑줄 쳤으면 라벨이 결합임을 밝혀야 한다(예: '2개 · 관형사+명사')
+                        if not ("+" in _r or re.search(r"\d+개", _r)):
+                            np_bad.append(_id + ":밑줄 여러 단어>" + _span + ">" + _r)
+                    else:
+                        _np = noun_particle(_span)
+                        if _np and "+" not in _r:
+                            np_bad.append(_id + ":밑줄 체언+조사>" + _span + ">" + _r)
+                # 답안 라벨 자체가 체언+조사 어절이면(예: '지민이') 체언만 남긴다
+                if " " not in _r and "·" not in _r and "+" not in _r and "조사" not in _r:
+                    if noun_particle(_r):
+                        np_bad.append(_id + ":라벨 체언+조사>" + _r)
+        elif _it["type"] == "order":
+            _d = order_design.get("items", {}).get(_id)
+            if _d:
+                for _c, _a in zip(_d.get("cards", []), _d.get("ann", [])):
+                    _prim = _a.split("|")[0].split(">")[0].strip()
+                    if _prim != "조사" and noun_particle(_c):
+                        np_bad.append(_id + ":order 카드 체언+조사>" + _c + ">" + _a)
+        elif _it["type"] == "ox":
+            _q = _it["q"]
+            for _mm in re.finditer(r"'([^']+)'\s*(?:은|는|이|가|와|과|도|만|의)\s", _q):
+                _tok = _mm.group(1)
+                if " " in _tok or not noun_particle(_tok):
+                    continue
+                if not any(_p in _q for _p in POS_NAME_TOKENS):
+                    continue
+                # 참(T)으로 단정하면서 체언+조사 결합을 밝히지 않으면 오인을 만든다.
+                if _it["a"] is True and "조사" not in _q and "결합" not in _q:
+                    np_bad.append(_id + ":OX 체언+조사 단정>" + _tok)
+        elif _it["type"] == "mc":
+            _sent = " ".join(_it.get("sent") or [])
+            _spans = re.findall(r"\[\[(.*?)\]\]", _sent)
+            _q = _it["q"]
+            if len(_spans) == 1 and "밑줄" in _q and any(_k in _q for _k in ("품사", "갈래", "설명")):
+                _span = _spans[0]
+                if " " not in _span and noun_particle(_span):
+                    _corr = _it["options"][_it["a"]]
+                    if "+" not in _corr and "조사" not in _corr:
+                        np_bad.append(_id + ":mc 밑줄 체언+조사>" + _span + ">" + _corr)
+        elif _it["type"] == "blank":
+            _q = _it["q"]
+            if any(_k in _q for _k in ("품사", "갈래")):
+                _sent = " ".join(_it.get("sent") or [])
+                for _span in re.findall(r"\[\[(.*?)\]\]", _sent):
+                    if " " in _span or not noun_particle(_span):
+                        continue
+                    _blob = json.dumps(_it["a"], ensure_ascii=False) + json.dumps(_it["chips"], ensure_ascii=False)
+                    if "조사" not in _blob and "조사" not in _it.get("exp", ""):
+                        np_bad.append(_id + ":blank 밑줄 체언+조사>" + _span)
+check("체언+조사 결합 어절 전수 점검 — 단일 품사 취급·밑줄 어긋남 없음", not np_bad, np_bad[:12])
+check("'지민아' OX 문항(s3q2)은 '지민아'는 감탄사이다.(X)로 수정 — '지민'+호격 조사 '아' 결합 설명",
+      by_id["s3q2"]["q"] == "'지민아'는 감탄사이다." and by_id["s3q2"]["a"] is False
+      and "호격 조사 '아'" in by_id["s3q2"]["exp"] and "결합" in by_id["s3q2"]["exp"])
+check("39단계 '지민아' 문항 s39q2 해설도 명사 '지민'+호격 조사 '아' 결합을 밝힘",
+      "명사 '지민'" in by_id["s39q2"]["exp"] and "호격 조사 '아'" in by_id["s39q2"]["exp"])
+check("39단계 개념 카드 부름말 설명: '지민아'=명사 '지민'+호격 조사 '아'",
+      "명사 '지민'에 호격 조사 '아'가 붙은 말" in json.dumps([s for s in data if s["id"] == 39][0]["concept"], ensure_ascii=False))
+
 # ---------- 2·3·4단원 제외 백업 파일 ----------
 # 백업 파일은 원본 미니앱의 work/에 있고, 웹 저장소 사본은 work/ 안에 함께 두거나 원본 경로를 찾는다
 BACKUP_CANDIDATES = [
