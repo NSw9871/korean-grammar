@@ -176,6 +176,17 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
 }
 .chip.hurt{animation:chiphurt .5s ease;background:var(--coral-soft);border-color:var(--coral)}
 @keyframes chiphurt{0%{transform:scale(1)}25%{transform:scale(1.12) rotate(-2deg)}55%{transform:scale(.97) rotate(1deg)}100%{transform:scale(1)}}
+/* 글로벌 하트 — 상단 상태바 하트 칩 · 다음 충전까지 남은 시간(MM:SS) */
+.chip.hearts-chip{color:var(--coral);gap:5px}
+.chip.hearts-chip .hearts{font-size:14px}
+.chip.hearts-chip.review{color:var(--muted)}
+.chip.hearts-chip.review .hearts b{color:var(--muted)}
+.hearts-timer{font-size:11px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1}
+.hearts-note{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:-.01em;line-height:1.1;white-space:nowrap}
+.hearts-note .hn-short{display:none}
+.heartbox{background:var(--coral-soft);border:1px solid color-mix(in srgb, var(--coral) 36%, var(--line));color:var(--ink);border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.55;font-weight:700;text-align:center;margin:0 0 12px}
+.heartbox .js-heart-remain{font-variant-numeric:tabular-nums;color:var(--coral)}
+.sheetnote{margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--muted);text-align:center}
 .chip.xpwrap{position:relative;overflow:visible}
 .xpfloat{
   position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);
@@ -356,6 +367,8 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
 .btn.coral{background:var(--coral);color:var(--on-coral);box-shadow:0 3px 0 #8C3215}
 .btn.coral:active{box-shadow:0 1px 0 #8C3215}
 .btn[disabled]{opacity:.45;pointer-events:none}
+.btn.waiting{background:var(--wash);border-color:var(--line);color:var(--muted);box-shadow:0 2px 0 var(--line)}
+.btn.waiting .js-heart-remain{font-variant-numeric:tabular-nums}
 .btn.sm{width:auto;padding:9px 13px;font-size:13px;border-radius:11px}
 .row{display:flex;gap:8px}
 .row > *{flex:1}
@@ -661,6 +674,8 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
   .statusbar .brand em{display:none}
   .statusbar .chip.done{display:none}
   .chip{padding:5px 8px;font-size:12.5px}
+  .hearts-note .hn-long{display:none}
+  .hearts-note .hn-short{display:inline}
   .sndbtn{margin-right:-4px}
 }
 @media (prefers-reduced-motion: reduce){
@@ -6118,7 +6133,9 @@ const K = {
   best:function(n){ return "kg.v1.stage."+n+".best"; },
   bestStreak:function(n){ return "kg.v1.stage."+n+".streak"; },
   seen:function(id){ return "kg.v1.item."+id+".seen"; },
-  wrong:function(id){ return "kg.v1.item."+id+".wrong"; }
+  wrong:function(id){ return "kg.v1.item."+id+".wrong"; },
+  hearts:"kg.v1.hearts",
+  heartTs:"kg.v1.heartTs"
 };
 /* 구조 개편(v2) 1회 마이그레이션 표시 — 지우기로는 지워지지 않게 kg.v1 바깥에 둔다 */
 const MIG_KEY = "kg.mig.v2";
@@ -6133,6 +6150,89 @@ function num(k){ var v = parseInt(store.get(k,"0"),10); return isNaN(v)?0:v; }
 function xp(){ return num(K.xp); }
 function allOpen(){ return store.get(K.allOpen,"0") === "1"; }
 function isDone(n){ return store.get(K.done(n),"0") === "1"; }
+
+/* =========================================================
+   2-1. 글로벌 하트 — 앱 전체 공통 3개 · 10분마다 1개 자동 충전
+   저장: kg.v1.hearts(0~3) · kg.v1.heartTs(다음 충전 기준 시각 ms)
+   - 하트가 3개 미만일 때만 heartTs에서 10분 간격으로 회복된다.
+   - 앱을 닫았다 열어도 경과 시간만큼 즉시 회복되고, 남는 시간은 다음 타이머로 이어진다.
+   - 기본값(저장값 없음)은 3개이며, 새로 열 때 기본값을 저장소에 덮어쓰지 않는다.
+   ========================================================= */
+var HEART_MAX = 3, HEART_MS = 10 * 60 * 1000;
+function nowMs(){ return Date.now(); }
+function heartsRawGet(){
+  var h = parseInt(store.get(K.hearts, "3"), 10);
+  if(isNaN(h)) h = HEART_MAX;
+  if(h < 0) h = 0;
+  if(h > HEART_MAX) h = HEART_MAX;
+  return h;
+}
+function heartTsRawGet(){
+  var t = parseInt(store.get(K.heartTs, "0"), 10);
+  return (isNaN(t) || t < 0) ? 0 : t;
+}
+function persistHearts(h, ts){
+  store.set(K.hearts, String(h));
+  store.set(K.heartTs, String(ts));
+}
+/* 경과 시간을 반영해 하트를 회복하고 필요할 때만 저장한다 */
+function heartsSync(now){
+  now = (now === undefined) ? nowMs() : now;
+  var h = heartsRawGet(), ts = heartTsRawGet(), changed = false, gained = 0;
+  if(h >= HEART_MAX){
+    if(h !== HEART_MAX){ h = HEART_MAX; changed = true; }
+    if(ts !== 0){ ts = 0; changed = true; }
+    if(changed) persistHearts(h, ts);
+    return { hearts:h, ts:ts, gained:0, changed:changed };
+  }
+  if(!ts || now < ts){ ts = now; changed = true; }   /* 기준 시각이 없거나 시계가 뒤로 갔다면 지금부터 */
+  var elapsed = now - ts;
+  if(elapsed >= HEART_MS){
+    gained = Math.floor(elapsed / HEART_MS);
+    var nh = h + gained;
+    if(nh >= HEART_MAX){
+      gained = HEART_MAX - h;
+      h = HEART_MAX;
+      ts = 0;
+    }else{
+      h = nh;
+      ts = ts + gained * HEART_MS;   /* 남은 나머지 시간은 다음 충전 타이머로 이어진다 */
+    }
+    changed = true;
+  }
+  if(changed) persistHearts(h, ts);
+  return { hearts:h, ts:ts, gained:gained, changed:changed };
+}
+/* 문제를 틀려 하트 1개 차감 — 3개에서 줄어들 때 새 충전 타이머를 시작한다 */
+function heartsSpend(now){
+  now = (now === undefined) ? nowMs() : now;
+  var st = heartsSync(now);
+  var h = st.hearts, ts = st.ts;
+  if(h <= 0) return { hearts:0, ts:ts, spent:false };
+  var wasFull = (h >= HEART_MAX);
+  h -= 1;
+  if(wasFull || !ts) ts = now;
+  persistHearts(h, ts);
+  return { hearts:h, ts:ts, spent:true };
+}
+function heartRemainFrom(st, now){
+  if(st.hearts >= HEART_MAX) return 0;
+  var ts = st.ts || now;
+  var r = ts + HEART_MS - now;
+  return r > 0 ? r : 0;
+}
+function heartsRemainMs(now){
+  now = (now === undefined) ? nowMs() : now;
+  return heartRemainFrom(heartsSync(now), now);
+}
+function fmtMMSS(ms){
+  var total = Math.ceil(Math.max(0, ms) / 1000);
+  var m = Math.floor(total / 60), s = total % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+function noHeartsText(remainTxt){
+  return "하트가 모두 떨어졌어요! " + remainTxt + " 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!";
+}
 function isOpen(n){
   if(STAGES[0] && n === STAGES[0].id) return true;
   if(allOpen()) return true;
@@ -6395,6 +6495,28 @@ function soundToggleHTML(){
   return '<button class="sndbtn'+(soundOn?' on':' off')+'" data-act="sound" aria-label="'+(soundOn?'효과음 끄기':'효과음 켜기')+'" aria-pressed="'+(soundOn?'true':'false')+'">'+icon+'</button>';
 }
 
+function heartChipHTML(opts){
+  opts = opts || {};
+  var now = nowMs();
+  var st = heartsSync(now);
+  var h = st.hearts;
+  var lostIdx = (opts.lost && !heartAnimSuppress && h < HEART_MAX) ? h : -1;
+  var hearts = "";
+  for(var i=0;i<HEART_MAX;i++){
+    var hcls = ((i<h?"":"off") + (i === lostIdx ? " lost" : "")).replace(/^\s+|\s+$/g, "");
+    hearts += hcls ? '<b class="'+hcls+'">♥</b>' : '<b>♥</b>';
+  }
+  var timer = "";
+  if(h < HEART_MAX){
+    timer = '<span class="hearts-timer js-heart-remain" aria-label="다음 하트까지 남은 시간">'+fmtMMSS(heartRemainFrom(st, now))+'</span>';
+  }
+  var note = opts.free ? '<span class="hearts-note"><span class="hn-long">복습 · 차감 없음</span><span class="hn-short">복습</span></span>' : "";
+  var cls = "chip hearts-chip" + (opts.free ? " review" : "") + ((opts.hurt && !heartAnimSuppress) ? " hurt" : "");
+  var tip = opts.free ? "복습 모드에서는 하트가 차감되지 않아요" : "하트는 10분마다 1개씩 저절로 채워져요";
+  return '<span class="'+cls+'" title="'+tip+'"><span class="hearts">'+hearts+'</span>'+timer+note+'</span>';
+}
+var heartAnimSuppress = false;
+
 function renderStatus(){
   var total = STAGES.length;
   var doneN = STAGES.filter(function(s){ return isDone(s.id); }).length;
@@ -6402,19 +6524,14 @@ function renderStatus(){
     var st = stageOf(run.stageId);
     var okNow = !!(last && last.correct);
     var badNow = !!(last && !last.correct);
-    var lostIdx = (badNow && run.mode !== "review") ? run.hearts : -1;
-    var hearts = "";
-    for(var i=0;i<3;i++){
-      var hcls = ((i<run.hearts?"":"off") + (i === lostIdx ? " lost" : "")).replace(/^\s+|\s+$/g,"");
-      hearts += hcls ? '<b class="'+hcls+'">♥</b>' : '<b>♥</b>';
-    }
+    var lostHurt = !!(badNow && !run.free);
     var uq = (!st || run.mode === "review") ? 0 : (st.unit || 1);
     return '<div class="statusbar"'+(uq ? ' data-unit="'+uq+'"' : '')+'>'+
       '<div class="brand"><span class="bt">'+esc(run.mode === "review" ? "오답 복습" : (st ? st.title : ""))+'</span>'+
       '<em>'+(run.mode === "review" ? "" : "· "+(run.i+1)+"/"+run.len)+'</em></div>'+
       '<span class="chip xp xpwrap">⚡ '+xp()+(okNow && last.gain > 0 ? '<span class="xpfloat">+'+last.gain+' XP</span>' : '')+'</span>'+
       '<span class="chip fire'+(okNow && run.streak >= 3 ? " pulse" : "")+'">🔥 '+run.streak+'</span>'+
-      (run.mode === "review" ? '' : '<span class="chip'+(badNow && lostIdx >= 0 ? " hurt" : "")+'"><span class="hearts">'+hearts+'</span></span>')+
+      heartChipHTML({ lost:lostHurt, hurt:lostHurt, free:!!run.free })+
       soundToggleHTML()+
     '</div>';
   }
@@ -6425,6 +6542,7 @@ function renderStatus(){
     '<span class="chip xp">⚡ '+xp()+'</span>'+
     '<span class="chip fire">🔥 '+bestCombo+'</span>'+
     '<span class="chip done">📘 '+doneN+'/'+total+'</span>'+
+    heartChipHTML({})+
     soundToggleHTML()+
   '</div>';
 }
@@ -6594,7 +6712,16 @@ function renderConcept(){
     s.concept.blocks.map(function(b){ return '<div class="blk"><b>'+esc(b.b)+'</b><p>'+esc(b.p)+'</p></div>'; }).join("")+
     '<div class="foot">'+esc(s.concept.foot)+'</div>'+
   '</div>';
-  html += '<div style="margin-top:14px"><button class="btn primary" data-act="start" data-n="'+s.id+'">퀴즈 시작 · '+s.items.length+'문항</button></div>';
+  var doneC = isDone(s.id);
+  var hsC = heartsSync(nowMs());
+  var cBlocked = !doneC && hsC.hearts <= 0;
+  if(cBlocked){
+    var remC = fmtMMSS(heartRemainFrom(hsC, nowMs()));
+    html += '<div class="heartbox" style="margin-top:12px">하트가 모두 떨어졌어요! <span class="js-heart-remain">'+remC+'</span> 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!</div>';
+    html += '<div style="margin-top:14px"><button class="btn ghost waiting" data-act="start" data-n="'+s.id+'"><span>하트 충전 후 시작 (<span class="js-heart-remain">'+remC+'</span> 후 가능)</span></button></div>';
+  }else{
+    html += '<div style="margin-top:14px"><button class="btn primary" data-act="start" data-n="'+s.id+'">'+(doneC ? "개념 보고 다시 풀기" : "퀴즈 시작")+' · '+s.items.length+'문항</button></div>';
+  }
   html += '<div style="margin-top:8px"><button class="btn ghost" data-act="back-map">지도로</button></div>';
   html += '</div>';
   return html;
@@ -6633,7 +6760,7 @@ function renderQuiz(){
     '<div class="qtop"><span class="tag num">'+label+'</span>'+
       '<span class="tag unit">'+esc(unitInfo(quizUnit).name)+'</span>'+
       (it.tag ? '<span class="tag">'+esc(it.tag)+'</span>' : '')+
-      (isReview ? '<span class="tag ok">복습</span>' : '')+
+      (run.free ? '<span class="tag ok">복습 · 하트 차감 없음</span>' : '')+
     '</div>';
   html += '<p class="qtext">'+rich(it.q)+'</p>';
 
@@ -7024,12 +7151,15 @@ function renderFeedback(){
         '<span class="badge">'+(ok?"✓":"!")+'</span>'+
         '<h4>'+esc(head)+'</h4>'+
         (ok ? '<span class="gain">+'+last.gain+' XP</span>'
-            : (run.mode === "review" ? '<span class="gain" style="color:var(--coral)">복습</span>' : '<span class="gain" style="color:var(--coral)">♥ -1</span>'))+
+            : (run.free ? '<span class="gain" style="color:var(--coral)">복습</span>' : '<span class="gain" style="color:var(--coral)">♥ -1</span>'))+
       '</div>'+
       answerLine+
       '<p class="exp">'+(it.base?'<span class="base">'+esc(it.base)+'</span>':'')+rich(it.exp)+'</p>'+
-      '<button class="btn '+(ok?"primary":"coral")+'" data-act="continue">'+
-        (run.i+1 >= run.len ? "결과 보기" : "계속하기 →")+'</button>'+
+      (function(){
+        var noMore = !run.free && heartsSync(nowMs()).hearts <= 0;
+        return '<button class="btn '+(ok?"primary":"coral")+'" data-act="continue">'+
+          ((run.i+1 >= run.len || noMore) ? "결과 보기" : "계속하기 →")+'</button>';
+      })()+
     '</div>'+
   '</div>';
 }
@@ -7070,9 +7200,17 @@ function renderResult(){
   else if(pct >= 80) title = "아주 좋아요";
   else if(pct >= 60) title = "조금 더 다듬어 봐요";
 
-  var celebrate = !stopped && !(run.mode !== "review" && run.hearts <= 0);
+  var nowR = nowMs();
+  var hsR = heartsSync(nowR);
+  var heartsNow = hsR.hearts;
+  var remainR = fmtMMSS(heartRemainFrom(hsR, nowR));
+  var celebrate = !stopped && (run.free || heartsNow > 0);
   var firstSt = (run.ids && run.ids.length) ? itemStage(run.ids[0]) : null;
   var resultUnit = firstSt ? (firstSt.unit || 1) : 1;
+  var curSt = stageOf(run.stageId);
+  var curIdx = curSt ? STAGES.indexOf(curSt) : -1;
+  var nextSt = (curIdx >= 0 && curIdx + 1 < STAGES.length) ? STAGES[curIdx + 1] : null;
+  var isLastStage = (curIdx >= 0 && curIdx === STAGES.length - 1);
   var html = '<div class="screen" data-unit="'+resultUnit+'"><div class="result">';
   if(celebrate) html += confettiHTML((run.mode === "review" ? "review" : "stage"+run.stageId)+"-"+run.correct+"-"+answeredN, pct === 100 ? 26 : 18);
   html += '<div class="qhead" style="margin-bottom:4px"><button class="back" data-act="back-map">←</button>'+
@@ -7096,16 +7234,40 @@ function renderResult(){
     html += '</ul></div>';
   }
 
-  if(stopped){
-    html += '<button class="btn primary" data-act="refill" style="margin-bottom:8px">'+
-      (run.reason === "hearts" ? "하트 충전하고 계속하기" : "이어서 계속하기")+'</button>';
+  /* 결과 화면 동작 버튼 — 다음 단계로 → 가 메인 */
+  if(run.reason === "hearts"){
+    if(heartsNow > 0){
+      html += '<button class="btn primary" data-act="resume" style="margin-bottom:8px">이어서 계속하기 · '+(run.len - run.i)+'문항 남음</button>';
+    }else{
+      html += '<div class="heartbox">하트가 모두 떨어졌어요! <span class="js-heart-remain">'+remainR+'</span> 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!</div>';
+      html += '<button class="btn ghost waiting" data-act="resume" style="margin-bottom:8px"><span>하트 충전 후 계속하기 (<span class="js-heart-remain">'+remainR+'</span> 후 가능)</span></button>';
+    }
+  }else if(run.reason === "quit"){
+    if(run.free || heartsNow > 0){
+      html += '<button class="btn primary" data-act="resume" style="margin-bottom:8px">이어서 계속하기</button>';
+    }else{
+      html += '<button class="btn ghost waiting" data-act="resume" style="margin-bottom:8px"><span>하트 충전 후 계속하기 (<span class="js-heart-remain">'+remainR+'</span> 후 가능)</span></button>';
+    }
   }else if(run.mode === "stage"){
+    if(nextSt){
+      if(isDone(nextSt.id) || heartsNow > 0){
+        html += '<button class="btn primary" data-act="next-stage" style="margin-bottom:8px">다음 단계로 →</button>';
+      }else{
+        html += '<button class="btn ghost waiting" data-act="next-stage" style="margin-bottom:8px"><span>다음 단계 (<span class="js-heart-remain">'+remainR+'</span> 후 가능)</span></button>';
+      }
+    }
+  }
+  if(!stopped && run.mode === "stage"){
     html += '<button class="btn ghost" data-act="start" data-n="'+run.stageId+'" style="margin-bottom:8px">이 단계 다시 풀기</button>';
   }
   if(run.wrong.length){
     html += '<button class="btn '+(stopped?"ghost":"coral")+'" data-act="review-now" style="margin-bottom:8px">틀린 문항만 다시 풀기</button>';
   }
-  html += '<button class="btn ghost" data-act="back-map">지도로</button>';
+  if(run.mode === "stage" && !run.reason && isLastStage){
+    html += '<button class="btn primary" data-act="back-map">지도로 돌아가기</button>';
+  }else{
+    html += '<button class="btn ghost" data-act="back-map">지도로</button>';
+  }
   html += '</div></div>';
   return html;
 }
@@ -7116,6 +7278,17 @@ function renderSheet(){
     var s = stageOf(sheet.stage);
     var done = isDone(s.id), best = num(K.best(s.id)), seen = seenCount(s);
     var wrongN = s.items.filter(function(it){ return store.get(K.wrong(it.id),"0") === "1"; }).length;
+    var nowS = nowMs();
+    var hsS = heartsSync(nowS);
+    var blockedS = !done && hsS.hearts <= 0;
+    var remS = fmtMMSS(heartRemainFrom(hsS, nowS));
+    var primaryS;
+    if(blockedS){
+      primaryS = '<div class="heartbox">하트가 모두 떨어졌어요! <span class="js-heart-remain">'+remS+'</span> 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!</div>'+
+        '<button class="btn ghost waiting" data-act="start" data-n="'+s.id+'"><span>하트 충전 후 시작 (<span class="js-heart-remain">'+remS+'</span> 후 가능)</span></button>';
+    }else{
+      primaryS = '<button class="btn primary" data-act="start" data-n="'+s.id+'">'+(done ? "다시 풀기" : "바로 시작")+' · '+s.items.length+'문항</button>';
+    }
     return '<div class="scrim" data-act="close-sheet"></div><div class="sheet" data-unit="'+(s.unit||1)+'">'+
       '<div class="grip"></div>'+
       '<button class="close" data-act="close-sheet">✕</button>'+
@@ -7126,8 +7299,25 @@ function renderSheet(){
         '<div class="stat"><b>'+(done?best+"%":"—")+'</b><span>최고 점수</span></div>'+
         '<div class="stat"><b>'+wrongN+'</b><span>틀린 문항</span></div>'+
       '</div>'+
+      (done ? '<p class="sheetnote">이미 끝낸 단계예요. 다시 풀어도 하트는 차감되지 않아요.</p>' : '')+
       '<button class="btn ghost" data-act="concept" data-n="'+s.id+'" style="margin-bottom:8px">30초 개념 카드 먼저 보기</button>'+
-      '<button class="btn primary" data-act="start" data-n="'+s.id+'">바로 시작 · '+s.items.length+'문항</button>'+
+      primaryS+
+    '</div>';
+  }
+  if(sheet.type === "nohearts"){
+    var ns = sheet.stage ? stageOf(sheet.stage) : null;
+    var nowN = nowMs();
+    var hsN = heartsSync(nowN);
+    var remN = fmtMMSS(heartRemainFrom(hsN, nowN));
+    var msgN = hsN.hearts > 0
+      ? ("하트가 " + hsN.hearts + "개 채워졌어요! 이제 다시 시작할 수 있어요.")
+      : ('하트가 모두 떨어졌어요! <span class="js-heart-remain">'+remN+'</span> 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!');
+    return '<div class="scrim" data-act="close-sheet"></div><div class="sheet"'+(ns ? ' data-unit="'+(ns.unit||1)+'"' : '')+'>'+
+      '<div class="grip"></div><button class="close" data-act="close-sheet">✕</button>'+
+      '<h3>하트 충전 대기 중</h3>'+
+      '<p class="sub" style="margin-bottom:12px">'+msgN+'</p>'+
+      '<button class="btn primary" data-act="close-sheet" style="margin-bottom:8px">알겠어요</button>'+
+      '<button class="btn ghost" data-act="back-map">이미 푼 단계 보기</button>'+
     '</div>';
   }
   if(sheet.type === "locked"){
@@ -7144,7 +7334,7 @@ function renderSheet(){
     return '<div class="scrim" data-act="close-sheet"></div><div class="sheet">'+
       '<div class="grip"></div><button class="close" data-act="close-sheet">✕</button>'+
       '<h3>학습 기록을 지울까요?</h3>'+
-      '<p class="sub">XP, 단계 완료, 틀린 문항 기록이 모두 사라집니다. 되돌릴 수 없어요.</p>'+
+      '<p class="sub">XP, 단계 완료, 틀린 문항 기록이 모두 사라지고 하트는 3개로 돌아갑니다. 되돌릴 수 없어요.</p>'+
       '<button class="btn coral" data-act="reset-yes" style="margin-bottom:8px">지우기</button>'+
       '<button class="btn ghost" data-act="close-sheet">취소</button>'+
     '</div>';
@@ -7176,10 +7366,12 @@ function startRun(stageId, mode, ids){
   var st = stageOf(stageId);
   var list = (ids && ids.length) ? ids.slice() : (st ? st.items.map(function(it){ return it.id; }) : []);
   if(!list.length) return;
+  /* 이미 끝낸 단계를 다시 풀거나 오답 복습은 하트가 차감되지 않는다 */
+  var freePlay = (mode === "review") || (st ? isDone(st.id) : false);
   run = {
     stageId: stageId, mode: mode, ids: list, i: 0,
     len: list.length, correct: 0, wrong: [], hits: [],
-    streak: 0, bestStreak: 0, hearts: 3, gained: 0
+    streak: 0, bestStreak: 0, free: !!freePlay, gained: 0
   };
   last = null;
   draft = newDraft(ITEM_BY_ID[list[0]]);
@@ -7219,7 +7411,7 @@ function gradeAnswer(it, ok, given, note){
     if(run.streak >= 3) soundCombo(); else soundRight();
   }else{
     run.streak = 0;
-    if(run.mode !== "review") run.hearts--;
+    if(!run.free) heartsSpend();   /* 새 단계(미완료)에서 틀릴 때만 글로벌 하트 1개 차감 */
     run.wrong.push(it.id);
     store.set(K.wrong(it.id), "1");
     soundWrong();
@@ -7253,8 +7445,20 @@ function advance(){
   last = null;
   if(run.i + 1 >= run.len){ finishRun(null); return; }
   run.i++;
-  if(run.mode !== "review" && run.hearts <= 0){ finishRun("hearts"); return; }
+  if(!run.free && heartsSync(nowMs()).hearts <= 0){ finishRun("hearts"); return; }
   draft = newDraft(currentItem());
+  render();
+}
+
+/* 그만두기·하트 소진으로 멈춘 단계를 이어서 계속 */
+function resumeRun(){
+  if(!run) return;
+  if(run.hits[run.i] !== undefined) run.i++;   /* 이미 답한 문항이면 다음 문항으로 */
+  if(run.i >= run.len){ finishRun(null); return; }
+  run.reason = null;
+  last = null;
+  draft = newDraft(currentItem());
+  view = "quiz";
   render();
 }
 
@@ -7267,6 +7471,8 @@ function resetAll(){
     }
   }catch(e){}
   keys.forEach(function(k){ store.del(k); });
+  store.set(K.hearts, String(HEART_MAX));   /* 기록 지우기 → 하트도 3개로 초기화 */
+  store.set(K.heartTs, "0");
   sheet = null; run = null; last = null; draft = null; view = "map";
   toast("학습 기록을 지웠어요");
 }
@@ -7285,7 +7491,27 @@ document.addEventListener("click", function(ev){
   }
   if(act === "close-sheet"){ sheet = null; render(); return; }
   if(act === "concept"){ sheet = null; conceptStage = n; view = "concept"; render(); return; }
-  if(act === "start"){ sheet = null; startRun(n, "stage"); return; }
+  if(act === "start"){
+    var targetS = stageOf(n);
+    if(!targetS) return;
+    /* 아직 완료하지 않은 새 단계는 하트가 0개일 때 시작할 수 없다 (완료한 단계·개념 카드는 언제든 자유) */
+    if(!isDone(n) && heartsSync(nowMs()).hearts <= 0){ sheet = {type:"nohearts", stage:n}; render(); return; }
+    sheet = null; startRun(n, "stage"); return;
+  }
+  if(act === "next-stage"){
+    if(!run) return;
+    var curStN = stageOf(run.stageId);
+    var curIdxN = curStN ? STAGES.indexOf(curStN) : -1;
+    var nextStN = (curIdxN >= 0 && curIdxN + 1 < STAGES.length) ? STAGES[curIdxN + 1] : null;
+    if(!nextStN) return;
+    if(!isDone(nextStN.id) && heartsSync(nowMs()).hearts <= 0){ sheet = {type:"nohearts", stage:nextStN.id}; render(); return; }
+    sheet = null; last = null; draft = null; run = null; conceptStage = nextStN.id; view = "concept"; render(); return;
+  }
+  if(act === "resume"){
+    if(!run) return;
+    if(!run.free && heartsSync(nowMs()).hearts <= 0){ sheet = {type:"nohearts", stage:run.stageId}; render(); return; }
+    sheet = null; resumeRun(); return;
+  }
   if(act === "back-map"){ sheet = null; last = null; draft = null; run = null; view = "map"; render(); return; }
   if(act === "quit"){ sheet = {type:"confirm-quit"}; render(); return; }
   if(act === "quit-yes"){
@@ -7420,13 +7646,6 @@ document.addEventListener("click", function(ev){
   }
 
   if(act === "continue"){ advance(); return; }
-  if(act === "refill"){
-    run.hearts = 3; run.reason = null;
-    last = null;
-    view = "quiz";
-    toast("하트를 충전했어요 ♥♥♥");
-    return;
-  }
   if(act === "unlock"){ store.set(K.allOpen, "1"); sheet = null; toast("모든 단계를 열었어요"); return; }
   if(act === "sound" || act === "mute"){ setSound(!soundOn); keepScroll = true; soundTick(); render(); return; }
   if(act === "reset"){ sheet = {type:"reset"}; render(); return; }
@@ -7523,6 +7742,50 @@ window.addEventListener("resize", function(){
   resizeTimer = setTimeout(function(){ if(view === "map") paintTrail(); }, 120);
 });
 
+/* ---------- 글로벌 하트 1초 갱신 — 남은 시간 표시 + 10분 경과 시 자동 회복 ---------- */
+function updateHeartTimers(now){
+  now = (now === undefined) ? nowMs() : now;
+  var els;
+  try{ els = document.querySelectorAll ? document.querySelectorAll(".js-heart-remain") : []; }catch(e){ return; }
+  if(!els || !els.length) return;
+  var st = heartsSync(now);
+  if(st.hearts >= HEART_MAX) return;
+  var txt = fmtMMSS(heartRemainFrom(st, now));
+  for(var i=0;i<els.length;i++){ try{ els[i].textContent = txt; }catch(e){} }
+}
+function heartTick(now){
+  now = (now === undefined) ? nowMs() : now;
+  var st = heartsSync(now);
+  if(st.gained > 0){
+    if(sheet && sheet.type === "nohearts"){
+      sheet = null;
+      toast("하트가 1개 채워졌어요 ♥");
+      return st;
+    }
+    if(view === "quiz"){
+      var sb = document.getElementById("status");
+      if(sb){
+        heartAnimSuppress = true;
+        sb.innerHTML = renderStatus();
+        heartAnimSuppress = false;
+      }
+      return st;
+    }
+    render();
+    return st;
+  }
+  updateHeartTimers(now);
+  return st;
+}
+function onHeartResume(){ try{ heartTick(); }catch(e){} }
+document.addEventListener("visibilitychange", function(){
+  try{ if(!document.hidden && document.visibilityState !== "hidden") onHeartResume(); }catch(e){}
+});
+window.addEventListener("focus", onHeartResume);
+if(typeof setInterval === "function"){
+  setInterval(function(){ heartTick(); }, 1000);   /* 하트 1개 미만일 때 남은 시간을 1초마다 갱신 */
+}
+
 /* 시작 */
 migrateV2();
 render();
@@ -7541,6 +7804,17 @@ window.__KG = {
   setSound: setSound,
   setView: function(v){ view = v; },
   render: render,
+  /* 글로벌 하트 — 검사용 진입점 */
+  hearts: {
+    MAX: HEART_MAX,
+    MS: HEART_MS,
+    state: function(now){ return heartsSync(now); },
+    spend: function(now){ return heartsSpend(now); },
+    remainMs: function(now){ return heartsRemainMs(now); },
+    fmt: fmtMMSS,
+    tick: function(now){ return heartTick(now); },
+    text: noHeartsText
+  },
   /* 조립 카드 끌어 옮기기 — 검사용 진입점 */
   dropIndexFrom: dropIndexFrom,
   moveIndex: moveIndex,

@@ -47,7 +47,8 @@ for sel in [".sndbtn", ".xpfloat", "@keyframes xpfloat", "@keyframes combopulse"
             "@keyframes heartlost", "@keyframes chiphurt", "@keyframes barfill",
             "@keyframes barshimmer", ".confetti", "@keyframes conffall",
             ".opt.wrong.shake", ".oxb.wrong.shake", ".slot.wrong.shake",
-            ".placed.wrong.shake", "@media (prefers-reduced-motion: reduce)"]:
+            ".placed.wrong.shake", "@media (prefers-reduced-motion: reduce)",
+            ".chip.hearts-chip", ".hearts-timer", ".hearts-note", ".heartbox", ".btn.waiting"]:
     check("CSS 존재: " + sel, sel in style)
 
 check("사운드 토글 터치 영역 44px",
@@ -219,7 +220,8 @@ check("하드코딩 흰 글자색 잔존 없음(버튼/배지/번호)",
 for key_literal in ['xp:"kg.v1.xp"', 'allOpen:"kg.v1.allopen"', 'mute:"kg.v1.mute"', 'sound:"kg.v1.sound"',
                     'return "kg.v1.stage."+n+".done"', 'return "kg.v1.stage."+n+".best"',
                     'return "kg.v1.stage."+n+".streak"', 'return "kg.v1.item."+id+".seen"',
-                    'return "kg.v1.item."+id+".wrong"', 'const MIG_KEY = "kg.mig.v2"']:
+                    'return "kg.v1.item."+id+".wrong"', 'const MIG_KEY = "kg.mig.v2"',
+                    'hearts:"kg.v1.hearts"', 'heartTs:"kg.v1.heartTs"']:
     check("저장 키 정의 유지: " + key_literal, key_literal in script)
 
 # ============================================================
@@ -246,6 +248,9 @@ var localStorage = {
 var __timers = [], __tid = 1;
 function setTimeout(fn, ms){ __timers.push({ id: __tid, ms: ms || 0, fn: fn }); return __tid++; }
 function clearTimeout(id){ for(var i=0;i<__timers.length;i++){ if(__timers[i].id === id){ __timers.splice(i,1); return; } } }
+var __intervals = [];
+function setInterval(fn, ms){ __intervals.push({ id: __tid, ms: ms || 0, fn: fn }); return __tid++; }
+function clearInterval(id){ for(var i=0;i<__intervals.length;i++){ if(__intervals[i].id === id){ __intervals.splice(i,1); return; } } }
 function __flushTimers(max){
   var n = 0;
   while(__timers.length && n++ < (max || 300)){ var t = __timers.shift(); t.fn(); }
@@ -304,13 +309,23 @@ window.AudioContext = __FakeAC;
 """
 
 
-def make_ctx(seed=None, fake_ac=False):
+def make_ctx(seed=None, fake_ac=False, now=None):
     ctx = quickjs.Context()
     ctx.eval(PRELUDE.replace("__SEED__", json.dumps(seed or {}, ensure_ascii=False)))
+    if now is not None:
+        ctx.eval("Date.now = function(){ return " + str(now) + "; };")
     if fake_ac:
         ctx.eval(FAKE_AC)
     ctx.eval(script)
     return ctx
+
+
+def set_now(ctx, t):
+    ctx.eval("Date.now = function(){ return " + str(t) + "; };")
+
+
+def text_only(html_str):
+    return re.sub(r"<[^>]+>", "", html_str)
 
 
 def ls(ctx):
@@ -399,9 +414,12 @@ after_wrong = ls(ctx)
 scr = ctx.eval("__html('screen')")
 sts = ctx.eval("__html('status')")
 ov = ctx.eval("__html('overlay')")
-check("오답 판정", s["last"]["correct"] is False and s["run"]["hearts"] == 2)
+check("오답 판정 — 글로벌 하트 3→2 저장", s["last"]["correct"] is False
+      and ls(ctx).get("kg.v1.hearts") == "2" and ls(ctx).get("kg.v1.heartTs") not in (None, "", "0"), ls(ctx).get("kg.v1.hearts"))
 check("오답 선택지 shake 클래스", "opt wrong shake" in scr)
 check("하트 감소 연출( lost + hurt )", " lost" in sts and "chip hurt" in sts)
+check("상태바 글로벌 하트 칩: 남은 시간 10:00 카운트다운 표시", 'chip hearts-chip' in sts
+      and 'hearts-timer js-heart-remain' in sts and "10:00" in sts)
 check("오답 피드백 시트", 'class="fb wrong"' in ov and "아쉬워요" in ov)
 check("오답 저장 키 kg.v1.item.s1q1.wrong=1", after_wrong.get("kg.v1.item.s1q1.wrong") == "1")
 check("오답에는 XP 미지급", "kg.v1.xp" not in after_wrong)
@@ -490,6 +508,12 @@ res = ctx.eval("__html('screen')")
 check("결과 화면 전환", s["view"] == "result")
 check("스테이지 클리어 축하 파티클", 'class="confetti"' in res and res.count("<i style=") >= 18)
 check("결과 타이틀/점수", "아주 좋아요" in res and "80" in res)
+check("결과 화면 메인 '다음 단계로 →' 버튼(미완료 다음 단계·하트 있음)",
+      'data-act="next-stage"' in res and "다음 단계로 →" in res
+      and res.index("다음 단계로 →") < res.index("이 단계 다시 풀기"))
+check("결과 화면 기존 '이 단계 다시 풀기'·'지도로' 버튼 유지",
+      'data-act="start" data-n="1"' in res and "이 단계 다시 풀기" in res
+      and 'data-act="back-map"' in res and ">지도로</button>" in res)
 after_finish = ls(ctx)
 check("완료 저장 키 kg.v1.stage.1.done=1", after_finish.get("kg.v1.stage.1.done") == "1")
 check("최고 점수 kg.v1.stage.1.best=80", after_finish.get("kg.v1.stage.1.best") == "80", after_finish.get("kg.v1.stage.1.best"))
@@ -1010,6 +1034,264 @@ for s in data:
             if sorted(labels) != sorted([p[1] for p in it["pairs"]]):
                 check("rightLabels " + it["id"], False, labels)
                 break
+
+# ============================================================
+# 글로벌 하트 3개 · 10분 자동 충전 · 새 단계/복습 구분 · 결과 '다음 단계로 →'
+# ============================================================
+T0 = 1770000000000
+MIN = 60 * 1000
+
+
+def answer_q(ctx, it, correct=True):
+    t = it["type"]
+    if t == "mc":
+        v = it["a"] if correct else (it["a"] + 1) % 4
+        click(ctx, {"data-act": "answer", "data-v": v})
+    elif t == "ox":
+        v = it["a"] if correct else (not it["a"])
+        click(ctx, {"data-act": "answer", "data-v": "o" if v else "x"})
+    elif t == "blank":
+        used = set()
+        if correct:
+            for want in it["a"]:
+                idx = next(i for i, c in enumerate(it["chips"]) if c == want and i not in used)
+                used.add(idx)
+                click(ctx, {"data-act": "chip", "data-i": idx})
+        else:
+            pool = list(range(len(it["chips"])))
+            first_idx = next(i for i in pool if it["chips"][i] != it["a"][0])
+            seq = [first_idx] + [i for i in pool if i != first_idx][:len(it["a"]) - 1]
+            for idx in seq:
+                click(ctx, {"data-act": "chip", "data-i": idx})
+        click(ctx, {"data-act": "blank-check"})
+    elif t == "order":
+        seq = it["answer"] if correct else list(reversed(it["answer"]))
+        for ci in seq:
+            click(ctx, {"data-act": "ocard", "data-i": ci})
+        click(ctx, {"data-act": "order-check"})
+    elif t == "match":
+        if not correct:
+            raise ValueError("match wrong not supported")
+        order = json.loads(ctx.eval("JSON.stringify(window.__KG.rightOrder({id:" + json.dumps(it["id"]) + ",pairs:" + json.dumps(it["pairs"], ensure_ascii=False) + "}))"))
+        used_ri = set()
+        for li in range(len(it["pairs"])):
+            j = next(j for j, ri in enumerate(order) if ri not in used_ri and it["pairs"][ri][1] == it["pairs"][li][1])
+            used_ri.add(order[j])
+            click(ctx, {"data-act": "mleft", "data-i": li})
+            click(ctx, {"data-act": "mright", "data-i": j})
+        ctx.eval("__flushTimers()")
+
+
+stages_by_idx = data
+stage_ids = [st["id"] for st in data]
+# ---------- 하트 1: 0개일 때 새 단계 시작 차단 · 개념 카드 자유 · 복습 허용 ----------
+seed_h1 = {"kg.mig.v2": "1", "kg.v1.allopen": "1", "kg.v1.hearts": "0", "kg.v1.heartTs": str(T0)}
+ctx_h1 = make_ctx(seed_h1, now=T0)
+h1_status = ctx_h1.eval("__html('status')")
+check("지도 상태바에도 글로벌 하트 칩·남은 시간 10:00", 'chip hearts-chip' in h1_status
+      and 'hearts-timer js-heart-remain' in h1_status and "10:00" in h1_status)
+click(ctx_h1, {"data-act": "open-stage", "data-n": 2})
+ov_h1 = ctx_h1.eval("__html('overlay')")
+check("하트 0개 새 단계 시트: 하트 충전 대기 안내가 보이고 시작 버튼이 대기 상태",
+      "하트가 모두 떨어졌어요!" in text_only(ov_h1) and "10:00" in text_only(ov_h1)
+      and "하트 충전 후 시작" in text_only(ov_h1) and "후 가능" in text_only(ov_h1),
+      text_only(ov_h1)[:200])
+click(ctx_h1, {"data-act": "start", "data-n": 2})
+sh_h1 = state(ctx_h1)["sheet"]
+ov_h1b = text_only(ctx_h1.eval("__html('overlay')"))
+check("하트 0개 새 단계 시작 차단 → 하트 충전 대기 시트 + 정확한 안내 문구",
+      sh_h1 and sh_h1.get("type") == "nohearts" and state(ctx_h1)["view"] == "map"
+      and "하트가 모두 떨어졌어요! 10:00 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!" in ov_h1b,
+      (sh_h1, ov_h1b[:200]))
+click(ctx_h1, {"data-act": "close-sheet"})
+click(ctx_h1, {"data-act": "concept", "data-n": 2})
+con_h1 = ctx_h1.eval("__html('screen')")
+check("하트 0개여도 개념 카드는 자유롭게 열람", state(ctx_h1)["view"] == "concept"
+      and "30초 개념 카드" in con_h1 and "ccard" in con_h1)
+check("개념 화면: 하트 0개면 시작 버튼 대기 표시(10:00 후 가능)",
+      "하트 충전 후 시작" in text_only(con_h1) and "10:00" in text_only(con_h1))
+click(ctx_h1, {"data-act": "start", "data-n": 2})
+check("개념 화면에서 시작 눌러도 하트 0개면 차단", state(ctx_h1)["sheet"]["type"] == "nohearts"
+      and state(ctx_h1)["view"] == "concept")
+
+# ---------- 하트 2: 오프라인 25분 경과 → 2개 즉시 회복, 5분 유지, 타이머 이어짐 ----------
+seed_h2 = {"kg.mig.v2": "1", "kg.v1.hearts": "0", "kg.v1.heartTs": str(T0)}
+ctx_h2 = make_ctx(seed_h2, now=T0 + 25 * MIN)
+ls_h2 = ls(ctx_h2)
+check("앱을 25분 뒤에 열면 floor(25/10)=2개 즉시 회복(0→2)",
+      ls_h2.get("kg.v1.hearts") == "2" and ls_h2.get("kg.v1.heartTs") == str(T0 + 20 * MIN),
+      (ls_h2.get("kg.v1.hearts"), ls_h2.get("kg.v1.heartTs")))
+h2_status = ctx_h2.eval("__html('status')")
+check("남은 나머지 5분이 다음 충전 타이머로 이어짐(05:00 표시)", "05:00" in h2_status and "hearts-timer" in h2_status)
+check("하트 회복 후 남은 시간 계산 5분", ctx_h2.eval("window.__KG.hearts.remainMs()") == 5 * MIN)
+set_now(ctx_h2, T0 + 30 * MIN)
+ctx_h2.eval("window.__KG.hearts.tick()")
+ls_h2b = ls(ctx_h2)
+check("5분 뒤 1초 타이머가 1개 더 회복(2→3), 기준 시각 초기화",
+      ls_h2b.get("kg.v1.hearts") == "3" and ls_h2b.get("kg.v1.heartTs") == "0", ls_h2b)
+check("하트 3개가 되면 상태바에 카운트다운을 표시하지 않음",
+      "hearts-timer" not in ctx_h2.eval("__html('status')"))
+check("1초(1000ms) 간격 타이머 등록", ctx_h2.eval("__intervals.length === 1 && __intervals[0].ms === 1000") is True)
+# 최대 3개 제한: 1개에서 25분 경과 → 3개에서 멈추고 초기화
+ctx_h2b = make_ctx({"kg.mig.v2": "1", "kg.v1.hearts": "1", "kg.v1.heartTs": str(T0)}, now=T0 + 25 * MIN)
+ls_h2b2 = ls(ctx_h2b)
+check("하트는 최대 3개까지만 회복", ls_h2b2.get("kg.v1.hearts") == "3" and ls_h2b2.get("kg.v1.heartTs") == "0", ls_h2b2)
+# 3개 미만 회복 때 남는 시간 이어짐: 0개에서 25분 → 2개, 기준 +20분
+ctx_h2c = make_ctx({"kg.mig.v2": "1", "kg.v1.hearts": "0", "kg.v1.heartTs": str(T0)}, now=T0 + 25 * MIN)
+check("타이머 기준 = 마지막 충전 시각(T0+20분), 남은 5분", ls(ctx_h2c).get("kg.v1.heartTs") == str(T0 + 20 * MIN)
+      and ctx_h2c.eval("window.__KG.hearts.fmt(window.__KG.hearts.remainMs())") == "05:00")
+# 10분 대기 카운트다운 MM:SS 형식
+check("fmtMMSS 10분=10:00 · 9분42초=09:42 · 5분=05:00 · 1초 미만=00:01",
+      ctx_h2b.eval("window.__KG.hearts.fmt(600000)") == "10:00"
+      and ctx_h2b.eval("window.__KG.hearts.fmt(582000)") == "09:42"
+      and ctx_h2b.eval("window.__KG.hearts.fmt(300000)") == "05:00"
+      and ctx_h2b.eval("window.__KG.hearts.fmt(400)") == "00:01")
+
+# ---------- 하트 3: 이미 완료한 단계 복습은 0개에서도 허용 · 하트 비차감 ----------
+seed_h3 = {"kg.mig.v2": "1", "kg.v1.stage.1.done": "1", "kg.v1.stage.1.best": "100",
+           "kg.v1.hearts": "0", "kg.v1.heartTs": str(T0)}
+ctx_h3 = make_ctx(seed_h3, now=T0)
+click(ctx_h3, {"data-act": "open-stage", "data-n": 1})
+ov_h3 = text_only(ctx_h3.eval("__html('overlay')"))
+check("완료한 단계 시트: 하트 0개여도 '다시 풀기' 가능 + 복습 안내",
+      "다시 풀기 · 5문항" in ov_h3 and "하트는 차감되지 않아요" in ov_h3 and "하트 충전 후 시작" not in ov_h3)
+click(ctx_h3, {"data-act": "start", "data-n": 1})
+st_h3 = state(ctx_h3)
+check("완료한 단계 복습 시작: 하트 0개여도 시작되고 무료 복습 모드",
+      st_h3["view"] == "quiz" and st_h3["run"]["free"] is True)
+sts_h3 = ctx_h3.eval("__html('status')")
+scr_h3 = ctx_h3.eval("__html('screen')")
+check("복습 모드 상태바: '복습 · 차감 없음' 표시 + 타이머",
+      "hearts-note" in sts_h3 and "복습 · 차감 없음" in sts_h3 and "10:00" in sts_h3)
+check("복습 모드 문제 카드에 '복습 · 하트 차감 없음' 배지", "복습 · 하트 차감 없음" in scr_h3)
+# 1번 문항 오답 → 하트 그대로 0
+answer_q(ctx_h3, data[0]["items"][0], correct=False)
+st_h3b = state(ctx_h3)
+ov_h3b = ctx_h3.eval("__html('overlay')")
+check("복습 모드에서는 틀려도 하트가 깎이지 않음(0 유지)",
+      st_h3b["last"]["correct"] is False and ls(ctx_h3).get("kg.v1.hearts") == "0"
+      and st_h3b["run"]["free"] is True)
+check("복습 오답 피드백에 '♥ -1' 대신 '복습' 표시", ">복습<" in ov_h3b and "♥ -1" not in ov_h3b)
+click(ctx_h3, {"data-act": "continue"})
+check("복습은 하트 0개여도 다음 문항으로 계속 진행", state(ctx_h3)["run"]["i"] == 1 and state(ctx_h3)["view"] == "quiz")
+for k in range(1, 5):
+    answer_q(ctx_h3, data[0]["items"][k], correct=True)
+    click(ctx_h3, {"data-act": "continue"})
+st_h3c = state(ctx_h3)
+res_h3 = ctx_h3.eval("__html('screen')")
+check("복습 완주 후 결과 화면(중단 없음)", st_h3c["view"] == "result" and st_h3c["run"].get("reason") is None)
+check("하트 0개·다음 단계 미완료: '다음 단계 (10:00 후 가능)' 대기 버튼",
+      'data-act="next-stage"' in res_h3 and "다음 단계 (" in res_h3 and "10:00" in res_h3
+      and "후 가능" in res_h3 and "다음 단계로 →" not in res_h3, text_only(res_h3)[-300:])
+click(ctx_h3, {"data-act": "next-stage"})
+check("대기 중 '다음 단계'를 누르면 하트 충전 대기 안내", state(ctx_h3)["sheet"]["type"] == "nohearts"
+      and "하트가 모두 떨어졌어요! 10:00" in text_only(ctx_h3.eval("__html('overlay')")))
+click(ctx_h3, {"data-act": "close-sheet"})
+# 10분 뒤 1개 충전 → 결과 화면 버튼이 활성 '다음 단계로 →'로 바뀜
+set_now(ctx_h3, T0 + 10 * MIN)
+ctx_h3.eval("window.__KG.hearts.tick()")
+res_h3b = ctx_h3.eval("__html('screen')")
+check("1개 충전되면 결과 '다음 단계로 →' 활성화(대기 문구 사라짐)",
+      ls(ctx_h3).get("kg.v1.hearts") == "1" and "data-act=\"next-stage\"" in res_h3b
+      and "다음 단계로 →" in res_h3b and "후 가능" not in res_h3b and "class=\"btn primary\" data-act=\"next-stage\"" in res_h3b)
+click(ctx_h3, {"data-act": "next-stage"})
+st_h3d = state(ctx_h3)
+con_h3d = ctx_h3.eval("__html('screen')")
+check("결과 화면 '다음 단계로 →' → 지도 거치지 않고 바로 다음 단계 개념 화면",
+      st_h3d["view"] == "concept" and st_h3d["sheet"] is None
+      and "2단계" in con_h3d and "30초 개념 카드" in con_h3d, st_h3d["view"])
+click(ctx_h3, {"data-act": "start", "data-n": 2})
+st_h3e = state(ctx_h3)
+check("다음 단계 개념에서 바로 퀴즈 시작(하트 1개 있는 새 단계)",
+      st_h3e["view"] == "quiz" and st_h3e["run"]["stageId"] == 2 and st_h3e["run"]["free"] is False)
+
+# ---------- 하트 4: 새 단계에서 오답 3회 → 하트 0 중단 → 복습/충전 안내 ----------
+ctx_h4 = make_ctx({"kg.mig.v2": "1", "kg.v1.allopen": "1", "kg.v1.hearts": "3"}, now=T0)
+click(ctx_h4, {"data-act": "open-stage", "data-n": 2})
+click(ctx_h4, {"data-act": "start", "data-n": 2})
+s2items = data[1]["items"]
+check("새 단계 시작: 하트 3개 그대로 · 무료 복습 아님", ls(ctx_h4).get("kg.v1.hearts") == "3"
+      and state(ctx_h4)["run"]["free"] is False)
+answer_q(ctx_h4, s2items[0], correct=False)
+check("새 단계 오답 1 → 하트 2 · 충전 타이머 시작",
+      ls(ctx_h4).get("kg.v1.hearts") == "2" and ls(ctx_h4).get("kg.v1.heartTs") == str(T0))
+click(ctx_h4, {"data-act": "continue"})
+set_now(ctx_h4, T0 + 2 * MIN)
+answer_q(ctx_h4, s2items[1], correct=False)
+check("2분 뒤 오답 2 → 하트 1, 충전 기준 시각은 유지(타이머 리셋 없음)",
+      ls(ctx_h4).get("kg.v1.hearts") == "1" and ls(ctx_h4).get("kg.v1.heartTs") == str(T0))
+click(ctx_h4, {"data-act": "continue"})
+set_now(ctx_h4, T0 + 4 * MIN)
+answer_q(ctx_h4, s2items[2], correct=False)
+sts_h4 = ctx_h4.eval("__html('status')")
+ov_h4 = ctx_h4.eval("__html('overlay')")
+check("새 단계 오답 3 → 하트 0", ls(ctx_h4).get("kg.v1.hearts") == "0"
+      and state(ctx_h4)["last"]["correct"] is False)
+check("하트 0이 된 문항 피드백: '♥ -1' + 버튼이 '결과 보기'(새 문제 못 풂)",
+      "♥ -1" in ov_h4 and ">결과 보기<" in ov_h4 and "계속하기 →" not in ov_h4)
+check("하트 0 상태바: 빈 하트 3개 + 남은 시간 06:00", "06:00" in sts_h4
+      and sts_h4.count('class="off') == 3 and " lost" in sts_h4)
+click(ctx_h4, {"data-act": "continue"})
+st_h4b = state(ctx_h4)
+res_h4 = text_only(ctx_h4.eval("__html('screen')"))
+check("하트 소진 시 중단 → 결과 화면 '하트를 다 썼어요' · 하트 소진으로 중단",
+      st_h4b["view"] == "result" and st_h4b["run"]["reason"] == "hearts"
+      and "하트를 다 썼어요" in res_h4 and "하트 소진으로 중단" in res_h4 and "다음 단계로" not in res_h4)
+check("하트 소진 결과 안내: 정확한 대기 문구 + 06:00 카운트다운",
+      "하트가 모두 떨어졌어요! 06:00 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습해 보세요!" in res_h4)
+click(ctx_h4, {"data-act": "resume"})
+check("하트 0일 때 '계속하기'도 하트 충전 대기 시트로 막힘", state(ctx_h4)["sheet"]["type"] == "nohearts")
+click(ctx_h4, {"data-act": "close-sheet"})
+set_now(ctx_h4, T0 + 10 * MIN)
+ctx_h4.eval("window.__KG.hearts.tick()")
+res_h4b = text_only(ctx_h4.eval("__html('screen')"))
+check("10분 뒤 1개 충전 → 결과 화면에 '이어서 계속하기 · 2문항 남음'",
+      ls(ctx_h4).get("kg.v1.hearts") == "1" and "이어서 계속하기 · 2문항 남음" in res_h4b)
+click(ctx_h4, {"data-act": "resume"})
+st_h4c = state(ctx_h4)
+check("이어서 계속하기 → 중단한 다음 문항부터 재개(3번째 문항)",
+      st_h4c["view"] == "quiz" and st_h4c["run"]["i"] == 3 and st_h4c["run"].get("reason") is None)
+
+# ---------- 하트 5: 오답 복습 모드도 0개에서 허용·비차감 ----------
+seed_h5 = {"kg.mig.v2": "1", "kg.v1.stage.1.done": "1", "kg.v1.item.s1q1.wrong": "1",
+           "kg.v1.hearts": "0", "kg.v1.heartTs": str(T0)}
+ctx_h5 = make_ctx(seed_h5, now=T0)
+click(ctx_h5, {"data-act": "review"})
+st_h5 = state(ctx_h5)
+check("하트 0개여도 '오답 복습' 시작 가능 · 무료 모드",
+      st_h5["view"] == "quiz" and st_h5["run"]["mode"] == "review" and st_h5["run"]["free"] is True)
+check("오답 복습 상태바에 '복습 · 차감 없음' 표시",
+      "복습 · 차감 없음" in ctx_h5.eval("__html('status')") and "data-unit" not in ctx_h5.eval("__html('status')").split("class=\"statusbar\"")[1].split(">")[0])
+
+# ---------- 하트 6: 기록 지우기 → 하트 3개로 초기화 ----------
+ctx_h6 = make_ctx({"kg.mig.v2": "1", "kg.v1.xp": "120", "kg.v1.stage.1.done": "1",
+                   "kg.v1.hearts": "0", "kg.v1.heartTs": str(T0)}, now=T0 + 5 * MIN)
+click(ctx_h6, {"data-act": "reset"})
+ov_h6 = text_only(ctx_h6.eval("__html('overlay')"))
+check("기록 지우기 시트에 하트 3개 초기화 안내", "하트는 3개로 돌아갑니다" in ov_h6)
+click(ctx_h6, {"data-act": "reset-yes"})
+ls_h6 = ls(ctx_h6)
+check("기록 지우기 → 학습 기록 삭제 + 하트 3개·타이머 초기화",
+      "kg.v1.xp" not in ls_h6 and "kg.v1.stage.1.done" not in ls_h6
+      and ls_h6.get("kg.v1.hearts") == "3" and ls_h6.get("kg.v1.heartTs") == "0", ls_h6)
+check("기록 지우기 후 상태바 하트 3개·카운트다운 없음",
+      "hearts-timer" not in ctx_h6.eval("__html('status')") and ctx_h6.eval("window.__KG.hearts.state().hearts") == 3)
+
+# ---------- 다음 단계로: 마지막 단계(40단계) 완주 시 '지도로 돌아가기'만 ----------
+last_stage = data[-1]
+seed_h7 = {"kg.mig.v2": "1", "kg.v1.allopen": "1", "kg.v1.stage.%d.done" % last_stage["id"]: "1"}
+ctx_h7 = make_ctx(seed_h7, now=T0)
+click(ctx_h7, {"data-act": "open-stage", "data-n": last_stage["id"]})
+click(ctx_h7, {"data-act": "start", "data-n": last_stage["id"]})
+for k in range(len(last_stage["items"])):
+    answer_q(ctx_h7, last_stage["items"][k], correct=True)
+    click(ctx_h7, {"data-act": "continue"})
+res_h7 = ctx_h7.eval("__html('screen')")
+check("마지막 단계 완주 결과: '다음 단계로' 없이 '지도로 돌아가기'(메인 버튼)",
+      state(ctx_h7)["view"] == "result" and 'data-act="next-stage"' not in res_h7
+      and "다음 단계로" not in res_h7
+      and '<button class="btn primary" data-act="back-map">지도로 돌아가기</button>' in res_h7,
+      text_only(res_h7)[-200:])
 
 # ---------- 요약 ----------
 failed = [r for r in RESULTS if not r[1]]
