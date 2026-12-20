@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<title>국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="style.css">
+<script src="data/manifest.js"></script>
+<script src="data/mgpool.js"></script>
+</head>
+<body>
+<div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
+<div id="sheetroot"></div>
+<div id="toastroot"></div>
+<script>
+/* ============================================================
+   국어 문법 학습 앱 v2
+   4수준(기본·중급·고급·최고급) × 3주제(품사·형태소·문장성분) + 스페셜
+   색은 palette.css 의 [data-level][data-topic] 토큰을 그대로 쓴다.
+   ============================================================ */
+var MF = window.KGV2_MANIFEST;
+var PACKS = {}, LOADING = {}, STAGE_FULL = {}, ITEM_BY_ID = {};
+
+/* ---------- 저장소 ---------- */
+var K = {
+  xp: "kg_v2.v1.xp", allopen: "kg_v2.v1.allopen", sound: "kg_v2.v1.sound",
+  tier: function(n){ return "kg_v2.v1.stage." + n + ".tier"; },
+  best: function(n, r){ return "kg_v2.v1.stage." + n + ".t" + r + ".best"; },
+  seen: function(id){ return "kg_v2.v1.item." + id + ".seen"; },
+  wrong: function(id){ return "kg_v2.v1.item." + id + ".wrong"; },
+  hearts: "kg_v2.v1.hearts", heartTs: "kg_v2.v1.heartTs",
+  mg: function(g, n){ return "kg_v2.v1.mg." + g + "." + n; }
+};
+var store = {
+  get: function(k, d){ try{ var v = localStorage.getItem(k); return v === null ? (d === undefined ? null : d) : v; }catch(e){ return d === undefined ? null : d; } },
+  set: function(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} },
+  del: function(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+function num(k){ var v = parseInt(store.get(k, "0"), 10); return isNaN(v) ? 0 : v; }
+function xp(){ return num(K.xp); }
+function addXP(n){ store.set(K.xp, xp() + n); }
+function allOpen(){ return store.get(K.allopen, "0") === "1"; }
+function soundOn(){ return store.get(K.sound, "1") === "1"; }
+function tierOf(id){ var v = parseInt(store.get(K.tier(id), "0"), 10); return isNaN(v) ? 0 : Math.max(0, Math.min(3, v)); }
+function setTier(id, t){ if(t > tierOf(id)) store.set(K.tier(id), String(t)); }
+function isDone(id){ return tierOf(id) >= 1; }
+
+/* ---------- 하트 (3개 · 10분에 1개) ---------- */
+var HEART_MAX = 3, HEART_MS = 10 * 60 * 1000;
+function heartsSync(now){
+  now = now || Date.now();
+  var h = parseInt(store.get(K.hearts, String(HEART_MAX)), 10); if(isNaN(h)) h = HEART_MAX;
+  h = Math.max(0, Math.min(HEART_MAX, h));
+  var ts = parseInt(store.get(K.heartTs, "0"), 10) || 0;
+  if(h < HEART_MAX){
+    if(!ts){ ts = now; store.set(K.heartTs, ts); }
+    var gained = Math.floor((now - ts) / HEART_MS);
+    if(gained > 0){
+      h = Math.min(HEART_MAX, h + gained);
+      store.set(K.hearts, h);
+      store.set(K.heartTs, h >= HEART_MAX ? 0 : ts + gained * HEART_MS);
+      if(h >= HEART_MAX) ts = 0;
+    }
+  }
+  return { hearts: h, ts: ts };
+}
+function heartsSpend(){
+  var now = Date.now(); var st = heartsSync(now);
+  if(st.hearts <= 0) return;
+  var wasFull = st.hearts >= HEART_MAX;
+  store.set(K.hearts, st.hearts - 1);
+  if(wasFull) store.set(K.heartTs, now);
+}
+function heartRemainMs(now){
+  var st = heartsSync(now || Date.now());
+  if(st.hearts >= HEART_MAX) return 0;
+  return Math.max(0, HEART_MS - ((now || Date.now()) - st.ts));
+}
+function fmtMMSS(ms){ var s = Math.ceil(ms / 1000); var m = Math.floor(s / 60); s = s % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+function heartsChipHTML(){
+  var st = heartsSync(Date.now());
+  var h = ""; for(var i = 0; i < HEART_MAX; i++){ h += '<b style="opacity:' + (i < st.hearts ? 1 : .28) + '">♥</b>'; }
+  var t = st.hearts < HEART_MAX ? '<span style="font-size:10px">' + fmtMMSS(heartRemainMs()) + '</span>' : '';
+  return '<span class="chip plain" id="heartChip" title="하트는 10분마다 1개 충전">' + h + t + '</span>';
+}
+
+/* ---------- 효과음 (Web Audio · 없으면 조용히 넘어감) ---------- */
+var AC = null;
+function unlockAudio(){ try{ if(!AC && window.AudioContext) AC = new AudioContext(); if(AC && AC.state === "suspended") AC.resume(); }catch(e){} }
+function tone(freq, start, dur, type, vol){
+  if(!soundOn()) return;
+  try{
+    if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.value = vol || 0.035;
+    o.connect(g); g.connect(AC.destination);
+    var t0 = AC.currentTime + (start || 0);
+    g.gain.setValueAtTime(vol || 0.035, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }catch(e){}
+}
+function soundTick(){ tone(880, 0, .05, "sine", .025); }
+function soundRight(){ tone(660, 0, .09, "sine", .04); tone(990, .08, .12, "sine", .04); }
+function soundWrong(){ tone(210, 0, .16, "triangle", .045); }
+function soundFinish(){ tone(660, 0, .1, "sine", .04); tone(880, .1, .1, "sine", .04); tone(1320, .2, .2, "sine", .04); }
+
+/* ---------- 작은 유틸 ---------- */
+function esc(s){ return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function rich(s){ return esc(s).replace(/\[\[(.+?)\]\]/g, "<u>$1</u>"); }
+function plain(s){ return String(s === undefined || s === null ? "" : s).replace(/\[\[|\]\]/g, ""); }
+function circleNum(i){ return ["①", "②", "③", "④", "⑤", "⑥"][i] || String(i + 1); }
+function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+function shuffleCopy(arr){ var a = arr.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function seededShuffle(n, seed){
+  var s = 0; for(var i = 0; i < seed.length; i++) s = (s * 31 + seed.charCodeAt(i)) % 2147483647;
+  if(s <= 0) s = 7;
+  function rnd(){ s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }
+  var a = []; for(var k = 0; k < n; k++) a.push(k);
+  for(var j = n - 1; j > 0; j--){ var r = Math.floor(rnd() * (j + 1)); var t = a[j]; a[j] = a[r]; a[r] = t; }
+  return a;
+}
+var toastMsg = "", toastTimer = null;
+function toast(msg){
+  toastMsg = msg;
+  var el = document.getElementById("toastroot");
+  if(el) el.innerHTML = '<div class="toast" role="status">' + esc(msg) + '</div>';
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastMsg = ""; var e2 = document.getElementById("toastroot"); if(e2) e2.innerHTML = ""; }, 2200);
+}
+
+/* ---------- 매니페스트 접근 ---------- */
+var STAGE_BY_ID = {}, STAGES_OF = {};
+(function(){
+  (MF.stages || []).forEach(function(s){
+    STAGE_BY_ID[s.id] = s;
+    var k = s.level + "_" + s.topic;
+    if(!STAGES_OF[k]) STAGES_OF[k] = [];
+    STAGES_OF[k].push(s);
+  });
+})();
+function stagesOf(level, topic){ return STAGES_OF[level + "_" + topic] || []; }
+function levelStages(level){ return (MF.stages || []).filter(function(s){ return s.level === level; }); }
+function levelInfo(lv){ for(var i = 0; i < MF.levels.length; i++) if(MF.levels[i].id === lv) return MF.levels[i]; return MF.levels[0]; }
+function topicInfo(tp){ for(var i = 0; i < MF.topics.length; i++) if(MF.topics[i].id === tp) return MF.topics[i]; return MF.topics[0]; }
+function topicOrder(level){
+  var out = [];
+  ["pos", "morph", "syn", "special"].forEach(function(tp){ stagesOf(level, tp).forEach(function(s){ out.push(s); }); });
+  return out;
+}
+function prevInLevel(id){
+  var m = STAGE_BY_ID[id]; if(!m) return null;
+  var seq = topicOrder(m.level); var idx = -1;
+  for(var i = 0; i < seq.length; i++) if(seq[i].id === id){ idx = i; break; }
+  return idx > 0 ? seq[idx - 1] : null;
+}
+function nextInLevel(id){
+  var m = STAGE_BY_ID[id]; if(!m) return null;
+  var seq = topicOrder(m.level); var idx = -1;
+  for(var i = 0; i < seq.length; i++) if(seq[i].id === id){ idx = i; break; }
+  for(var j = idx + 1; j < seq.length; j++){ if(seq[j].status === "ready") return seq[j]; }
+  return null;
+}
+function levelCoreDone(level){
+  return levelStages(level).filter(function(s){ return s.topic !== "special" && tierOf(s.id) >= 1; }).length;
+}
+function levelUnlocked(level){
+  if(level <= 1 || allOpen()) return true;
+  var prev = level - 1; var core = levelStages(prev).filter(function(s){ return s.topic !== "special"; });
+  return levelCoreDone(prev) >= Math.ceil(core.length * 0.8);
+}
+function isStageOpen(m){
+  if(!m) return false;
+  if(allOpen()) return true;
+  if(!levelUnlocked(m.level)) return false;
+  var prev = prevInLevel(m.id);
+  if(!prev) return true;
+  if(prev.status === "soon") return false;
+  return tierOf(prev.id) >= 1;
+}
+function isRoundOpen(m, round){
+  if(!m || m.status !== "ready") return false;
+  if(!isStageOpen(m)) return false;
+  if(allOpen()) return true;
+  if(round <= 1) return true;
+  if(round === 2) return tierOf(m.id) >= 1;
+  return tierOf(m.id) >= 2;
+}
+function roundCount(m, r){ var c = m.counts || {}; if(r === 1) return m.items ? m.items.length : (c.items || 0); if(r === 2) return m.silver ? m.silver.length : (c.silver || 0); return m.gold ? m.gold.length : (c.gold || 0); }
+function seenCountOfStage(m){ return 0; }
+function doneChapters(level, topic){
+  return stagesOf(level, topic).filter(function(s){ return tierOf(s.id) >= 1; }).length;
+}
+function tl(level, topic){ /* 테마 속성 문자열 */ return ' data-level="' + level + '" data-topic="' + topic + '"'; }
+
+/* ---------- 팩 불러오기 ---------- */
+function indexPack(key){
+  (PACKS[key] || []).forEach(function(st){
+    STAGE_FULL[st.id] = st;
+    [st.items, st.silver, st.gold].forEach(function(arr){
+      (arr || []).forEach(function(it){ ITEM_BY_ID[it.id] = it; it._sid = st.id; });
+    });
+  });
+}
+function loadPack(level, topic, cb){
+  var key = "lv" + level + "_" + topic;
+  if(PACKS[key]){ cb(null, PACKS[key]); return; }
+  if(LOADING[key]){ LOADING[key].push(cb); return; }
+  LOADING[key] = [cb];
+  var s = document.createElement("script");
+  s.src = "data/" + key + ".js";
+  s.onload = function(){
+    if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
+    PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
+    indexPack(key);
+    var cbs = LOADING[key] || []; delete LOADING[key];
+    cbs.forEach(function(f){ f(null, PACKS[key]); });
+  };
+  s.onerror = function(){ delete LOADING[key]; cb(new Error("학습 데이터를 불러오지 못했어요")); };
+  document.head.appendChild(s);
+}
+function ensureStage(id, cb){
+  if(STAGE_FULL[id]){ cb(null, STAGE_FULL[id]); return; }
+  var m = STAGE_BY_ID[id]; if(!m){ cb(new Error("단계 없음")); return; }
+  loadPack(m.level, m.topic, function(err){
+    if(err){ cb(err); return; }
+    cb(null, STAGE_FULL[id] || null);
+  });
+}
+var AUDIO = window.KGV2_AUDIO || {}, AUDIO_LOADED = {};
+function loadAudioPack(stageId, cb){
+  if(AUDIO_LOADED[stageId] || !(stageId === 1902 || stageId === 2902 || stageId === 3902)){ if(cb) cb(); return; }
+  var s = document.createElement("script");
+  s.src = "data/audio_" + stageId + ".js";
+  s.onload = function(){ AUDIO = window.KGV2_AUDIO || {}; AUDIO_LOADED[stageId] = true; if(cb) cb(); };
+  s.onerror = function(){ AUDIO_LOADED[stageId] = true; if(cb) cb(); };
+  document.head.appendChild(s);
+}
+
+/* ---------- 화면 상태 ---------- */
+var state = {
+  view: "home", level: 1, topic: "pos",
+  sheet: null,            /* {type:"stage", id} | {type:"mg"} */
+  resultCtx: null,
+  confirmReset: false
+};
+var run = null, last = null;
+var keepScroll = false;
+
+function currentItem(){ return (run && ITEM_BY_ID[run.ids[run.i]]) ? ITEM_BY_ID[run.ids[run.i]] : null; }
+function themeCtx(){
+  if((state.view === "quiz" || state.view === "result") && state.resultCtx) return state.resultCtx;
+  return { level: state.level, topic: state.topic };
+}
+
+/* ============================================================
+   렌더 루트
+   ============================================================ */
+function render(){
+  var keepY = keepScroll ? (window.scrollY || 0) : 0;
+  var ctx = themeCtx();
+  var app = document.getElementById("app");
+  app.setAttribute("data-level", String(ctx.level));
+  app.setAttribute("data-topic", ctx.topic);
+  document.getElementById("screen").innerHTML =
+    state.view === "home" ? renderHome() :
+    state.view === "map" ? renderMap() :
+    state.view === "quiz" ? renderQuiz() :
+    state.view === "result" ? renderResult() : renderHome();
+  var sh = "";
+  if(state.sheet){
+    if(state.sheet.type === "stage") sh = renderStageSheet(state.sheet.stage);
+    else if(state.sheet.type === "mg") sh = renderMinhub();
+  }
+  document.getElementById("sheetroot").innerHTML = sh;
+  if(state.view === "quiz"){ afterQuizRender(); }
+  if(keepScroll){ try{ window.scrollTo(0, keepY); }catch(e){} }
+  else { try{ window.scrollTo(0, 0); }catch(e){} }
+  keepScroll = false;
+}
+
+/* ---------- 상단 바 ---------- */
+function topbarHTML(title, sub, backAct){
+  return '<div class="topbar">' +
+    (backAct ? '<button class="iconbtn" data-act="' + backAct + '" aria-label="뒤로">←</button>' : '') +
+    '<div class="brand"><b>' + esc(title) + '</b><small>' + esc(sub || "") + '</small></div>' +
+    '<span class="chip plain">⚡ ' + xp() + '</span>' +
+    heartsChipHTML() +
+    '<button class="iconbtn ' + (soundOn() ? "on" : "") + '" data-act="toggle-sound" aria-label="효과음">' + (soundOn() ? "🔊" : "🔇") + '</button>' +
+  '</div>';
+}
+
+/* ============================================================
+   홈 — 수준 허브
+   ============================================================ */
+function renderHome(){
+  var totalDone = (MF.stages || []).filter(function(s){ return tierOf(s.id) >= 1; }).length;
+  var html = '<div class="wrap">';
+  html += '<div class="home-hero">' +
+    '<div class="k">고등 국어 문법 · v2</div>' +
+    '<h1>국어 문법 학습 앱 v2</h1>' +
+    '<p>기본 → 중급 → 고급 → 최고급 4수준 × 품사·형태소·문장성분 3주제</p>' +
+    '<div class="tally"><span>⚡ XP ' + xp() + '</span><span>📘 완료 ' + totalDone + '/136단계</span><span>✏️ 문항 ' + (MF.counts ? MF.counts.items : 0) + '개</span><span>🎮 미니게임 5종</span></div>' +
+  '</div>';
+
+  html += '<div class="levelgrid">';
+  MF.levels.forEach(function(lv){
+    var stages = levelStages(lv.id);
+    var done = stages.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+    var pct = Math.round(done / Math.max(1, stages.length) * 100);
+    var unlocked = levelUnlocked(lv.id);
+    var cls = "levelcard" + (unlocked ? "" : " locked") + (lv.id === 4 ? " lv4-glow" : "");
+    html += '<button class="' + cls + '" data-act="enter-level" data-lv="' + lv.id + '"' + tl(lv.id, "pos") + ' aria-label="' + esc(lv.name + " " + (unlocked ? "열기" : "잠김")) + '">' +
+      '<span class="ribbon">' + esc(lv.ribbon) + '</span>' +
+      '<span class="lchead">' +
+        '<span class="medal" aria-hidden="true">' + lv.medal + '</span>' +
+        '<span class="lcname"><b>' + esc(lv.name) + '<em>' + lv.code + '</em></b><span>' + esc(lv.sub) + '</span></span>' +
+      '</span>' +
+      '<span class="lsub">' + esc(lv.goal) + '</span>' +
+      '<span class="lprog"><span class="progbar"><i style="width:' + pct + '%"></i></span><b>' + done + '/' + stages.length + '단계</b></span>' +
+      '<span class="ldots">' +
+        ["pos", "morph", "syn", "special"].map(function(tp){
+          var cnt = stagesOf(lv.id, tp).filter(function(s){ return s.status === "ready"; }).length;
+          return '<span class="ldot"' + tl(lv.id, tp) + '><i></i>' + esc(topicInfo(tp).name) + ' ' + cnt + '</span>';
+        }).join("") +
+      '</span>' +
+      (unlocked ? '' : '<span class="lockmsg">🔒 ' + levelInfo(lv.id - 1).name + ' 핵심 30단계 중 24단계를 완료하면 열려요 (전체 열림으로도 열 수 있어요)</span>') +
+    '</button>';
+  });
+  html += '</div>';
+
+  html += '<div class="home-actions">' +
+    '<button class="btn primary" data-act="open-mg" data-game="">🎮 미니게임 5종</button>' +
+    '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
+    '<button class="btn ghost" data-act="open-mg" data-game="mole">⚡ 두더지 잡기</button>' +
+    '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더 누르기" : "기록 지우기") + '</button>' +
+  '</div>';
+
+  html += '<p class="home-note">수준마다 <b>품사 10 → 형태소 10 → 문장성분 10 → 스페셜 4</b> 순서로 놓여 있어요. ' +
+    '기본(L1)의 품사·형태소·문장성분 30단계는 바로 풀 수 있고, 중급·고급·최고급의 품사와 스페셜도 이관되어 있어요. ' +
+    '중급 이상 형태소·문장성분은 2차 업데이트에서 채워집니다.<br>' +
+    '상단 <b>전체 열림</b>을 켜면 잠긴 단계·수준도 바로 열려서 테스트하기 편해요.</p>';
+  html += '</div>';
+  return html;
+}
+
+/* ============================================================
+   지도 — 한 수준의 34단계 (품사10 → 형태소10 → 문장성분10 → 스페셜4)
+   ============================================================ */
+function nodeStatusHTML(m, open){
+  if(m.status === "soon") return '<span class="st soon">준비 중</span>';
+  if(isDone(m.id)) return '<span class="st">완료</span>';
+  if(!open) return '<span class="st lock">잠김</span>';
+  return '<span class="st">열림</span>';
+}
+function renderMap(){
+  var lv = levelInfo(state.level);
+  var lvStages = levelStages(state.level);
+  var doneLv = lvStages.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+  var tp = topicInfo(state.topic);
+  var seq = topicOrder(state.level);
+  var firstOpen = null;
+  for(var i = 0; i < seq.length; i++){ if(seq[i].status === "ready" && isStageOpen(seq[i]) && !isDone(seq[i].id)){ firstOpen = seq[i].id; break; } }
+
+  var html = '<div class="wrap">';
+  html += topbarHTML(lv.name + " " + lv.medal + " · " + tp.name, "품사 10 → 형태소 10 → 문장성분 10 → 스페셜 4", "go-home");
+
+  /* 수준 배너 */
+  html += '<div class="hero2' + (state.level === 3 ? " goldring" : state.level === 4 ? " glow" : "") + '" id="mapHero">' +
+    '<div class="medal" aria-hidden="true">' + lv.medal + '</div>' +
+    '<div class="hm"><span class="ribbon">' + esc(lv.ribbon) + '</span>' +
+      '<h1>' + esc(lv.name) + '<em>' + lv.code + '</em></h1>' +
+      '<p>' + esc(lv.sub) + '</p></div>' +
+    '<div class="hp"><b>' + doneLv + '/' + lvStages.length + '</b>단계 완료</div>' +
+  '</div>';
+
+  /* 수준 전환 탭 */
+  html += '<div class="lvtabs" role="tablist" aria-label="수준 선택">';
+  MF.levels.forEach(function(x){
+    var locked = !levelUnlocked(x.id);
+    html += '<button class="lvtab' + (x.id === state.level ? " on" : "") + (locked ? " locked" : "") + '" data-act="pick-level" data-lv="' + x.id + '" role="tab" aria-selected="' + (x.id === state.level) + '">' +
+      '<span class="sh" aria-hidden="true">' + x.medal + '</span>' + esc(x.name) + '</button>';
+  });
+  html += '</div>';
+
+  /* 주제 탭 — 누르면 지도 전체 색이 주제 색으로 바뀐다 */
+  html += '<div class="tptabs" role="tablist" aria-label="주제 선택">';
+  ["pos", "morph", "syn", "special"].forEach(function(t){
+    var ts = stagesOf(state.level, t);
+    var dn = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+    var readyN = ts.filter(function(s){ return s.status === "ready"; }).length;
+    html += '<button class="tptab' + (t === state.topic ? " on" : "") + '" data-act="pick-topic" data-tp="' + t + '" role="tab" aria-selected="' + (t === state.topic) + '">' +
+      '<span><i class="dot"' + tl(state.level, t) + '></i>' + esc(topicInfo(t).name) + '</span>' +
+      '<span class="cnt">' + dn + '/' + readyN + '</span></button>';
+  });
+  html += '</div>';
+
+  /* 진행 바 */
+  var curStages = stagesOf(state.level, state.topic);
+  var curReady = curStages.filter(function(s){ return s.status === "ready"; });
+  var curDone = curStages.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+  var pct = curReady.length ? Math.round(curDone / curReady.length * 100) : 0;
+  html += '<div class="progrow"><span>' + esc(lv.name + " · " + tp.name) + ' 진행</span>' +
+    '<div class="progbar" id="topicProg"><i style="width:' + pct + '%"></i></div><b>' + curDone + '/' + curReady.length + '</b></div>';
+
+  /* 주제별 밴드 */
+  html += '<div class="pathwrap" id="pathwrap">';
+  ["pos", "morph", "syn", "special"].forEach(function(t, bi){
+    var ts = stagesOf(state.level, t);
+    var ti = topicInfo(t);
+    var d = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+    var rdy = ts.filter(function(s){ return s.status === "ready"; }).length;
+    html += '<section class="topicband' + (t === state.topic ? " cur" : "") + '" data-tp-band="' + t + '">';
+    html += '<div class="bandhead">' +
+      '<span class="bnum"' + tl(state.level, t) + '>' + (bi + 1) + '</span>' +
+      '<b>' + esc(ti.name) + '</b><span class="bsub">' + esc(ti.sub) + '</span>' +
+      '<span class="bdone">' + d + '/' + rdy + '</span></div>';
+    html += '<div class="nodes">';
+    ts.forEach(function(m, idx){
+      var open = isStageOpen(m);
+      var done = isDone(m.id);
+      var soon = m.status === "soon";
+      var tno = tierOf(m.id);
+      var cls = "node" + (done ? " done r" + tno : "") + (!done && m.id === firstOpen ? " now" : "") + ((!open && !done && !soon) ? " locked" : "") + (soon ? " soon" : "");
+      var label;
+      if(soon) label = "·";
+      else if(done) label = "✓";
+      else if(m.sp) label = spIcon(m.sp);
+      else label = String(m.order);
+      var cnt = soon ? "" : '<span class="cnt">' + tno + '/3</span>';
+      var meta = soon ? "2차 업데이트에서 추가" :
+        (m.counts.items + "문항" + (m.sp ? " · " + spLabel(m.sp) : "") + (done ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
+      html += '<div class="nodecell' + (idx % 2 ? " r" : "") + '">' +
+        '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '">' + label + cnt + '</button>' +
+        '<button class="stop" data-act="open-stage" data-id="' + m.id + '">' +
+          '<span class="nm">' + nodeStatusHTML(m, open) + '<span class="tag plain">' + m.id + '</span></span>' +
+          '<span class="t">' + esc(m.title) + '</span>' +
+          '<span class="m">' + esc(meta) + '</span>' +
+        '</button>' +
+      '</div>';
+    });
+    html += '</div></section>';
+  });
+  html += '</div>';
+
+  html += '<div class="mapfoot">' +
+    '<button class="btn ghost" data-act="go-home">🏠 수준 선택으로</button>' +
+    '<button class="btn primary" data-act="open-mg" data-game="">🎮 미니게임 (' + esc(lv.name) + ' · ' + esc(tp.name) + ')</button>' +
+    '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
+    '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더" : "기록 지우기") + '</button>' +
+  '</div>';
+  html += '<p class="footnote">노드 색·배경·배너는 <b>주제 색</b>(품사=에메랄드 · 형태소=블루 · 문장성분=앰버+바이올렛 · 스페셜=슬레이트)과 <b>수준 깊이</b>(기본→최고급)를 따릅니다. 노드 링은 회차 메달(1회차 에메랄드 · 2회차 은색 · 3회차 금색)을 나타내요.</p>';
+  html += '</div>';
+  return html;
+}
+function spIcon(sp){ return sp === "dialog" ? "💬" : sp === "radio" ? "📻" : sp === "book" ? "📖" : sp === "write" ? "✍️" : "★"; }
+function spLabel(sp){ return sp === "dialog" ? "대화" : sp === "radio" ? "라디오" : sp === "book" ? "독서" : sp === "write" ? "글쓰기" : "스페셜"; }
+
+/* ============================================================
+   단계 시트 (개념 카드 + 1·2·3회차)
+   ============================================================ */
+function renderStageSheet(st){
+  if(!st) return "";
+  var lv = levelInfo(st.level), ti = topicInfo(st.topic);
+  var open = isStageOpen(st);
+  var html = '<div class="sheetbg" data-act="close-sheet-bg"><div class="sheet stage-sheet" id="stageSheet" data-stage-id="' + st.id + '"' + tl(st.level, st.topic) + ' role="dialog" aria-modal="true" aria-label="' + esc(st.title) + '">';
+  html += '<div class="sheethead">' +
+    '<button class="iconbtn" data-act="close-sheet" aria-label="닫기">✕</button>' +
+    '<div class="sh-info"><b>' + lv.medal + ' ' + esc(lv.name) + ' · ' + esc(ti.name) + ' · ' + st.id + '</b>' +
+      '<small>' + esc(lv.ribbon) + (st.sp ? " · " + spIcon(st.sp) + " " + spLabel(st.sp) + " 스페셜" : "") + '</small></div>' +
+    '</div>';
+  html += '<h2>' + esc(st.title) + '</h2><p class="sub">' + esc(st.sub || "") + '</p>';
+
+  var c = st.concept || {};
+  html += '<div class="ccard"><div class="k">30초 개념 카드</div><h3>' + esc(c.head || "") + '</h3>' +
+    (c.blocks || []).map(function(b){ return '<div class="blk"><b>' + esc(b.b) + '</b><p>' + esc(b.p) + '</p></div>'; }).join("") +
+    (c.foot ? '<div class="foot">' + esc(c.foot) + '</div>' : '') + '</div>';
+
+  if(st.status === "soon"){
+    html += '<div class="soonbox">🧩 <b>준비 중인 단계예요.</b> 이 단계의 문항은 2차 업데이트에서 채워집니다. 지금은 기본(L1)의 품사·형태소·문장성분 30단계와 품사 중급·고급·최고급을 풀어 보세요.</div>';
+  } else if(!open){
+    html += '<div class="soonbox">🔒 <b>아직 잠긴 단계예요.</b> 앞 단계를 완료하거나 위의 <b>전체 열림</b>을 켜면 바로 풀 수 있어요.</div>';
+  }
+
+  html += '<div class="tierlist">';
+  [1, 2, 3].forEach(function(r){
+    var rd = MF.rounds[r - 1];
+    var n = roundCount(st, r);
+    var rOpen = isRoundOpen(st, r) && n > 0;
+    var cleared = tierOf(st.id) >= r;
+    var soon = st.status === "soon" || n === 0;
+    var cls = "tierrow t" + r + (cleared ? " done" : "") + (rOpen && !cleared ? " now" : "") + (soon ? " soon" : (!rOpen ? " locked" : ""));
+    var statusTxt = soon ? "준비 중" : cleared ? "완료" : (rOpen ? "도전" : "잠김");
+    var best = num(K.best(st.id, r));
+    html += '<button class="' + cls + '" data-act="start-round" data-id="' + st.id + '" data-round="' + r + '"' + (rOpen ? '' : ' disabled') + '>' +
+      '<span class="orb" aria-hidden="true">' + rd.shape + '</span>' +
+      '<span class="tl"><b>' + rd.name + ' · ' + esc(rd.medal) + '</b><span>' +
+        (r === 1 ? "기본 문제" : r === 2 ? "응용·함정 강화" : "고급·복합 분석") + ' · ' + n + '문항' + (cleared && best ? ' · 최고 ' + best + '%' : '') +
+      '</span></span>' +
+      '<span class="ts">' + statusTxt + (rOpen ? ' →' : '') + '</span></button>';
+  });
+  html += '</div>';
+
+  html += '<div class="sheetfoot">' +
+    '<button class="btn ghost" data-act="close-sheet">지도로 돌아가기</button></div>';
+  html += '</div></div>';
+  return html;
+}
+
+/* ============================================================
+   퀴즈 — 10가지 문항 유형
+   ============================================================ */
+var TYPE_LABEL = { mc: "4지선다", ox: "O / X", blank: "빈칸 채우기", order: "카드 배열", match: "짝짓기", stack: "카드 더미", dialog: "💬 대화", radio: "📻 라디오", book: "📖 독서", write: "✍️ 글쓰기" };
+function newDraft(it){
+  if(!it) return null;
+  if(it.type === "blank"){
+    return { slots: new Array(it.a.length).fill(-1), pool: shuffleCopy(it.chips.map(function(_, i){ return i; })) };
+  }
+  if(it.type === "order"){
+    return { placed: [], pool: shuffleCopy(it.cards.map(function(_, i){ return i; })) };
+  }
+  if(it.type === "match"){
+    return { sel: null, map: {}, right: seededShuffle(it.pairs.length, it.id + "r") };
+  }
+  if(it.type === "stack"){
+    return { idx: 0, results: [], correct: 0, cards: shuffleCopy(it.cards) };
+  }
+  if(it.type === "write"){ return { text: "" }; }
+  return null;
+}
+function renderQuiz(){
+  if(!run){ state.view = "map"; return renderMap(); }
+  var it = currentItem();
+  if(!it) return renderResult();
+  var st = STAGE_FULL[run.stageId];
+  var m = STAGE_BY_ID[run.stageId];
+  var answered = !!last;
+  var lv = levelInfo(m.level), ti = topicInfo(m.topic);
+  var rd = MF.rounds[run.round - 1];
+  var html = '<div class="wrap" id="quizScreen" data-stage="' + run.stageId + '" data-round="' + run.round + '">';
+
+  html += '<div class="qhead">' +
+    '<button class="iconbtn" data-act="quit" aria-label="그만두기">←</button>' +
+    '<div class="meta"><b>' + esc(m.title) + '</b><span>' + lv.medal + ' ' + esc(lv.name) + ' · ' + esc(ti.name) + ' · ' + (run.i + 1) + ' / ' + run.len + ' 문항</span></div>' +
+    '<span class="chip plain">🔥 ' + run.streak + '</span>' +
+    heartsChipHTML() +
+  '</div>';
+  var bar = "";
+  for(var i = 0; i < run.len; i++){
+    var c = "";
+    if(i < run.i) c = run.hits[i] ? "on" : "bad";
+    else if(i === run.i && answered) c = run.hits[i] ? "on" : "bad";
+    else if(i === run.i) c = "cur";
+    bar += '<i class="' + c + '"></i>';
+  }
+  html += '<div class="bar" id="qBar">' + bar + '</div>';
+
+  html += '<div class="qcard" data-itype="' + it.type + '">';
+  html += '<div class="qtop">' +
+    '<span class="tag num">' + (TYPE_LABEL[it.type] || "문항") + '</span>' +
+    '<span class="tag">' + lv.medal + ' ' + esc(lv.name) + '</span>' +
+    '<span class="tag">' + esc(ti.name) + '</span>' +
+    '<span class="tag plain">' + rd.shape + ' ' + rd.name + ' · ' + esc(rd.medal) + '</span>' +
+    (it.tag ? '<span class="tag accent">' + esc(it.tag) + '</span>' : '') +
+  '</div>';
+
+  var ck = (it.type === "dialog" || it.type === "radio" || (it.type === "write" && it.mode === "cloze"));
+  if(ck) html += '<div id="qCum">' + renderCumPart(it, answered) + '</div><div id="qAsk">' + renderAskPart(it, answered) + '</div>';
+  else html += renderAskPart(it, answered) + renderNonCum(it, answered);
+  html += '</div>';
+
+  if(answered) html += renderFeedback(it);
+  html += '</div>';
+  return html;
+}
+
+function renderCumPart(it, answered){
+  if(it.type === "dialog") return dialogThreadHTML(it, answered);
+  if(it.type === "radio") return radioBoxHTML(it, answered);
+  if(it.type === "write") return writeNoteHTML(it, answered);
+  return "";
+}
+function renderAskPart(it, answered){
+  if(it.type === "dialog" || it.type === "radio"){
+    return '<p class="qtext dlg-q">' + rich(it.q) + '</p>' + renderMC(it, answered);
+  }
+  if(it.type === "book"){
+    return renderBookHTML(it) + '<p class="qtext">' + rich(it.q) + '</p>' + renderMC(it, answered);
+  }
+  if(it.type === "write"){
+    return '<p class="qtext">' + rich(it.q) + '</p>' + writeAskInnerHTML(it, answered);
+  }
+  return "";
+}
+function renderNonCum(it, answered){
+  if(it.type === "mc") return '<p class="qtext">' + rich(it.q) + '</p>' + (it.sent ? sentenceHTML(it) : '') + renderMC(it, answered);
+  if(it.type === "ox") return '<p class="qtext">' + rich(it.q) + '</p>' + (it.sent ? sentenceHTML(it) : '') + renderOX(it, answered);
+  if(it.type === "blank") return '<p class="qtext">' + rich(it.q) + '</p>' + renderBlank(it, answered);
+  if(it.type === "order") return '<p class="qtext">' + rich(it.q) + '</p>' + renderOrder(it, answered);
+  if(it.type === "match") return '<p class="qtext">' + rich(it.q) + '</p>' + renderMatch(it, answered);
+  if(it.type === "stack") return '<p class="qtext">' + rich(it.q) + '</p>' + renderStack(it, answered);
+  return "";
+}
+function sentenceHTML(it){ return '<div class="sentence">' + it.sent.map(function(l){ return '<p>' + rich(l) + '</p>'; }).join("") + '</div>'; }
+
+function renderMC(it, answered){
+  var picked = (last && typeof last.picked === "number") ? last.picked : null;
+  return '<div class="opts">' + it.options.map(function(op, i){
+    var cls = "opt";
+    if(answered){
+      if(i === it.a) cls += " right";
+      else if(i === picked) cls += " wrong";
+    }
+    var mark = answered ? (i === it.a ? '<span class="mk">정답</span>' : (i === picked ? '<span class="mk">내 답</span>' : '')) : '';
+    return '<button class="' + cls + '" data-act="answer" data-v="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+      '<span class="n">' + circleNum(i) + '</span><span class="ot">' + rich(op) + '</span>' + mark + '</button>';
+  }).join("") + '</div>';
+}
+function renderOX(it, answered){
+  var picked = (last && last.picked !== undefined) ? last.picked : null;
+  var defs = [[true, "O", "맞다"], [false, "X", "아니다"]];
+  return '<div class="oxrow">' + defs.map(function(d){
+    var val = d[0], cls = "oxb";
+    if(answered){ if(val === !!it.a) cls += " right"; else if(picked === val) cls += " wrong"; }
+    var mark = answered ? (val === !!it.a ? "정답" : (picked === val ? "내 답" : "")) : "";
+    return '<button class="' + cls + '" data-act="ox" data-v="' + (val ? "o" : "x") + '"' + (answered ? ' disabled' : '') + '>' +
+      (mark ? '<span class="mk">' + mark + '</span>' : '') +
+      '<span class="glyph">' + d[1] + '</span><span class="lbl">' + d[2] + '</span></button>';
+  }).join("") + '</div>';
+}
+function renderBlank(it, answered){
+  var d = run.draft;
+  var slots = d.slots, used = {};
+  slots.forEach(function(v){ if(v >= 0) used[v] = true; });
+  var si = 0;
+  var body = it.sent.map(function(line){
+    var parts = String(line).split("___"); var out = "";
+    for(var i = 0; i < parts.length; i++){
+      out += rich(parts[i]);
+      if(i < parts.length - 1){
+        var idx = si++; var pick = slots[idx]; var cls = "slot"; var txt = "　";
+        if(pick >= 0){
+          txt = it.chips[pick];
+          if(answered) cls += (String(it.chips[pick]).trim() === String(it.a[idx]).trim()) ? " right" : " wrong";
+        } else cls += " empty";
+        if(answered) out += '<span class="' + cls + '">' + esc(txt) + '</span>';
+        else out += '<button class="' + cls + '" data-act="slot" data-i="' + idx + '">' + esc(txt) + '</button>';
+      }
+    }
+    return '<p>' + out + '</p>';
+  }).join("");
+  body = '<div class="blanksent">' + body + '</div>';
+  if(!answered){
+    var filled = slots.length > 0 && slots.every(function(v){ return v >= 0; });
+    body += '<div class="chiplabel">보기 — 탭해서 빈칸에 넣기</div><div class="chips">' +
+      d.pool.map(function(ci){ return '<button class="chipbtn' + (used[ci] ? " used" : "") + '" data-act="chip" data-i="' + ci + '">' + esc(it.chips[ci]) + '</button>'; }).join("") + '</div>' +
+      '<div style="margin-top:12px"><button class="btn primary" data-act="blank-check"' + (filled ? '' : ' disabled') + '>확인</button></div>' +
+      '<div class="hint">빈칸을 다시 누르면 넣은 말을 되돌릴 수 있어요. 칸 수는 ' + it.a.length + '개입니다.</div>';
+  }
+  return body;
+}
+function renderOrder(it, answered){
+  var d = run.draft;
+  var placed = d.placed, pool = d.pool, body = "";
+  body += '<div class="condbox"><span class="ck">조건</span><span>' + esc(it.cond || "") + '</span><span class="slots">' + placed.length + '/' + it.answer.length + '</span></div>';
+  body += '<div class="tray">';
+  if(!placed.length) body += '<div class="emptyline">아래 카드를 탭하면 여기에 문장처럼 놓입니다</div>';
+  else placed.forEach(function(ci, p){
+    var want = it.answer[p]; var ok = (ci === want); var cls = "placed";
+    if(answered) cls += ok ? " right" : " wrong";
+    var inner = '<span class="w">' + esc(it.cards[ci]) + '</span>' + (answered ? '<span class="mk">' + (ok ? "✓" : "✕") + '</span>' : '');
+    body += answered ? '<div class="' + cls + '">' + inner + '</div>' : '<button class="' + cls + '" data-act="oplace" data-p="' + p + '">' + inner + '</button>';
+  });
+  body += '</div>';
+  if(!answered){
+    var left = pool.filter(function(ci){ return placed.indexOf(ci) < 0; });
+    body += '<div class="chiplabel">카드 — 탭해서 문장에 넣기 / 놓인 카드를 누르면 빠져요</div><div class="chips">' +
+      left.map(function(ci){ return '<button class="chipbtn" data-act="ocard" data-i="' + ci + '">' + esc(it.cards[ci]) + '</button>'; }).join("") + '</div>';
+    body += '<div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="oclear" style="flex:0 0 auto">처음부터</button>' +
+      '<button class="btn primary" data-act="order-check"' + (placed.length === it.answer.length ? '' : ' disabled') + '>확인</button></div>';
+    body += '<div class="hint">조건에 쓰지 않는 카드는 남겨 두세요.</div>';
+  }
+  return body;
+}
+function renderMatch(it, answered){
+  var d = run.draft;
+  var leftHTML = "", rightHTML = "";
+  var usedBy = {}; /* 오른쪽 라벨 번호 j → 왼쪽 번호 */
+  Object.keys(d.map).forEach(function(k){ if(d.map[k] !== undefined) usedBy[d.map[k]] = parseInt(k, 10); });
+  it.pairs.forEach(function(p, i){
+    var paired = d.map[i] !== undefined;
+    var plabel = paired ? it.pairs[d.map[i]][1] : "";
+    var cls = "mleft" + (d.sel === i ? " sel" : "") + (paired ? " paired" : "");
+    if(answered) cls += (plabel === p[1]) ? " right" : " wrong";
+    leftHTML += '<button class="' + cls + '" data-act="mleft" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' + rich(p[0]) +
+      (paired ? '<span class="pa">→ ' + esc(plabel) + '</span>' : '') + '</button>';
+  });
+  d.right.forEach(function(j){
+    var label = it.pairs[j][1];
+    var used = usedBy[j] !== undefined;
+    var cls = "mright" + (used ? " used" : "");
+    if(answered && used) cls += (it.pairs[usedBy[j]][1] === label) ? " right" : " wrong";
+    rightHTML += '<button class="' + cls + '" data-act="mright" data-j="' + j + '" data-v="' + esc(label) + '"' + (answered ? ' disabled' : '') + '>' + esc(label) + '</button>';
+  });
+  var allPaired = it.pairs.every(function(_, i){ return d.map[i] !== undefined; });
+  return '<div class="matchwrap"><div class="mcol">' + leftHTML + '</div><div class="mcol">' + rightHTML + '</div></div>' +
+    (!answered ? '<div style="margin-top:12px"><button class="btn primary" data-act="match-check"' + (allPaired ? '' : ' disabled') + '>확인</button></div>' +
+      '<div class="hint">왼쪽을 누른 뒤 오른쪽에서 짝을 고르세요.</div>' : '');
+}
+function renderStack(it, answered){
+  var d = run.draft;
+  if(answered && last && last.stackDone){
+    var list = d.results.map(function(r){
+      return '<li class="stk-resitem ' + (r.ok ? "ok" : "no") + '"><span class="mark">' + (r.ok ? "✓" : "✕") + '</span>' +
+        '<span class="w">' + esc(r.word) + '</span><span class="arrow">→</span><span class="pos">' + esc(r.pos) + '</span>' +
+        (r.ok ? '' : '<span class="mine">내 답: ' + esc(r.mine) + '</span>') + '</li>';
+    }).join("");
+    var cn = d.results.filter(function(r){ return r.ok; }).length;
+    return '<div class="stk-done"><div class="stk-summary" style="font-size:14px;font-weight:800;margin-bottom:4px"><b>' + cn + ' / ' + d.cards.length + '</b> 정답!</div><ul class="stk-reslist">' + list + '</ul></div>';
+  }
+  var idx = d.idx || 0;
+  var c = d.cards[idx]; if(!c) return "";
+  var dots = ""; for(var j = 0; j < d.cards.length; j++){
+    var cl = j < idx ? (d.results[j] && d.results[j].ok ? "ok" : "no") : (j === idx ? "now" : "");
+    dots += '<span class="stk-dot' + (cl ? " " + cl : "") + '"></span>';
+  }
+  var choices = it.options.map(function(pos){
+    return '<button class="stk-choice" data-act="stack-pick" data-v="' + esc(pos) + '">' + esc(pos) + '</button>';
+  }).join("");
+  return '<div class="stk-ui">' +
+    '<div class="stk-bar"><span class="stk-count">' + (idx + 1) + ' / ' + d.cards.length + '</span><div class="stk-dots">' + dots + '</div><span>맞힘 ' + (d.results.filter(function(r){ return r.ok; }).length) + '</span></div>' +
+    '<article class="stk-card"><div><span class="stk-cno">' + pad2(idx + 1) + '</span><span class="stk-cq">' + esc(it.prompt || "이 단어의 품사는?") + '</span></div>' +
+      '<div class="stk-cword">' + esc(c.word) + '</div><div class="stk-cex">' + rich(c.ex) + '</div></article>' +
+    '<div class="stk-choices">' + choices + '</div>' +
+    '<p class="hint">보기를 고르면 다음 카드로 넘어가요. ' + d.cards.length + '장을 모두 넘기면 채점해요.</p>' +
+  '</div>';
+}
+
+/* ---- 누적형: 대화 ---- */
+function dialogThreadHTML(it, answered){
+  var rows = "", lastScene = null;
+  for(var k = 0; k <= run.i; k++){
+    var di = ITEM_BY_ID[run.ids[k]];
+    if(!di || di.type !== "dialog") continue;
+    var isCur = (k === run.i);
+    var scn = di.scene || "메신저";
+    if(scn !== lastScene){ rows += '<div class="dlg-nar dlg-scene-sep">— ' + esc(scn) + ' —</div>'; lastScene = scn; }
+    rows += '<div class="dlg-turn' + (isCur ? " cur" : " prev") + '">';
+    (di.lines || []).forEach(function(l){
+      if(l.who === "nar") rows += '<div class="dlg-nar">' + rich(l.text) + '</div>';
+      else rows += '<div class="dlg-row ' + (l.who === "me" ? "me" : "other") + '"><div class="dlg-bub">' + rich(l.text) + '</div></div>';
+    });
+    var doneK = !isCur || answered;
+    var pick = run.picks[k];
+    if(doneK && typeof pick === "number" && di.options[pick] !== undefined){
+      var okK = (pick === di.a);
+      rows += '<div class="dlg-row me"><div class="dlg-bub dlg-mine ' + (okK ? "ok" : "no") + '">' + esc(circleNum(pick) + " " + plain(di.options[pick])) + ' <span>' + (okK ? "✓" : "✕") + '</span></div></div>';
+      if(!okK) rows += '<div class="dlg-nar dlg-fix">정답은 ' + esc(circleNum(di.a) + " " + plain(di.options[di.a])) + '</div>';
+    }
+    rows += '</div>';
+  }
+  return '<div class="dlg-head"><span>💬 ' + esc(it.scene || "대화") + '</span><span class="tag plain">대화</span><span class="tag plain">' + (run.i + 1) + ' / ' + run.len + '</span></div>' +
+    '<div class="dlg-thread" id="dlgThread">' + rows + '</div>';
+}
+
+/* ---- 누적형: 라디오 ---- */
+var radio = { playing: false, rate: 1, showScript: true, audio: null, timer: null };
+function radioStopAudio(){
+  try{ if(radio.audio){ radio.audio.pause(); radio.audio = null; } }catch(e){}
+  radio.playing = false;
+  if(radio.timer){ clearTimeout(radio.timer); radio.timer = null; }
+}
+function radioBoxHTML(it, answered){
+  var bars = "";
+  for(var i = 0; i < 16; i++){ bars += '<i style="--h:' + (24 + ((i * 37) % 62)) + '%;--d:' + ((i % 5) * 0.12).toFixed(2) + 's"></i>'; }
+  var rates = [0.8, 1, 1.2, 1.5].map(function(r){
+    return '<button class="rd-btn' + (Math.abs(radio.rate - r) < 0.01 ? " on" : "") + '" data-act="radio-rate" data-r="' + r + '">' + r + 'x</button>';
+  }).join("");
+  var segs = "";
+  for(var k = 0; k <= run.i; k++){
+    var ri = ITEM_BY_ID[run.ids[k]];
+    if(!ri || ri.type !== "radio") continue;
+    var lines = (ri.script || []).map(function(l, idx){ return '<p><b>' + pad2(idx + 1) + '</b>' + rich(l) + '</p>'; }).join("");
+    segs += '<div class="rd-seg' + (k === run.i ? " cur" : " prev") + '"><div class="rd-seghead"><span>' + (k + 1) + '구간</span><span>' + esc(ri.title || "") + '</span>' + (k === run.i ? '<span style="margin-left:auto">지금</span>' : '') + '</div>' + lines + '</div>';
+  }
+  return '<div class="radio' + (radio.playing ? " playing" : "") + '" id="radioBox" data-radio-id="' + it.id + '">' +
+    '<div class="rd-top"><span class="rd-live"><i></i>ON AIR</span><span>' + esc(it.station || "국어문법 FM 92.6") + '</span><span style="margin-left:auto">' + (run.i + 1) + ' / ' + run.len + '</span></div>' +
+    '<div class="rd-title">' + esc(it.title || "") + '</div>' +
+    '<div class="rd-wave" aria-hidden="true">' + bars + '</div>' +
+    '<div class="rd-ctrl">' +
+      '<button class="rd-btn play" data-act="radio-play" id="rdPlay">' + (radio.playing ? "⏸ 일시정지" : "▶ 재생") + '</button>' +
+      '<button class="rd-btn" data-act="radio-replay">↺ 다시듣기</button>' +
+      '<div class="rd-rates">' + rates + '</div>' +
+    '</div>' +
+    '<button class="rd-scriptbtn" data-act="radio-script">' + (radio.showScript ? "대본/자막 숨기기" : "대본/자막 보기") + '</button>' +
+    '<div class="rd-thread" id="rdScript"' + (radio.showScript ? '' : ' hidden') + '>' + segs + '</div>' +
+  '</div>';
+}
+function radioPlay(){
+  var it = currentItem(); if(!it || it.type !== "radio") return;
+  if(radio.playing){ radioStopAudio(); keepScroll = true; render(); return; }
+  unlockAudio();
+  var b64 = AUDIO[it.id];
+  if(b64){
+    try{
+      radioStopAudio();
+      var a = new Audio(b64.indexOf("data:") === 0 ? b64 : ("data:audio/mpeg;base64," + b64)); a.playbackRate = radio.rate;
+      radio.audio = a; radio.playing = true;
+      a.onended = function(){ radio.playing = false; radio.audio = null; keepScroll = true; render(); };
+      a.play().catch(function(){});
+      keepScroll = true; render(); return;
+    }catch(e){}
+  }
+  /* 내장 음성이 없으면 Web Speech API 폴백 */
+  try{
+    if(window.speechSynthesis){
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance((it.title || "") + ". " + (it.script || []).join(" "));
+      u.lang = "ko-KR"; u.rate = radio.rate;
+      u.onend = function(){ radio.playing = false; keepScroll = true; render(); };
+      radio.playing = true; window.speechSynthesis.speak(u);
+      keepScroll = true; render(); return;
+    }
+  }catch(e){}
+  toast("이 기기에서는 음성을 재생할 수 없어요. 대본을 읽어 보세요.");
+}
+
+/* ---- 책 읽기 ---- */
+function renderBookHTML(it){
+  return '<div class="book"><div class="bk-top"><span>' + esc(it.genre || "글") + '</span><span>수능·모의고사 빈출 명작 · 원문 발췌</span></div>' +
+    '<h4 class="bk-title">' + esc(it.bookTitle || "") + '</h4>' +
+    (it.author ? '<div class="bk-author">' + esc(it.author) + '</div>' : '') +
+    '<div class="bk-body">' + (it.passage || []).map(function(p){ return '<p>' + rich(p) + '</p>'; }).join("") + '</div>' +
+    '<div class="bk-foot">— 「' + esc(it.bookTitle || "") + '」' + (it.author ? ' · ' + esc(it.author) : '') + ' 중에서</div></div>';
+}
+
+/* ---- 글쓰기 ---- */
+function normWrite(s){ return String(s || "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim(); }
+function wrKey(s){ return String(s || "").replace(/[\s.,!?~'"“”‘’()\[\]]/g, "").toLowerCase(); }
+var WRITE_ACCEPT = {
+  "관형사": ["새", "헌", "옛", "참", "갖은", "온갖", "뭇", "외딴", "다른", "딴", "여러", "몇", "한", "두", "세", "네", "석", "서", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "첫", "몇몇", "모든", "각", "매", "전", "온", "웬", "별", "순", "고작", "이", "그", "저", "이런", "그런", "저런", "어떤", "무슨", "어느", "두어", "한두"],
+  "부사": ["아주", "매우", "몹시", "무척", "대단히", "정말", "참", "진짜", "가장", "제일", "더", "덜", "너무", "꽤", "좀", "조금", "많이", "빨리", "천천히", "일찍", "늦게", "다시", "또", "함께", "같이", "혼자", "서로", "가끔", "자주", "종종", "늘", "항상", "언제나", "이미", "벌써", "아직", "곧", "금방", "방금", "이제", "나중", "먼저", "우선", "특히", "비록", "과연", "설마", "아마", "만약", "다행히", "반드시", "꼭", "결코", "안", "못", "잘", "꾸준히", "조용히", "살랑살랑", "사뿐히", "반짝반짝", "열심히", "크게", "작게", "높이", "멀리", "가까이", "그렇게", "이렇게", "저렇게", "어떻게", "왜", "이리", "그리", "저리", "어디", "언제", "흔히", "드디어", "마침내", "겨우", "비로소", "솔직히", "정성껏", "간절히", "다정히", "조심히", "살며시", "가만히", "슬며시", "나란히", "돌연", "문득", "훌쩍", "깜짝", "일부러", "드물게", "함부로", "제대로", "마음껏", "실컷", "푹", "쭉", "고이", "곱게"],
+  "감탄사": ["어머", "어머나", "아이고", "아이쿠", "아차", "아뿔싸", "앗", "헐", "헉", "와", "우와", "와아", "와우", "오", "야", "여보", "여보세요", "얘", "이봐", "어이", "네", "예", "응", "아니", "아니요", "글쎄", "천만에", "저런", "이런", "참", "아하", "오호", "흠", "음", "자", "나", "야호", "얍", "아싸", "아이참", "세상에", "맙소사", "쯧", "쯧쯧", "에쿠", "쿵", "쾅", "짝짝", "허걱", "어휴", "후우", "휴"],
+  "의존명사": ["것", "거", "수", "데", "만큼", "뿐", "대로", "지", "척", "체", "듯", "때문", "동안", "중", "전", "후", "적", "김", "나름", "따름", "바", "법", "셈", "리", "모양", "줄", "터", "판", "겸", "만치", "양", "성", "듯이", "명", "개", "권", "마리", "살", "원", "년", "월", "일", "시", "분", "초", "번", "차", "병", "잔", "그릇", "켤레", "쌍", "벌", "자루", "장", "송이", "포기", "알", "톨", "대", "채", "조각", "덩어리", "뭉치", "가닥", "갈래", "줄기", "방울", "줌", "봉지", "상자", "통", "바구니", "접시", "숟가락", "사발", "캔", "팩", "박스", "묶음", "다발", "떼"],
+  "조사": ["이", "가", "을", "를", "은", "는", "도", "만", "에", "에서", "에게", "한테", "께", "로", "으로", "와", "과", "하고", "이다", "이고", "이니", "의", "까지", "조차", "마저", "밖에", "마다", "보다", "처럼", "같이", "대로", "만큼", "뿐", "이나", "나", "이란", "이라는", "이지", "이죠", "이야", "에서부터", "에게서", "께서", "에다", "에다가", "하고서", "하고는", "이랑", "랑", "아", "야", "여"],
+  "수사": ["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔", "첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째", "일곱째", "여덟째", "아홉째", "열째", "한", "두", "세", "네", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구", "십", "백", "천", "만"],
+  "대명사": ["나", "너", "우리", "저", "제", "그", "이", "그것", "이것", "저것", "그녀", "그들", "너희", "우리들", "자기", "당신", "어디", "누구", "무엇", "뭐", "아무", "아무것", "모두", "여러분", "그쪽", "이쪽", "저쪽"],
+  "형용사": ["낡은", "예쁜", "작은", "큰", "높은", "맑은", "붉은", "푸른", "고운", "새로운", "젊은", "오래된", "아름다운", "귀여운", "밝은", "어두운", "따뜻한", "차가운", "조용한", "많은", "적은", "좋은", "나쁜", "재미있는", "있는", "없는", "웃긴", "슬픈", "기쁜"],
+  "동사": ["읽은", "먹은", "간", "오는", "웃는", "피는", "지는", "보는", "하는", "쓴", "달리는", "걷는", "뛰는", "잔", "드는", "앉은", "선", "놓인", "걸린"]
+};
+function wordAcceptOk(kind, key){ var arr = WRITE_ACCEPT[kind] || []; for(var i = 0; i < arr.length; i++){ if(wrKey(arr[i]) === key) return true; } return false; }
+function posOfWordKey(key){ var ks = ["관형사", "부사", "감탄사", "의존명사", "조사", "수사", "대명사", "형용사", "동사"]; for(var i = 0; i < ks.length; i++){ if(wordAcceptOk(ks[i], key)) return ks[i]; } return ""; }
+function checkWrite(it, text){
+  var t = normWrite(text), key = wrKey(t);
+  if(it.mode === "word" || it.mode === "cloze"){
+    var ok = false;
+    (it.answer || []).forEach(function(a){ if(key && key === String(a).replace(/\s+/g, "").toLowerCase()) ok = true; });
+    if(!ok && it.accept && key && wordAcceptOk(it.accept, key)) ok = true;
+    var note = "";
+    var reqPos = it.pos || it.accept || "";
+    if(!ok && key && reqPos){
+      var gp = posOfWordKey(key);
+      if(gp && gp !== reqPos) note = "'" + t + "'은/는 " + gp + "이에요. 이 자리에는 '" + reqPos + "'가 와야 해요.";
+      else note = "뜻과 품사 조건을 다시 확인해 보세요. (" + reqPos + " 자리)";
+    }
+    return { ok: ok, flags: it.mode === "cloze" ? [ok, ok] : [ok], lenOk: true, text: t, note: note };
+  }
+  var checks = it.checks || [];
+  var flags2 = checks.map(function(c){
+    var pass = false;
+    if(c.any){ for(var i = 0; i < c.any.length; i++){ if(t.indexOf(c.any[i]) >= 0){ pass = true; break; } } }
+    if(!pass && c.rx){ try{ pass = new RegExp(c.rx).test(t); }catch(e){} }
+    return pass;
+  });
+  var lenOk = t.replace(/\s/g, "").length >= (it.minLen || 1);
+  var condN = (it.cond || []).length;
+  while(flags2.length < condN) flags2.push(lenOk);
+  return { ok: flags2.length > 0 && flags2.every(function(x){ return x; }), flags: flags2, lenOk: lenOk, text: t };
+}
+function wrCompose(frame, word){ return String(frame || "").replace("___", word || "___"); }
+function writeNoteHTML(it, answered){
+  var lines = "";
+  for(var k = 0; k <= run.i; k++){
+    var wi = ITEM_BY_ID[run.ids[k]];
+    if(!wi || wi.type !== "write" || wi.mode !== "cloze") continue;
+    var isCur = (k === run.i);
+    var word = run.picks[k];
+    var done = (k < run.i) || (isCur && answered);
+    var frame = String(wi.frame || "");
+    if(done && word){
+      var comp = wrCompose(frame, word);
+      var parts = comp.split(word);
+      var marked = esc(parts.join("\u0001")).split("\u0001").join('<b class="wr-filled">' + esc(word) + '</b>');
+      lines += '<p class="wr-note-line' + (isCur ? " cur" : " prev") + '">' + marked + '</p>';
+    } else if(isCur && !answered){
+      lines += '<p class="wr-note-line cur">' + esc(frame).replace("___", '<span class="wr-blank">___</span>') + '</p>';
+    }
+  }
+  var st = STAGE_BY_ID[run.stageId];
+  return '<div class="wr-note" id="wrNote"><div class="wr-notehead"><span>✍️ ' + esc(st ? st.title : "글쓰기 노트") + '</span><span>' + (run.i + 1) + ' / ' + run.len + '</span></div>' + lines + '</div>';
+}
+function writeAskInnerHTML(it, answered){
+  var text = (run.draft && run.draft.text) ? run.draft.text : "";
+  var res = checkWrite(it, text);
+  var conds = (it.cond || []).map(function(c, i){
+    var ok = !!(res && res.flags && res.flags[i]);
+    return '<li class="wr-cond' + (ok ? " ok" : "") + '"><span>' + (ok ? "✓" : "○") + '</span><span>' + esc(c) + '</span></li>';
+  }).join("");
+  var hintRow = it.mode === "cloze" ? '<div class="wr-hintrow"><span class="wr-hint">의미 힌트</span> ' + rich(it.hint || "") + ' <span class="wr-pos">품사 · ' + esc(it.pos || "") + '</span></div>' : '';
+  return hintRow + '<ul class="wr-conds">' + conds + '</ul>' +
+    '<textarea class="wr-in" data-write-input rows="' + (it.mode === "sentence" ? 3 : 2) + '" placeholder="' + esc(it.placeholder || (it.mode === "word" || it.mode === "cloze" ? "빈칸에 들어갈 낱말을 쓰세요" : "여기에 쓰세요")) + '"' + (answered ? ' disabled' : '') + '>' + esc(text) + '</textarea>' +
+    (!answered ? '<div style="margin-top:10px"><button class="btn primary" data-act="write-check"' + (normWrite(text) ? '' : ' disabled') + '>확인</button></div>' : '') +
+    '<div class="hint">' + (answered ? '' : (it.mode === "sentence" ? "입력하면 조건 칸이 초록색으로 바뀌어요. 조건을 지켰으면 정답으로 인정해요." : "쓴 낱말이 뜻과 품사에 맞으면 정답이에요. 비슷한 뜻의 다른 낱말도 정답으로 인정해요.")) + '</div>';
+}
+
+/* ---- 채점 & 피드백 ---- */
+function checkItem(it, resp){
+  if(!it || resp === null || resp === undefined) return false;
+  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return resp === it.a;
+  if(it.type === "ox") return resp === !!it.a;
+  if(it.type === "blank"){
+    if(!resp || resp.length !== it.a.length) return false;
+    for(var i = 0; i < it.a.length; i++){ if(String(resp[i]).trim() !== String(it.a[i]).trim()) return false; }
+    return true;
+  }
+  if(it.type === "order"){
+    if(!resp || !it.answer || resp.length !== it.answer.length) return false;
+    for(var j = 0; j < it.answer.length; j++){ if(resp[j] !== it.answer[j]) return false; }
+    return true;
+  }
+  if(it.type === "match"){
+    if(!resp || resp.length !== it.pairs.length) return false;
+    for(var k = 0; k < resp.length; k++){ if(!resp[k] || it.pairs[resp[k][0]] === undefined) return false; if(it.pairs[resp[k][0]][1] !== resp[k][1]) return false; }
+    return true;
+  }
+  return false;
+}
+function answerText(it){
+  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return circleNum(it.a) + " " + plain(it.options[it.a]);
+  if(it.type === "ox") return it.a ? "O (맞다)" : "X (아니다)";
+  if(it.type === "blank") return it.a.join(" · ");
+  if(it.type === "order") return it.answer.map(function(i){ return plain(it.cards[i]); }).join(" → ");
+  if(it.type === "match") return it.pairs.map(function(p){ return plain(p[0]) + " – " + p[1]; }).join(" / ");
+  if(it.type === "stack") return it.cards.length + "장 카드";
+  if(it.type === "write") return (it.answer || [it.sample || ""]).join(" / ");
+  return "";
+}
+function givenTextOf(it){
+  if(!last) return "";
+  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return (typeof last.picked === "number" && it.options[last.picked] !== undefined) ? circleNum(last.picked) + " " + plain(it.options[last.picked]) : "";
+  if(it.type === "ox") return last.picked ? "O" : "X";
+  if(it.type === "blank") return (run.draft && run.draft.slots || []).map(function(ci){ return ci >= 0 ? it.chips[ci] : ""; }).join(" · ");
+  if(it.type === "order") return (run.draft && run.draft.placed || []).map(function(ci){ return it.cards[ci]; }).join(" → ");
+  if(it.type === "match") return it.pairs.map(function(_, i){ var j = run.draft.map[i]; return j === undefined ? "?" : it.pairs[j][1]; }).join(" / ");
+  if(it.type === "write") return last.given || "";
+  return "";
+}
+function renderFeedback(it){
+  var ok = last.correct;
+  var head = ok ? "정답!" : "아쉬워요";
+  if(ok && run.streak >= 3) head = run.streak + "연속 정답!";
+  var ansLine = "";
+  if(!ok) ansLine = '<p class="answerline">정답 <b>' + esc(answerText(it)) + '</b>' + (last.given ? ' · 내 답 <span class="mine">' + esc(last.given) + '</span>' : '') + '</p>';
+  else if(last.note) ansLine = '<p class="answerline">' + esc(last.note) + '</p>';
+  var noMore = heartsSync().hearts <= 0;
+  return '<div class="fb ' + (ok ? "correct" : "wrong") + '"><div class="inner">' +
+    '<div class="head"><span class="badge">' + (ok ? "✓" : "!") + '</span><h4>' + esc(head) + '</h4>' +
+      (ok ? '<span class="gain">+' + last.gain + ' XP</span>' : '<span class="gain" style="color:#C24A3A">♥ -1</span>') + '</div>' +
+    ansLine +
+    '<p class="exp">' + (it.base ? '<span class="base">' + esc(it.base) + '</span>' : '') + rich(it.exp) + '</p>' +
+    '<button class="btn ' + (ok ? "primary" : "coral") + '" data-act="continue">' + ((run.i + 1 >= run.len || noMore) ? "결과 보기" : "계속하기 →") + '</button>' +
+  '</div></div>';
+}
+function afterQuizRender(){
+  var it = currentItem(); if(!it) return;
+  setTimeout(function(){
+    var box = document.getElementById("dlgThread") || document.getElementById("rdScript") || document.getElementById("wrNote");
+    if(box){ try{ if(box.scrollTo) box.scrollTo({ top: box.scrollHeight, behavior: "auto" }); else box.scrollTop = box.scrollHeight; }catch(e){ box.scrollTop = box.scrollHeight; } }
+  }, 30);
+}
+
+/* ============================================================
+   진행(런) 관리
+   ============================================================ */
+function startRun(stageId, round){
+  ensureStage(stageId, function(err, st){
+    if(err || !st){ toast("단계를 불러오지 못했어요"); return; }
+    var m = STAGE_BY_ID[stageId];
+    if(st.status !== "ready"){ toast("준비 중인 단계예요"); return; }
+    if(!isStageOpen(m)){ toast("아직 잠긴 단계예요"); return; }
+    if(!isRoundOpen(m, round)){ toast("앞 회차를 먼저 완료해 주세요"); return; }
+    var arr = round === 1 ? st.items : round === 2 ? st.silver : st.gold;
+    if(!arr || !arr.length){ toast("이 회차는 아직 준비 중이에요"); return; }
+    var hs = heartsSync();
+    if(hs.hearts <= 0){ toast("하트가 모두 떨어졌어요. " + fmtMMSS(heartRemainMs()) + " 뒤에 1개가 채워져요"); return; }
+    run = { stageId: stageId, round: round, ids: arr.slice().map(function(x){ return x.id; }), len: arr.length, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(arr[0]), reason: null };
+    last = null;
+    state.sheet = null;
+    state.view = "quiz";
+    state.resultCtx = { level: m.level, topic: m.topic };
+    radioStopAudio(); radio.playing = false;
+    if(m.sp === "radio"){
+      loadAudioPack(stageId, function(){ keepScroll = false; render(); });
+    }
+    render();
+  });
+}
+function gradeItem(it, ok, picked, given){
+  if(last) return;
+  last = { correct: ok, picked: picked, given: given || "", gain: 0 };
+  run.hits[run.i] = ok;
+  if(ok){
+    run.correct++; run.streak++; run.gain += 10; last.gain = 10; addXP(10);
+    store.set(K.seen(it.id), "1");
+    if(store.get(K.wrong(it.id), "0") === "1") store.del(K.wrong(it.id));
+    soundRight();
+  } else {
+    run.streak = 0;
+    store.set(K.wrong(it.id), "1");
+    heartsSpend();
+    soundWrong();
+  }
+  keepScroll = true;
+  render();
+}
+function advance(){
+  if(!run) return;
+  if(run.i + 1 >= run.len || heartsSync().hearts <= 0){ finishRun(heartsSync().hearts <= 0 && run.i + 1 < run.len ? "hearts" : "done"); return; }
+  run.i++;
+  last = null;
+  run.draft = newDraft(currentItem());
+  keepScroll = true;
+  render();
+}
+function finishRun(reason){
+  if(!run) return;
+  run.reason = reason;
+  var m = STAGE_BY_ID[run.stageId];
+  if(reason === "done"){
+    var pct = Math.round(run.correct / Math.max(1, run.len) * 100);
+    setTier(run.stageId, run.round);
+    var bk = K.best(run.stageId, run.round);
+    if(pct > num(bk)) store.set(bk, String(pct));
+    addXP(20); run.bonus = 20;
+    soundFinish();
+  }
+  state.resultCtx = { level: m.level, topic: m.topic };
+  state.view = "result";
+  state.sheet = null;
+  radioStopAudio();
+  render();
+}
+
+/* ============================================================
+   결과
+   ============================================================ */
+function renderResult(){
+  if(!run){ state.view = "map"; return renderMap(); }
+  var m = STAGE_BY_ID[run.stageId];
+  var lv = levelInfo(m.level), ti = topicInfo(m.topic), rd = MF.rounds[run.round - 1];
+  var stopped = run.reason === "hearts" || run.reason === "quit";
+  var answeredN = stopped ? run.hits.filter(function(v){ return v !== undefined; }).length : run.len;
+  var pct = Math.round(run.correct / Math.max(1, answeredN) * 100);
+  var title = "학습 완료";
+  if(run.reason === "hearts") title = "하트를 다 썼어요";
+  else if(run.reason === "quit") title = "여기까지 기록했어요";
+  else if(pct === 100) title = "완벽해요";
+  else if(pct >= 80) title = "아주 좋아요";
+  else if(pct >= 60) title = "조금 더 다듬어 봐요";
+  var nx = nextInLevel(run.stageId);
+  var html = '<div class="wrap">';
+  html += topbarHTML(lv.name + " · " + ti.name, m.id + " · " + rd.name + " " + rd.medal, "go-map-keep");
+  html += '<div class="resultcard">' +
+    '<div class="rm" aria-hidden="true">' + rd.shape + '</div>' +
+    '<h2>' + esc(title) + '</h2>' +
+    '<div class="rpct">' + pct + '%</div>' +
+    '<div class="rline">' + esc(m.title) + '</div>' +
+    '<div class="rstats"><span>' + lv.medal + ' ' + esc(lv.name) + '</span><span>' + esc(ti.name) + '</span><span>' + rd.shape + ' ' + rd.name + ' · ' + esc(rd.medal) + '</span>' +
+      '<span>정답 ' + run.correct + '/' + answeredN + '</span>' + (run.bonus ? '<span>+' + run.bonus + ' XP 보너스</span>' : '') + '</div>' +
+  '</div>';
+  html += '<div class="resultbtns">';
+  if(run.reason === "done" && nx){
+    html += '<button class="btn primary" data-act="next-stage" data-id="' + nx.id + '">다음 단계로 → ' + esc(nx.title) + '</button>';
+  }
+  html += '<button class="btn ' + (run.reason === "done" ? "ghost" : "primary") + '" data-act="retry-round">같은 회차 다시 풀기</button>' +
+    '<button class="btn ghost" data-act="open-sheet" data-id="' + m.id + '">단계 정보 · 다른 회차 보기</button>' +
+    '<button class="btn ghost" data-act="go-map-keep">지도로</button>' +
+  '</div></div>';
+  return html;
+}
+
+/* ============================================================
+   미니게임 5종 — mgProfile(level, topic, doneChapters) 난이도 연동
+   ============================================================ */
+var MG_LEVEL = {
+  1: { moleSec: 20, life: [1.4, 1.8], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.15, opt: 3, catAcc: 0.50, relaySec: 30, memSize: 8, memPerPair: 7.5, flipBack: 0.9, clawTry: 3, clawTargets: 2, clawWind: 0, petSec: 25, petQ: 1, xpMul: 1.0 },
+  2: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 3, trap: 0.30, opt: 4, catAcc: 0.62, relaySec: 27, memSize: 12, memPerPair: 7.0, flipBack: 0.82, clawTry: 3, clawTargets: 1, clawWind: 1, petSec: 22, petQ: 1, xpMul: 1.1 },
+  3: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 4, trap: 0.45, opt: 4, catAcc: 0.72, relaySec: 24, memSize: 16, memPerPair: 6.3, flipBack: 0.7, clawTry: 2, clawTargets: 1, clawWind: 2, petSec: 18, petQ: 2, xpMul: 1.2 },
+  4: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 5, labels: 5, trap: 0.60, opt: 5, catAcc: 0.80, relaySec: 21, memSize: 20, memPerPair: 5.4, flipBack: 0.6, clawTry: 2, clawTargets: 1, clawWind: 3, petSec: 15, petQ: 2, xpMul: 1.3 }
+};
+var MG_TOPIC_MOD = { pos: { trap: 0 }, morph: { trap: 0.05 }, syn: { trap: 0 } };
+function mgProfile(level, topic, doneChapters){
+  var L = MG_LEVEL[level] || MG_LEVEL[1];
+  var T = MG_TOPIC_MOD[topic] || MG_TOPIC_MOD.pos;
+  var c = Math.max(0, Math.min(10, doneChapters || 0));
+  var trap = Math.min(0.75, L.trap + ((level > 1) ? T.trap : 0) + (level > 1 ? c * 0.005 : 0));
+  var prof = {};
+  for(var k in L) prof[k] = L[k];
+  prof.trap = Math.round(trap * 1000) / 1000;
+  prof.level = level; prof.topic = topic; prof.done = c;
+  return prof;
+}
+var MG_META = {
+  mole: { emoji: "⚡", short: "두더지 잡기", tag: "미션에 맞는 카드만 잡아라!" },
+  mem: { emoji: "🃏", short: "메모리 뒤집기", tag: "낱말과 답을 짝지어라!" },
+  relay: { emoji: "🐱", short: "릴레이 대결", tag: "고양이와 1:1 대결!" },
+  pet: { emoji: "🥠", short: "쓰다듬기 & 행운 뽑기", tag: "다람쥐를 3번 톡톡!" },
+  claw: { emoji: "🕹️", short: "인형 뽑기", tag: "집게로 미션 인형을 뽑아라!" }
+};
+var MG_ORDER = ["mole", "mem", "relay", "pet", "claw"];
+var mg = { game: null, ctx: { level: 1, topic: "pos" }, phase: "hub", mole: null, mem: null, relay: null, pet: null, claw: null, timers: [], interval: null, fb: "" };
+function mgClearTimers(){
+  mg.timers.forEach(function(t){ try{ clearTimeout(t); }catch(e){} }); mg.timers = [];
+  if(mg.interval){ try{ clearInterval(mg.interval); }catch(e){} mg.interval = null; }
+}
+function mgLater(fn, ms){ var id = setTimeout(fn, ms); mg.timers.push(id); return id; }
+function mgNow(){ return Date.now(); }
+function mgToday(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+function mgDailyUsed(g){ return store.get(K.mg(g, "date"), "") === mgToday() ? num(K.mg(g, "used")) : 0; }
+function mgGrantXP(g, amount, limit){
+  limit = limit || 3;
+  if(!amount || amount <= 0) return { granted: 0, limited: false };
+  if(mgDailyUsed(g) >= limit) return { granted: 0, limited: true };
+  store.set(K.mg(g, "date"), mgToday());
+  store.set(K.mg(g, "used"), String(mgDailyUsed(g) + 1));
+  addXP(amount);
+  return { granted: amount, limited: false };
+}
+function mgCtxProfile(){ return mgProfile(mg.ctx.level, mg.ctx.topic, doneChapters(mg.ctx.level, mg.ctx.topic)); }
+function mgPoolOf(ctx){
+  var P = window.KGV2_MGPOOL || {};
+  var topic = P[ctx.topic] || P.pos;
+  return rootPool(topic, ctx.level);
+}
+function rootPool(topicObj, level){
+  var lv = String(level);
+  if(topicObj && topicObj[lv] && topicObj[lv].length) return topicObj[lv];
+  var keys = Object.keys(topicObj || {}).sort();
+  return keys.length ? topicObj[keys[keys.length - 1]] : [];
+}
+function poolLabels(pool){
+  var seen = {}, out = [];
+  pool.forEach(function(e){ if(!seen[e.ans]){ seen[e.ans] = 1; out.push(e.ans); } });
+  return out;
+}
+function mgPickWithTrap(pool, n, trapProb, filterFn){
+  var cands = pool.filter(function(e){ return !filterFn || filterFn(e); });
+  var traps = cands.filter(function(e){ return e.trap; });
+  var normals = cands.filter(function(e){ return !e.trap; });
+  var out = [], used = {};
+  function pickOne(arr){
+    if(!arr.length) return null;
+    var tries = 0, e;
+    do{ e = arr[Math.floor(Math.random() * arr.length)]; tries++; }while(used[e.w] && tries < 30);
+    return e;
+  }
+  var guard = 0;
+  while(out.length < n && guard < n * 20){
+    guard++;
+    var wantTrap = traps.length && Math.random() < trapProb;
+    var e = wantTrap ? pickOne(traps) : pickOne(normals.length ? normals : cands);
+    if(!e || used[e.w]) continue;
+    used[e.w] = 1; out.push(e);
+  }
+  return out;
+}
+function mgOpen(game){
+  mgClearTimers();
+  mg.game = game || null;
+  mg.phase = game ? "start" : "hub";
+  mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null; mg.fb = "";
+  radioStopAudio();
+  var tp = state.topic === "special" ? "pos" : state.topic;
+  mg.ctx = { level: state.level, topic: tp };
+  state.sheet = { type: "mg" };
+  keepScroll = true; render();
+}
+function mgClose(){
+  mgClearTimers(); radioStopAudio();
+  mg.game = null; mg.phase = "hub";
+  mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null;
+  state.sheet = null;
+  keepScroll = true; render();
+}
+function renderMinhub(){
+  var lv = levelInfo(mg.ctx.level), ti = topicInfo(mg.ctx.topic);
+  var prof = mgCtxProfile();
+  var html = '<div class="sheetbg" data-act="close-sheet-bg"><div class="sheet mg-sheet" id="mgSheet" data-game="' + esc(mg.game || "hub") + '"' + tl(mg.ctx.level, mg.ctx.topic) + ' data-prof="' + esc(JSON.stringify(prof)) + '" role="dialog" aria-modal="true">';
+  html += '<div class="mg-top"><button class="mg-close" data-act="mg-close" aria-label="미니게임 닫기">✕</button>' +
+    '<div class="mg-t">🎮 문법 미니게임 ' + (mg.game ? '· ' + esc(MG_META[mg.game].short) : '5종') + '</div></div>';
+  /* 난이도 기준 (수준 × 주제) */
+  html += '<div class="mgctx" aria-label="미니게임 난이도 기준">' +
+    '<div class="c-row"><span class="c-lbl">수준</span>' + MF.levels.map(function(l){
+      return '<button class="' + (l.id === mg.ctx.level ? "on" : "") + '" data-act="mg-ctx-level" data-lv="' + l.id + '">' + l.medal + ' ' + esc(l.name) + '</button>';
+    }).join("") + '</div>' +
+    '<div class="c-row"><span class="c-lbl">주제</span>' + [["pos", "품사"], ["morph", "형태소"], ["syn", "문장성분"]].map(function(t){
+      return '<button class="' + (t[0] === mg.ctx.topic ? "on" : "") + '" data-act="mg-ctx-topic" data-tp="' + t[0] + '">' + t[1] + '</button>';
+    }).join("") + '</div>' +
+    '<div class="mg-prof" id="mgProf">' + lv.medal + ' ' + esc(lv.name) + ' · ' + esc(ti.name) + ' · 완료 ' + prof.done + '단계' +
+      '<small>제한 ' + prof.moleSec + '초(두더지)·' + prof.relaySec + '초(릴레이) · 함정 ' + Math.round(prof.trap * 100) + '% · 보기 ' + prof.opt + '개 · 카드 ' + prof.cards + '장 · 메모리 ' + prof.memSize + '장 · XP ×' + prof.xpMul + '</small></div>' +
+  '</div>';
+
+  if(!mg.game){
+    html += '<div class="mg-hub">' + MG_ORDER.map(function(g){
+      var m = MG_META[g];
+      return '<button class="mg-gamebtn" data-act="mg-open" data-game="' + g + '"><span class="em">' + m.emoji + '</span><span><b>' + esc(m.short) + '</b><small>' + esc(m.tag) + '</small></span></button>';
+    }).join("") + '</div>';
+  } else {
+    html += '<div class="mg-body mg-body-' + mg.game + '">' +
+      (mg.game === "mole" ? mgMoleHTML() : mg.game === "mem" ? mgMemHTML() : mg.game === "relay" ? mgRelayHTML() : mg.game === "pet" ? mgPetHTML() : mgClawHTML()) +
+    '</div>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+/* ---- ① 두더지 잡기 ---- */
+var MOLE_HOLES = 9;
+function mgMoleMission(){
+  var pool = mgPoolOf(mg.ctx); var prof = mgCtxProfile();
+  var labels = poolLabels(pool).slice(0, Math.max(1, prof.labels));
+  return labels[Math.floor(Math.random() * labels.length)];
+}
+function mgMoleStart(){
+  var prof = mgCtxProfile(); var pool = mgPoolOf(mg.ctx);
+  var mission = mgMoleMission();
+  mg.mole = { mission: mission, phase: "play", holes: new Array(MOLE_HOLES).fill(null), score: 0, combo: 0, sec: prof.moleSec, endAt: mgNow() + prof.moleSec * 1000, nextSpawn: mgNow() + 200, prof: prof, pool: pool, lastHit: -1 };
+  mgClearTimers();
+  mg.interval = setInterval(mgMoleTick, 120);
+  keepScroll = true; render();
+}
+function mgMoleTick(){
+  var M = mg.mole; if(!M || M.phase !== "play") return;
+  var now = mgNow();
+  if(now >= M.endAt){ mgMoleEnd(); return; }
+  var changed = false;
+  for(var i = 0; i < MOLE_HOLES; i++){
+    if(M.holes[i] && now >= M.holes[i].until){ M.holes[i] = null; changed = true; }
+  }
+  var active = M.holes.filter(Boolean).length;
+  if(now >= M.nextSpawn && active < M.prof.cards){
+    var empties = []; for(var h = 0; h < MOLE_HOLES; h++) if(!M.holes[h]) empties.push(h);
+    if(empties.length){
+      var hole = empties[Math.floor(Math.random() * empties.length)];
+      var wantMission = Math.random() < 0.55;
+      var e = mgPickMoleWord(M.pool, M.mission, wantMission, M.prof.trap);
+      var life = (M.prof.life[0] + Math.random() * (M.prof.life[1] - M.prof.life[0])) * 1000;
+      M.holes[hole] = { w: e.w, ans: e.ans, until: now + life };
+      changed = true;
+      M.nextSpawn = now + (M.prof.gap[0] + Math.random() * (M.prof.gap[1] - M.prof.gap[0])) * 1000;
+    }
+  }
+  if(changed) mgPaintMole();
+}
+function mgPickMoleWord(pool, mission, wantMission, trapProb){
+  var src = pool.filter(function(e){ return wantMission ? e.ans === mission : e.ans !== mission; });
+  if(!src.length) src = pool;
+  var traps = src.filter(function(e){ return e.trap; });
+  var normals = src.filter(function(e){ return !e.trap; });
+  var arr = (traps.length && Math.random() < trapProb) ? traps : (normals.length ? normals : src);
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function mgMoleHit(hole){
+  var M = mg.mole; if(!M || M.phase !== "play") return;
+  var c = M.holes[hole]; if(!c) return;
+  var ok = (c.ans === M.mission);
+  M.holes[hole] = null; M.lastHit = hole;
+  if(ok){ M.combo++; M.score += 10 + Math.min(10, (M.combo - 1) * 2); soundRight(); }
+  else { M.combo = 0; M.score = Math.max(0, M.score - (mg.ctx.level >= 4 ? 7 : 5)); soundWrong(); }
+  mgPaintMole(); mgPaintMoleHud();
+  mgLater(function(){ if(mg.mole){ mg.mole.lastHit = -1; mgPaintMole(); } }, 180);
+}
+function mgMoleEnd(){
+  var M = mg.mole; if(!M || M.phase === "done") return;
+  M.phase = "done";
+  if(mg.interval){ clearInterval(mg.interval); mg.interval = null; }
+  var base = M.score >= 60 ? 10 : M.score >= 30 ? 8 : M.score > 0 ? 5 : 0;
+  var amt = Math.round(base * M.prof.xpMul);
+  var g = mgGrantXP("mole", amt, 3);
+  M.xp = g.granted; M.limited = g.limited;
+  soundFinish();
+  keepScroll = true; render();
+}
+function mgPaintMoleHud(){ var el = document.getElementById("moleHud"); if(el) el.innerHTML = mgMoleHudInner(); }
+function mgMoleHudInner(){
+  var M = mg.mole; if(!M) return "";
+  var left = Math.max(0, Math.ceil((M.endAt - mgNow()) / 1000));
+  return '<span class="m-chip">⏱ ' + left + '초</span><span class="m-chip">점수 ' + M.score + '</span><span class="m-chip">콤보 ' + M.combo + '</span><span class="grow"></span><span class="m-chip">' + esc(mg.ctx.level === 4 ? "최고급" : levelInfo(mg.ctx.level).name) + '</span>';
+}
+function mgPaintMole(){
+  var M = mg.mole; if(!M) return;
+  for(var i = 0; i < MOLE_HOLES; i++){
+    var el = document.getElementById("moleHole" + i); if(!el) continue;
+    var c = M.holes[i];
+    if(c){ el.innerHTML = '<span class="mole-card' + (M.lastHit === i ? (c.ans === M.mission ? " hit" : " miss") : "") + '">' + esc(c.w) + '</span>'; }
+    else el.innerHTML = "";
+  }
+}
+function mgMoleHTML(){
+  var prof = mgCtxProfile();
+  if(!mg.mole || mg.mole.phase === "start"){
+    var pool = mgPoolOf(mg.ctx);
+    var sampleMission = poolLabels(pool).slice(0, Math.max(1, prof.labels))[0] || "명사";
+    return '<div class="mg-start">' +
+      '<div class="mg-mission">🎯 미션: <b>‘' + esc(sampleMission) + '’ 카드만 잡아라!</b></div>' +
+      '<p class="mg-note">두더지 구멍에서 카드가 올라와요. 미션에 맞는 카드만 탭하면 정답! 미션은 판마다 바뀌어요.</p>' +
+      '<div class="mg-hud" style="margin-top:8px"><span class="m-chip">⏱ ' + prof.moleSec + '초</span><span class="m-chip">카드 유지 ' + prof.life[0] + '~' + prof.life[1] + '초</span><span class="m-chip">동시 ' + prof.cards + '장</span><span class="m-chip">미션 ' + prof.labels + '갈래</span><span class="m-chip">함정 ' + Math.round(prof.trap * 100) + '%</span></div>' +
+      '<button class="btn primary mg-big" data-act="mg-mole-start" style="margin-top:10px">▶ ' + prof.moleSec + '초 두더지 잡기 시작</button>' +
+    '</div>';
+  }
+  var M = mg.mole;
+  if(M.phase === "done"){
+    return '<div class="mg-start"><div class="mg-mission">🏁 결과 — 점수 <b>' + M.score + '점</b></div>' +
+      '<p class="mg-note">' + (M.xp > 0 ? '보너스 +' + M.xp + ' XP를 받았어요!' : (M.limited ? '오늘 보너스 XP(3판)를 다 받았어요.' : '다음 판에는 더 잡아 봐요!')) + '</p>' +
+      '<button class="btn primary mg-big" data-act="mg-mole-start" style="margin-top:10px">한 판 더!</button></div>';
+  }
+  var holes = "";
+  for(var i = 0; i < MOLE_HOLES; i++){
+    holes += '<button class="mole-hole" id="moleHole' + i + '" data-act="mg-mole-hit" data-hole="' + i + '" aria-label="구멍 ' + (i + 1) + '"></button>';
+  }
+  return '<div class="mg-hud" id="moleHud">' + mgMoleHudInner() + '</div>' +
+    '<div class="mg-mission">🎯 ‘' + esc(M.mission) + '’ 카드만 잡아라!</div>' +
+    '<div class="mole-grid" id="moleGrid">' + holes + '</div>' +
+    '<p class="mg-note">정답 +10 · 콤보 보너스 · 함정 −' + (mg.ctx.level >= 4 ? 7 : 5) + ' · 제한 ' + M.sec + '초</p>';
+}
+
+/* ---- ② 메모리 뒤집기 ---- */
+var MG_MEM_SIZES = [4, 8, 12, 16, 20];
+function mgMemStart(size){
+  var prof = mgCtxProfile(); var pool = mgPoolOf(mg.ctx);
+  var pairs = MG_MEM_SIZES.indexOf(size) >= 0 ? size / 2 : prof.memSize / 2;
+  var labels = poolLabels(pool);
+  var chosen = [];
+  var shuffledLabels = shuffleCopy(labels);
+  for(var li = 0; li < shuffledLabels.length && chosen.length < pairs; li++){
+    var label = shuffledLabels[li];
+    var ws = pool.filter(function(e){ return e.ans === label; });
+    var traps = ws.filter(function(e){ return e.trap; }); var normals = ws.filter(function(e){ return !e.trap; });
+    var arr = (traps.length && Math.random() < prof.trap) ? traps : (normals.length ? normals : ws);
+    var e = arr[Math.floor(Math.random() * arr.length)];
+    if(e) chosen.push(e);
+  }
+  var cards = [];
+  chosen.forEach(function(e, i){
+    cards.push({ pid: i, kind: "w", text: e.w, state: "down" });
+    cards.push({ pid: i, kind: "a", text: e.ans, state: "down" });
+  });
+  cards = shuffleCopy(cards);
+  var sec = Math.round(pairs * prof.memPerPair);
+  mg.mem = { size: size, cards: cards, first: null, lock: false, phase: "play", endAt: mgNow() + sec * 1000, sec: sec, matched: 0, tries: 0, prof: prof, flipAt: 0 };
+  mgClearTimers();
+  mg.interval = setInterval(mgMemTick, 200);
+  keepScroll = true; render();
+}
+function mgMemTick(){
+  var M = mg.mem; if(!M || M.phase !== "play") return;
+  var now = mgNow();
+  if(now >= M.endAt){ mgMemEnd(); return; }
+  var el = document.getElementById("memHud");
+  if(el) el.innerHTML = mgMemHudInner();
+  if(M.lock && now >= M.flipAt){ M.lock = false; M.cards.forEach(function(c){ if(c.state === "up") c.state = "down"; }); M.first = null; keepScroll = true; render(); }
+}
+function mgMemHudInner(){
+  var M = mg.mem; if(!M) return "";
+  var left = Math.max(0, Math.ceil((M.endAt - mgNow()) / 1000));
+  return '<span class="m-chip">⏱ ' + left + '초</span><span class="m-chip">짝 ' + M.matched + '/' + (M.cards.length / 2) + '</span><span class="grow"></span><span class="m-chip">' + M.cards.length + '장</span>';
+}
+function mgMemCard(i){
+  var M = mg.mem; if(!M || M.phase !== "play" || M.lock) return;
+  var c = M.cards[i]; if(!c || c.state !== "down") return;
+  c.state = "up"; soundTick();
+  if(M.first === null){ M.first = i; }
+  else if(M.first !== i){
+    var f = M.cards[M.first]; M.tries++;
+    if(f.pid === c.pid){
+      f.state = "done"; c.state = "done"; M.first = null; M.matched++; soundRight();
+      var bestK = K.mg("mem", "best" + M.size);
+      if(M.matched > num(bestK)) store.set(bestK, String(M.matched));
+      if(M.matched >= M.cards.length / 2){ keepScroll = true; render(); mgMemEnd(true); return; }
+    } else {
+      M.lock = true; M.flipAt = mgNow() + M.prof.flipBack * 1000; soundWrong();
+    }
+  }
+  keepScroll = true; render();
+}
+function mgMemEnd(cleared){
+  var M = mg.mem; if(!M || M.phase === "done") return;
+  M.phase = "done"; M.cleared = !!cleared;
+  if(mg.interval){ clearInterval(mg.interval); mg.interval = null; }
+  var base = cleared ? ({ 4: 3, 8: 5, 12: 10, 16: 15, 20: 20 }[M.size] || 5) : 0;
+  var amt = Math.round(base * M.prof.xpMul);
+  var g = mgGrantXP("mem", amt, 3);
+  M.xp = g.granted; M.limited = g.limited;
+  if(cleared) soundFinish();
+  keepScroll = true; render();
+}
+function mgMemHTML(){
+  var prof = mgCtxProfile();
+  if(!mg.mem || mg.mem.phase === "start"){
+    return '<div class="mg-start"><div class="mg-mission">🃏 낱말과 답을 짝지어 뒤집어라!</div>' +
+      '<p class="mg-note">장수를 고르세요. 카드 수에 맞춰 제한 시간이 정해져요. 지금 난이도의 추천 장수는 <b>' + prof.memSize + '장</b>이에요.</p>' +
+      '<div class="mem-sizes">' + MG_MEM_SIZES.map(function(sz){
+        var rec = sz === prof.memSize;
+        return '<button class="' + (rec ? "rec" : "") + '" data-act="mg-mem-start" data-size="' + sz + '">' + (rec ? "★ " : "") + sz + '장<small>' + Math.round((sz / 2) * prof.memPerPair) + '초</small></button>';
+      }).join("") + '</div>' +
+      '<p class="mg-note">함정 쌍 ' + Math.round(prof.trap * 100) + '% · 뒤집힘 유지 ' + prof.flipBack + '초 · XP ×' + prof.xpMul + '</p></div>';
+  }
+  var M = mg.mem;
+  if(M.phase === "done"){
+    return '<div class="mg-start"><div class="mg-mission">' + (M.cleared ? '🎉 ' + M.size + '장 모두 맞혔어요!' : '⏰ 시간이 다 됐어요') + '</div>' +
+      '<p class="mg-note">짝 ' + M.matched + '/' + (M.cards.length / 2) + ' · 시도 ' + M.tries + '번' + (M.xp > 0 ? ' · +' + M.xp + ' XP' : '') + (M.limited ? ' · 오늘 보너스 XP(3판) 완료' : '') + '</p>' +
+      '<div class="mem-sizes">' + MG_MEM_SIZES.map(function(sz){
+        return '<button class="' + (sz === M.size ? "rec" : "") + '" data-act="mg-mem-start" data-size="' + sz + '">' + sz + '장</button>';
+      }).join("") + '</div></div>';
+  }
+  var cols = M.size <= 4 ? 2 : 4;
+  var cards = M.cards.map(function(c, i){
+    var cls = "mem-card" + (c.state === "done" ? " done" : (c.state === "up" ? " up" : ""));
+    return '<button class="' + cls + '" data-act="mg-mem-card" data-i="' + i + '">' + (c.state === "down" ? '<span class="back">' + (c.kind === "w" ? "📘" : "🏷️") + '</span>' : esc(c.text)) + '</button>';
+  }).join("");
+  return '<div class="mg-hud" id="memHud">' + mgMemHudInner() + '</div>' +
+    '<div class="mem-grid cols' + cols + '" id="memGrid">' + cards + '</div>' +
+    '<p class="mg-note">카드 ' + M.size + '장 · 제한 ' + M.sec + '초 · 뒤집힘 유지 ' + M.prof.flipBack + '초</p>';
+}
+
+/* ---- ③ 릴레이 대결 ---- */
+function mgRelayMakeQ(pool, opt, trapProb){
+  var labels = poolLabels(pool);
+  var entries = mgPickWithTrap(pool, 1, trapProb);
+  var e = entries[0] || pool[0];
+  var kind = (mg.ctx.level >= 2 && Math.random() < 0.4 && labels.length >= 2) ? "label2word" : "word2label";
+  var opts = [], a = 0;
+  if(kind === "word2label"){
+    a = Math.floor(Math.random() * opt);
+    opts.push(e.ans);
+    var others = shuffleCopy(labels.filter(function(l){ return l !== e.ans; }));
+    for(var i = 0; i < opt - 1 && others.length; i++) opts.splice(Math.floor(Math.random() * (opts.length + 1)), 0, others.shift());
+    a = opts.indexOf(e.ans);
+    return { q: "‘" + e.w + "’의 품사/분류는?", options: opts, a: a, word: e.w };
+  }
+  var others2 = shuffleCopy(pool.filter(function(x){ return x.ans !== e.ans && x.w !== e.w; }));
+  opts.push(e.w);
+  for(var j = 0; j < opt - 1 && others2.length; j++) opts.splice(Math.floor(Math.random() * (opts.length + 1)), 0, others2.shift().w);
+  a = opts.indexOf(e.w);
+  return { q: "‘" + e.ans + "’에 해당하는 말은?", options: opts, a: a, word: e.w };
+}
+function mgRelayStart(){
+  var prof = mgCtxProfile(); var pool = mgPoolOf(mg.ctx);
+  if(!pool.length){ toast("어휘 풀이 비어 있어요"); return; }
+  mg.relay = { prof: prof, pool: pool, endAt: mgNow() + prof.relaySec * 1000, sec: prof.relaySec, user: 0, cat: 0, turn: "user", q: mgRelayMakeQ(pool, prof.opt, prof.trap), picked: null, answered: false, phase: "play", catAt: 0, target: 5 };
+  mgClearTimers();
+  mg.interval = setInterval(mgRelayTick, 200);
+  keepScroll = true; render();
+}
+function mgRelayTick(){
+  var R = mg.relay; if(!R || R.phase !== "play") return;
+  var now = mgNow();
+  if(now >= R.endAt){ mgRelayEnd(); return; }
+  if(R.turn === "cat" && !R.answered && now >= R.catAt){ mgRelayCatAnswer(); return; }
+  var el = document.getElementById("relayHud");
+  if(el) el.innerHTML = mgRelayHudInner();
+}
+function mgRelayHudInner(){
+  var R = mg.relay; if(!R) return "";
+  var left = Math.max(0, Math.ceil((R.endAt - mgNow()) / 1000));
+  return '<span class="m-chip">⏱ ' + left + '초</span><span class="m-chip">나 ' + R.user + '</span><span class="m-chip warn">🐱 고양이 ' + R.cat + '</span><span class="grow"></span><span class="m-chip">먼저 ' + R.target + '점</span>';
+}
+function mgRelayPick(i){
+  var R = mg.relay; if(!R || R.phase !== "play" || R.turn !== "user" || R.answered) return;
+  R.answered = true; R.picked = i;
+  if(i === R.q.a){ R.user++; soundRight(); } else { R.cat++; soundWrong(); }
+  keepScroll = true; render();
+  mgLater(function(){ mgRelayNext(); }, 650);
+}
+function mgRelayNext(){
+  var R = mg.relay; if(!R || R.phase !== "play") return;
+  if(R.user >= R.target || R.cat >= R.target){ mgRelayEnd(); return; }
+  R.turn = "cat"; R.answered = false; R.picked = null; R.catAt = mgNow() + 700;
+  keepScroll = true; render();
+}
+function mgRelayCatAnswer(){
+  var R = mg.relay; if(!R || R.phase !== "play") return;
+  var ok = Math.random() < R.prof.catAcc;
+  R.catPicked = ok ? R.q.a : (R.q.a + 1 + Math.floor(Math.random() * (R.q.options.length - 1))) % R.q.options.length;
+  if(ok){ R.cat++; soundWrong(); } else { R.user++; soundRight(); }
+  R.answered = true;
+  keepScroll = true; render();
+  mgLater(function(){
+    var R2 = mg.relay; if(!R2 || R2.phase !== "play") return;
+    if(R2.user >= R2.target || R2.cat >= R2.target){ mgRelayEnd(); return; }
+    R2.turn = "user"; R2.answered = false; R2.picked = null; R2.q = mgRelayMakeQ(R2.pool, R2.prof.opt, R2.prof.trap);
+    keepScroll = true; render();
+  }, 800);
+}
+function mgRelayEnd(){
+  var R = mg.relay; if(!R || R.phase === "done") return;
+  R.phase = "done";
+  if(mg.interval){ clearInterval(mg.interval); mg.interval = null; }
+  R.win = R.user > R.cat;
+  var amt = R.win ? Math.round(10 * R.prof.xpMul) : 0;
+  var g = mgGrantXP("relay", amt, 3);
+  R.xp = g.granted; R.limited = g.limited;
+  if(R.win) soundFinish();
+  keepScroll = true; render();
+}
+function mgRelayHTML(){
+  var prof = mgCtxProfile();
+  if(!mg.relay || mg.relay.phase === "start"){
+    return '<div class="mg-start"><div class="mg-mission">🐱 고양이와 1:1 릴레이 대결!</div>' +
+      '<p class="mg-note">번갈아 문제를 풀어 먼저 ' + 5 + '점을 얻으면 이겨요. 고양이 정답률 ' + Math.round(prof.catAcc * 100) + '% · 내 보기 ' + prof.opt + '개 · 제한 ' + prof.relaySec + '초</p>' +
+      '<button class="btn primary mg-big" data-act="mg-relay-start" style="margin-top:10px">▶ ' + prof.relaySec + '초 릴레이 시작</button></div>';
+  }
+  var R = mg.relay;
+  if(R.phase === "done"){
+    return '<div class="mg-start"><div class="mg-mission">' + (R.win ? '🏆 내가 이겼어요! ' + R.user + ' : ' + R.cat : '😿 고양이가 이겼어요 ' + R.user + ' : ' + R.cat) + '</div>' +
+      '<p class="mg-note">' + (R.xp > 0 ? '+' + R.xp + ' XP!' : (R.limited ? '오늘 보너스 XP(3판) 완료' : '다음엔 꼭 이겨 봐요!')) + '</p>' +
+      '<button class="btn primary mg-big" data-act="mg-relay-start" style="margin-top:10px">다시 대결!</button></div>';
+  }
+  var opts = "";
+  if(R.turn === "cat"){
+    opts = '<div class="mg-fb' + (R.catPicked === R.q.a ? " no" : "") + '">' + (R.answered ? ('🐱 고양이: ' + circleNum(R.catPicked) + ' ' + esc(R.q.options[R.catPicked]) + (R.catPicked === R.q.a ? ' → 정답!' : ' → 틀렸어요!')) : '🐱 고양이가 생각 중…') + '</div>' +
+      '<div class="relay-opts">' + R.q.options.map(function(o, i){ return '<button class="relay-opt" disabled>' + circleNum(i) + ' ' + esc(o) + '</button>'; }).join("") + '</div>';
+  } else {
+    opts = '<div class="relay-opts">' + R.q.options.map(function(o, i){
+      var cls = "relay-opt" + (R.answered ? (i === R.q.a ? " right" : (i === R.picked ? " wrong" : "")) : "");
+      return '<button class="' + cls + '" data-act="mg-relay-pick" data-i="' + i + '"' + (R.answered ? ' disabled' : '') + '>' + circleNum(i) + ' ' + esc(o) + '</button>';
+    }).join("") + '</div>';
+  }
+  return '<div class="mg-hud" id="relayHud">' + mgRelayHudInner() + '</div>' +
+    '<div class="relay-q">' + (R.turn === "user" ? "👤 내 차례 — " : "🐱 고양이 차례 — ") + esc(R.q.q) + '</div>' + opts +
+    '<p class="mg-note">보기 ' + R.q.options.length + '개 · 함정 ' + Math.round(R.prof.trap * 100) + '% · 고양이 정답률 ' + Math.round(R.prof.catAcc * 100) + '%' + (R.q.word ? ' · 출제 어휘: ' + esc(R.q.word) : '') + '</p>';
+}
+
+/* ---- ④ 쓰다듬기 & 행운 뽑기 ---- */
+var MG_PET_LINES = ["히히, 간질간질! 기분 좋아~", "도토리 하나 줄게! 🌰", "꼬리가 복슬복슬해졌어!", "책갈피는 내가 지켜 줄게! 📖", "오늘도 문법 한 조각, 화이팅!", "쓰다듬어 줘서 용기 백배 충전! ⚡", "너는 이미 충분히 멋진 사람이야!", "같이 공부하니까 정말 신나! 🐿️", "후후, 머리도 꼬리도 말랑말랑~", "한 번 더 쓰다듬어도 좋아!"];
+var MG_FORTUNES = ["오늘은 관형사처럼 내 꿈을 살며시 꾸며 봐요! ✨", "부사처럼 콕콕! 작은 걸음 하나가 오늘을 바꿔요.", "감탄사처럼 가끔은 ‘와!’ 하고 감탄하는 하루 어때요?", "명사처럼 반짝이는 이름이 될 준비가 됐어요!", "조사처럼 소중한 건 꼭 붙잡고 놓치지 마요.", "동사처럼 씩씩하게! 오늘 할 일 하나는 꼭 해내요.", "형용사처럼 오늘 기분은 ‘기분 좋다’로 정해요!", "수사처럼 하나, 둘, 셋! 차근차근 세어 가면 돼요.", "대명사 ‘우리’처럼, 혼자보다 같이 가면 더 멀리 가요.", "문장이 길어져도 괜찮아요. 너는 이미 멋진 문장이에요.", "도토리 한 알처럼 작은 공부가 내일의 큰 나무가 돼요. 🌰", "틀린 문제는 성장의 씨앗! 오늘 한 번 더 봐 주면 좋아요."];
+function mgPetOpen(){
+  var prof = mgCtxProfile();
+  mg.pet = { phase: "pet", taps: 0, gauge: 0, bubble: "안녕! 나는 책갈피 다람쥐 ‘도토리’야. 나를 쓰다듬어 줘! 🐿️", prof: prof, qs: [], qi: 0, picked: null, answered: false, correct: 0, xp: 0, fortune: "" };
+  keepScroll = true; render();
+}
+function mgPetTap(){
+  var P = mg.pet; if(!P || P.phase !== "pet") return;
+  P.taps++; P.gauge = Math.min(3, P.gauge + 1); P.bubble = MG_PET_LINES[P.taps % MG_PET_LINES.length]; soundTick();
+  if(P.gauge >= 3) P.bubble = "우와, 기분 최고! 이제 ‘행운 뽑기’를 눌러 봐! 🥠";
+  keepScroll = true; render();
+}
+function mgFortuneDraw(){
+  var P = mg.pet; if(!P || P.phase !== "pet") return;
+  P.fortune = MG_FORTUNES[Math.floor(Math.random() * MG_FORTUNES.length)];
+  var pool = mgPoolOf(mg.ctx);
+  P.qs = [];
+  for(var i = 0; i < P.prof.petQ; i++) P.qs.push(mgRelayMakeQ(pool, P.prof.opt, P.prof.trap));
+  P.qi = 0; P.picked = null; P.answered = false; P.phase = "quiz";
+  P.quizEnd = mgNow() + P.prof.petSec * 1000;
+  mgClearTimers();
+  mg.interval = setInterval(mgPetTick, 200);
+  keepScroll = true; render();
+}
+function mgPetTick(){
+  var P = mg.pet; if(!P || P.phase !== "quiz") return;
+  if(mgNow() >= P.quizEnd){ mgPetEndQuiz(); return; }
+  var el = document.getElementById("petHud"); if(el) el.innerHTML = mgPetHudInner();
+}
+function mgPetHudInner(){
+  var P = mg.pet; if(!P) return "";
+  var left = Math.max(0, Math.ceil((P.quizEnd - mgNow()) / 1000));
+  return '<span class="m-chip">⏱ ' + left + '초</span><span class="m-chip">문제 ' + (P.qi + 1) + '/' + P.qs.length + '</span><span class="grow"></span><span class="m-chip">보기 ' + (P.qs[P.qi] ? P.qs[P.qi].options.length : P.prof.opt) + '개</span>';
+}
+function mgFortunePick(i){
+  var P = mg.pet; if(!P || P.phase !== "quiz" || P.answered) return;
+  P.picked = i; P.answered = (i === P.qs[P.qi].a);
+  if(P.answered){ P.correct++; soundRight(); } else soundWrong();
+  keepScroll = true; render();
+  mgLater(function(){
+    var P2 = mg.pet; if(!P2 || P2.phase !== "quiz") return;
+    if(P2.qi + 1 >= P2.qs.length){ mgPetEndQuiz(); return; }
+    P2.qi++; P2.picked = null; P2.answered = false; keepScroll = true; render();
+  }, 700);
+}
+function mgPetEndQuiz(){
+  var P = mg.pet; if(!P || P.phase === "done") return;
+  if(mg.interval){ clearInterval(mg.interval); mg.interval = null; }
+  P.phase = "done";
+  var base = P.correct >= P.qs.length ? (P.prof.level >= 4 ? 15 : P.prof.level >= 3 ? 12 : 10) : 0;
+  var amt = Math.round(base * P.prof.xpMul);
+  var g = mgGrantXP("pet", amt, 1);
+  P.xp = g.granted; P.limited = g.limited;
+  if(P.correct > 0) soundFinish();
+  keepScroll = true; render();
+}
+function mgPetHTML(){
+  var prof = mgCtxProfile();
+  if(!mg.pet || mg.pet.phase === "pet"){
+    var P = mg.pet || { gauge: 0, bubble: "안녕! 나는 책갈피 다람쥐 ‘도토리’야. 나를 쓰다듬어 줘! 🐿️" };
+    return '<div class="mg-mission">🥠 다람쥐를 톡톡 쓰다듬어 주세요! <small>(3번 쓰다듬으면 행운이 커져요)</small></div>' +
+      '<button class="pet-squirrel" data-act="mg-pet-tap" aria-label="다람쥐 쓰다듬기">🐿️</button>' +
+      '<div class="pet-gauge" id="petGauge">' + [0, 1, 2].map(function(i){ return '<i class="' + (i < P.gauge ? "on" : "") + '"></i>'; }).join("") + '</div>' +
+      '<div class="pet-bubble" id="petBubble">' + esc(P.bubble) + '</div>' +
+      '<button class="btn primary mg-big" data-act="mg-fortune-draw"' + (P.gauge >= 3 ? '' : ' disabled') + '>🥠 행운 뽑기 (쓰다듬기 ' + P.gauge + '/3)</button>' +
+      '<p class="mg-note">행운 뽑기는 문제 ' + prof.petQ + '개 · 보기 ' + prof.opt + '개 · 제한 ' + prof.petSec + '초예요. 하루 첫 정답에 +' + Math.round((prof.level >= 4 ? 15 : prof.level >= 3 ? 12 : 10) * prof.xpMul) + ' XP!</p>';
+  }
+  var P2 = mg.pet;
+  if(P2.phase === "quiz"){
+    var q = P2.qs[P2.qi];
+    return '<div class="mg-hud" id="petHud">' + mgPetHudInner() + '</div>' +
+      '<div class="pet-bubble">🥠 ' + esc(P2.fortune) + '</div>' +
+      '<div class="relay-q">' + esc(q.q) + '</div>' +
+      '<div class="relay-opts">' + q.options.map(function(o, i){
+        var cls = "relay-opt" + (P2.answered || P2.picked !== null ? (i === q.a ? " right" : (i === P2.picked ? " wrong" : "")) : "");
+        return '<button class="' + cls + '" data-act="mg-fortune-pick" data-i="' + i + '"' + (P2.picked !== null ? ' disabled' : '') + '>' + circleNum(i) + ' ' + esc(o) + '</button>';
+      }).join("") + '</div>';
+  }
+  return '<div class="mg-start"><div class="mg-mission">🥠 오늘의 행운 뽑기 결과</div>' +
+    '<div class="pet-bubble">' + esc(P2.fortune) + '</div>' +
+    '<p class="mg-note">맞힘 ' + P2.correct + '/' + P2.qs.length + (P2.xp > 0 ? ' · +' + P2.xp + ' XP' : (P2.limited ? ' · 오늘 보너스는 이미 받았어요' : '')) + '</p>' +
+    '<button class="btn primary mg-big" data-act="mg-pet-again" style="margin-top:10px">다시 쓰다듬기</button></div>';
+}
+
+/* ---- ⑤ 인형 뽑기 ---- */
+var MG_CLAW_EMOJI = ["🧸", "🐰", "🐻", "🐥", "🐱", "🐸", "🦊", "🐼"];
+function mgClawStart(){
+  var prof = mgCtxProfile(); var pool = mgPoolOf(mg.ctx);
+  var labels = poolLabels(pool);
+  var mission = labels[Math.floor(Math.random() * Math.min(labels.length, Math.max(1, prof.labels)))];
+  var targets = mgPickWithTrap(pool, prof.clawTargets, prof.trap, function(e){ return e.ans === mission; });
+  if(!targets.length) targets = pool.filter(function(e){ return e.ans === mission; }).slice(0, 1);
+  var others = mgPickWithTrap(pool, 6 - targets.length, prof.trap, function(e){ return e.ans !== mission; });
+  var dolls = targets.map(function(e){ return { w: e.w, ans: e.ans, emoji: "🎯" }; }).concat(others.map(function(e){ return { w: e.w, ans: e.ans, emoji: MG_CLAW_EMOJI[Math.floor(Math.random() * MG_CLAW_EMOJI.length)] }; }));
+  dolls = shuffleCopy(dolls).slice(0, 6);
+  mg.claw = { phase: "play", mission: mission, dolls: dolls, pos: 2, attempts: prof.clawTry, wins: 0, prof: prof, hideLabel: mg.ctx.level >= 3, fb: "", fbOk: null, xp: 0, limited: false };
+  keepScroll = true; render();
+}
+function mgClawStep(dir){
+  var C = mg.claw; if(!C || C.phase !== "play") return;
+  var wind = 0;
+  if(C.prof.clawWind > 0 && Math.random() < 0.25 * C.prof.clawWind){ wind = Math.random() < 0.5 ? -1 : 1; }
+  C.pos = Math.max(0, Math.min(5, C.pos + dir + wind));
+  soundTick();
+  keepScroll = true; render();
+}
+function mgClawGrab(){
+  var C = mg.claw; if(!C || C.phase !== "play" || C.attempts <= 0) return;
+  var col = C.pos;
+  if(C.prof.clawWind > 0){ var drift = Math.round((Math.random() * 2 - 1) * (C.prof.clawWind * 0.5)); col = Math.max(0, Math.min(5, col + drift)); }
+  var doll = C.dolls[col];
+  C.attempts--;
+  if(doll && doll.ans === C.mission){
+    C.wins++; C.fbOk = true; C.fb = "🎉 ‘" + doll.w + "’ 성공! 미션 ‘" + C.mission + "’ 인형을 뽑았어요!"; soundRight();
+    C.dolls[col] = null;
+    var amt = Math.round((C.wins === 1 ? 10 : 5) * C.prof.xpMul);
+    var g = mgGrantXP("claw", amt, 3);
+    C.xp += g.granted; if(g.limited) C.limited = true;
+  } else {
+    C.fbOk = false; C.fb = doll ? ("아쉽게 미끄러졌어요 — ‘" + doll.w + "’은/는 ‘" + doll.ans + "’이지 ‘" + C.mission + "’이 아니에요.") : "빈 자리예요!";
+    soundWrong();
+  }
+  if(C.attempts <= 0 || C.dolls.every(function(d){ return !d || d.ans !== C.mission; })){ C.phase = "done"; }
+  keepScroll = true; render();
+}
+function mgClawHTML(){
+  var prof = mgCtxProfile();
+  if(!mg.claw || mg.claw.phase === "start"){
+    return '<div class="mg-start"><div class="mg-mission">🕹️ 집게로 미션 인형을 뽑아라!</div>' +
+      '<p class="mg-note">◀ ▶ 로 집게를 옮기고 ‘집기!’로 뽑아요. 시도 ' + prof.clawTry + '회 · 목표 인형 ' + prof.clawTargets + '개 · 집게 흔들림 ' + prof.clawWind + '단계 · ' + (mg.ctx.level >= 3 ? "라벨 숨김" : "라벨 보임") + '</p>' +
+      '<button class="btn primary mg-big" data-act="mg-claw-start" style="margin-top:10px">▶ 인형 뽑기 시작</button></div>';
+  }
+  var C = mg.claw;
+  if(C.phase === "done"){
+    return '<div class="mg-start"><div class="mg-mission">' + (C.wins > 0 ? '🧸 ‘' + esc(C.mission) + '’ 인형 ' + C.wins + '개 획득!' : '😅 아쉽게 놓쳤어요 (미션: ‘' + esc(C.mission) + '’)') + '</div>' +
+      '<p class="mg-note">' + (C.xp > 0 ? '보너스 +' + C.xp + ' XP' + (C.limited ? ' (이후 판은 기록만)' : '') : (C.limited ? '오늘 보너스 XP(3판) 완료' : '다음엔 꼭 뽑아요!')) + '</p>' +
+      '<button class="btn primary mg-big" data-act="mg-claw-start" style="margin-top:10px">한 번 더!</button></div>';
+  }
+  var slots = C.dolls.map(function(d, i){
+    var sel = i === C.pos ? " sel" : "";
+    if(!d) return '<div class="claw-slot' + sel + '"></div>';
+    return '<div class="claw-slot' + sel + '"><span class="doll">' + d.emoji + '</span><span class="w">' + esc(d.w) + '</span>' + (C.hideLabel ? '' : '<span class="a">' + esc(d.ans) + '</span>') + '</div>';
+  }).join("");
+  return '<div class="mg-hud"><span class="m-chip">🎯 미션: ' + esc(C.mission) + '</span><span class="m-chip">시도 ' + C.attempts + '/' + C.prof.clawTry + '</span><span class="m-chip">성공 ' + C.wins + '</span><span class="grow"></span><span class="m-chip">흔들림 ' + C.prof.clawWind + '</span></div>' +
+    '<div class="claw-machine"><div class="claw-top"><span class="claw-claw" style="left:' + (8.3 + C.pos * 16.7) + '%">🕹️</span></div>' +
+    '<div class="claw-slots">' + slots + '</div></div>' +
+    (C.fb ? '<div class="mg-fb' + (C.fbOk ? "" : " no") + '">' + esc(C.fb) + '</div>' : '') +
+    '<div class="claw-ctrl"><button data-act="mg-claw-left" aria-label="왼쪽">◀</button><button data-act="mg-claw-right" aria-label="오른쪽">▶</button><button class="grab" data-act="mg-claw-grab">집기!</button></div>' +
+    '<p class="mg-note">' + (C.hideLabel ? "라벨이 가려져 있어요 — 낱말의 분류를 생각하며 뽑으세요." : "인형 아래 라벨을 보고 미션에 맞는 인형을 뽑으세요.") + '</p>';
+}
+
+/* ============================================================
+   이벤트 처리 (위임)
+   ============================================================ */
+function closeSheet(){ state.sheet = null; keepScroll = true; render(); }
+function doAction(act, t){
+  unlockAudio();
+  if(act === "enter-level"){
+    var lv = parseInt(t.getAttribute("data-lv"), 10);
+    if(!levelUnlocked(lv)){ toast(levelInfo(lv - 1).name + " 핵심 30단계 중 24단계를 완료하거나 전체 열림을 켜 주세요"); return; }
+    state.level = lv; state.topic = "pos"; state.view = "map"; state.sheet = null; keepScroll = false;
+    if(state.confirmReset){ state.confirmReset = false; }
+    soundTick(); render(); return;
+  }
+  if(act === "pick-level"){
+    var l2 = parseInt(t.getAttribute("data-lv"), 10);
+    if(!levelUnlocked(l2)){ toast(levelInfo(l2 - 1).name + " 핵심 30단계 중 24단계를 완료하거나 전체 열림을 켜 주세요"); return; }
+    state.level = l2; keepScroll = false; soundTick(); render(); return;
+  }
+  if(act === "pick-topic"){
+    state.topic = t.getAttribute("data-tp") || "pos"; keepScroll = false; soundTick(); render(); return;
+  }
+  if(act === "go-home"){ state.view = "home"; state.sheet = null; state.confirmReset = false; keepScroll = false; render(); return; }
+  if(act === "go-map-keep"){ state.view = "map"; state.sheet = null; state.resultCtx = null; try{ window.scrollTo(0, 0); }catch(e){} render(); return; }
+  if(act === "go-map"){ state.view = "map"; state.sheet = null; state.resultCtx = null; render(); return; }
+  if(act === "toggle-allopen"){
+    var nv = allOpen() ? "0" : "1"; store.set(K.allopen, nv);
+    toast(nv === "1" ? "전체 열림 — 모든 수준과 단계를 바로 열 수 있어요" : "전체 열림 꺼짐 — 순서대로 열려요");
+    keepScroll = true; render(); return;
+  }
+  if(act === "toggle-sound"){ store.set(K.sound, soundOn() ? "0" : "1"); keepScroll = true; render(); if(soundOn()) soundTick(); return; }
+  if(act === "reset-all"){
+    if(!state.confirmReset){ state.confirmReset = true; keepScroll = true; render(); return; }
+    var keys = [];
+    try{ for(var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if(kk && kk.indexOf("kg_v2.v1.") === 0) keys.push(kk); } }catch(e){}
+    keys.forEach(function(k){ store.del(k); });
+    state.confirmReset = false; last = null; run = null;
+    toast("학습 기록을 지웠어요"); keepScroll = true; render(); return;
+  }
+  if(act === "open-stage"){
+    var id = parseInt(t.getAttribute("data-id"), 10);
+    ensureStage(id, function(err, st){
+      if(err || !st){ toast("단계를 불러오지 못했어요"); return; }
+      state.sheet = { type: "stage", stage: st };
+      keepScroll = true; render();
+    });
+    return;
+  }
+  if(act === "open-sheet"){
+    var id2 = parseInt(t.getAttribute("data-id"), 10);
+    ensureStage(id2, function(err, st){ if(st){ state.sheet = { type: "stage", stage: st }; keepScroll = true; render(); } });
+    return;
+  }
+  if(act === "close-sheet"){ closeSheet(); return; }
+  if(act === "close-sheet-bg"){ if(t && t.classList && t.classList.contains("sheetbg")) closeSheet(); return; }
+  if(act === "start-round"){
+    var sid = parseInt(t.getAttribute("data-id"), 10);
+    var rn = parseInt(t.getAttribute("data-round"), 10) || 1;
+    startRun(sid, rn); return;
+  }
+  if(act === "next-stage"){
+    var nid = parseInt(t.getAttribute("data-id"), 10);
+    var nm = STAGE_BY_ID[nid];
+    if(!nm) return;
+    if(nm.status === "soon" || !isStageOpen(nm)){ state.view = "map"; state.resultCtx = null; keepScroll = false; render(); return; }
+    startRun(nid, 1); return;
+  }
+  if(act === "retry-round"){ if(run){ startRun(run.stageId, run.round); } return; }
+  if(act === "quit"){
+    if(run) finishRun("quit"); return;
+  }
+  if(act === "continue"){ advance(); return; }
+
+  /* --- 문항 상호작용 --- */
+  if(act === "answer"){
+    var it = currentItem(); if(!it || last) return;
+    var v = parseInt(t.getAttribute("data-v"), 10);
+    var resp = v; var given = circleNum(v) + " " + plain(it.options[v]);
+    gradeItem(it, checkItem(it, resp), resp, given);
+    if(it.type === "dialog") run.picks[run.i] = v;
+    return;
+  }
+  if(act === "ox"){
+    var it2 = currentItem(); if(!it2 || last) return;
+    var val = t.getAttribute("data-v") === "o";
+    gradeItem(it2, checkItem(it2, val), val, val ? "O" : "X"); return;
+  }
+  if(act === "chip"){
+    var it3 = currentItem(); if(!it3 || last) return;
+    var ci = parseInt(t.getAttribute("data-i"), 10);
+    var d = run.draft; if(d.slots.indexOf(ci) >= 0) return;
+    var s = d.slots.indexOf(-1); if(s < 0){ toast("빈칸이 모두 찼어요"); return; }
+    d.slots[s] = ci; soundTick(); keepScroll = true; render(); return;
+  }
+  if(act === "slot"){
+    var it4 = currentItem(); if(!it4 || last) return;
+    var si = parseInt(t.getAttribute("data-i"), 10);
+    run.draft.slots[si] = -1; keepScroll = true; render(); return;
+  }
+  if(act === "blank-check"){
+    var it5 = currentItem(); if(!it5 || last) return;
+    var arr = run.draft.slots.map(function(ci){ return ci >= 0 ? it5.chips[ci] : ""; });
+    gradeItem(it5, checkItem(it5, arr), arr, arr.join(" · ")); return;
+  }
+  if(act === "ocard"){
+    var it6 = currentItem(); if(!it6 || last) return;
+    var ci2 = parseInt(t.getAttribute("data-i"), 10);
+    if(run.draft.placed.indexOf(ci2) >= 0) return;
+    if(run.draft.placed.length >= it6.answer.length){ toast("카드를 먼저 빼 주세요"); return; }
+    run.draft.placed.push(ci2); soundTick(); keepScroll = true; render(); return;
+  }
+  if(act === "oplace"){
+    var it7 = currentItem(); if(!it7 || last) return;
+    var p = parseInt(t.getAttribute("data-p"), 10);
+    run.draft.placed.splice(p, 1); keepScroll = true; render(); return;
+  }
+  if(act === "oclear"){ if(run && !last){ run.draft.placed = []; keepScroll = true; render(); } return; }
+  if(act === "order-check"){
+    var it8 = currentItem(); if(!it8 || last) return;
+    var pl = run.draft.placed.slice();
+    gradeItem(it8, checkItem(it8, pl), pl, pl.map(function(ci){ return it8.cards[ci]; }).join(" ")); return;
+  }
+  if(act === "mleft"){
+    var it9 = currentItem(); if(!it9 || last) return;
+    run.draft.sel = parseInt(t.getAttribute("data-i"), 10); keepScroll = true; render(); return;
+  }
+  if(act === "mright"){
+    var it10 = currentItem(); if(!it10 || last) return;
+    var d2 = run.draft; if(d2.sel === null){ toast("왼쪽 항목을 먼저 고르세요"); return; }
+    var jr = parseInt(t.getAttribute("data-j"), 10);
+    Object.keys(d2.map).forEach(function(k){ if(d2.map[k] === jr && parseInt(k, 10) !== d2.sel) delete d2.map[k]; });
+    d2.map[d2.sel] = jr;
+    var next = null; for(var q = 0; q < it10.pairs.length; q++){ if(d2.map[q] === undefined){ next = q; break; } }
+    d2.sel = next; soundTick(); keepScroll = true; render(); return;
+  }
+  if(act === "match-check"){
+    var it11 = currentItem(); if(!it11 || last) return;
+    var respM = it11.pairs.map(function(p, i){ var j = run.draft.map[i]; return [i, j === undefined ? null : it11.pairs[j][1]]; });
+    gradeItem(it11, checkItem(it11, respM), respM, respM.map(function(x){ return x[1]; }).join(" / ")); return;
+  }
+  if(act === "stack-pick"){
+    var it12 = currentItem(); if(!it12 || last) return;
+    var d3 = run.draft; var c = d3.cards[d3.idx]; if(!c) return;
+    var pos = t.getAttribute("data-v"); var ok = (c.pos === pos);
+    d3.results.push({ ok: ok, word: c.word, pos: c.pos, mine: pos });
+    d3.idx++; soundTick();
+    if(d3.idx >= d3.cards.length){
+      var cn = d3.results.filter(function(r){ return r.ok; }).length;
+      var pass = cn >= Math.ceil(d3.cards.length * 0.8);
+      gradeItem(it12, pass, null, "맞힘 " + cn + "/" + d3.cards.length);
+      if(last) last.stackDone = true;
+      keepScroll = true; render(); return;
+    }
+    keepScroll = true; render(); return;
+  }
+  if(act === "write-check"){
+    var it13 = currentItem(); if(!it13 || last) return;
+    var txt = (run.draft && run.draft.text) || "";
+    var res = checkWrite(it13, txt);
+    if(it13.mode === "cloze") run.picks[run.i] = res.text;
+    gradeItem(it13, res.ok, res.text, res.text);
+    if(last) last.note = res.note || "";
+    keepScroll = true; render(); return;
+  }
+  if(act === "radio-play"){ radioPlay(); return; }
+  if(act === "radio-replay"){
+    radioStopAudio(); radioPlay(); return;
+  }
+  if(act === "radio-rate"){
+    radio.rate = parseFloat(t.getAttribute("data-r")) || 1;
+    if(radio.audio) radio.audio.playbackRate = radio.rate;
+    keepScroll = true; render(); return;
+  }
+  if(act === "radio-script"){
+    radio.showScript = !radio.showScript; keepScroll = true; render(); return;
+  }
+
+  /* --- 미니게임 --- */
+  if(act === "open-mg"){ mgOpen(t.getAttribute("data-game") || ""); return; }
+  if(act === "mg-close"){ mgClose(); return; }
+  if(act === "mg-open"){ mgClearTimers(); radioStopAudio(); mg.game = t.getAttribute("data-game"); mg.phase = "start"; mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null; mg.fb = ""; keepScroll = true; render(); return; }
+  if(act === "mg-ctx-level"){ mg.ctx.level = parseInt(t.getAttribute("data-lv"), 10); mgClearTimers(); mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null; mg.phase = mg.game ? "start" : "hub"; keepScroll = true; render(); return; }
+  if(act === "mg-ctx-topic"){ mg.ctx.topic = t.getAttribute("data-tp") || "pos"; mgClearTimers(); mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null; mg.phase = mg.game ? "start" : "hub"; keepScroll = true; render(); return; }
+  if(act === "mg-mole-start"){ mgMoleStart(); return; }
+  if(act === "mg-mole-hit"){ mgMoleHit(parseInt(t.getAttribute("data-hole"), 10)); return; }
+  if(act === "mg-mem-start"){ mgMemStart(parseInt(t.getAttribute("data-size"), 10)); return; }
+  if(act === "mg-mem-card"){ mgMemCard(parseInt(t.getAttribute("data-i"), 10)); return; }
+  if(act === "mg-relay-start"){ mgRelayStart(); return; }
+  if(act === "mg-relay-pick"){ mgRelayPick(parseInt(t.getAttribute("data-i"), 10)); return; }
+  if(act === "mg-pet-tap"){ if(!mg.pet) mgPetOpen(); mgPetTap(); return; }
+  if(act === "mg-fortune-draw"){ mgFortuneDraw(); return; }
+  if(act === "mg-fortune-pick"){ mgFortunePick(parseInt(t.getAttribute("data-i"), 10)); return; }
+  if(act === "mg-pet-again"){ mgPetOpen(); return; }
+  if(act === "mg-claw-start"){ mgClawStart(); return; }
+  if(act === "mg-claw-left"){ mgClawStep(-1); return; }
+  if(act === "mg-claw-right"){ mgClawStep(1); return; }
+  if(act === "mg-claw-grab"){ mgClawGrab(); return; }
+}
+
+document.addEventListener("click", function(e){
+  var t = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+  if(!t) return;
+  var act = t.getAttribute("data-act");
+  try{ doAction(act, t); }catch(err){ if(window.console) console.error(err); toast("잠시 문제가 생겼어요: " + err.message); }
+});
+
+document.addEventListener("input", function(e){
+  if(e.target && e.target.getAttribute && e.target.getAttribute("data-write-input") !== null){
+    if(run && run.draft){ run.draft.text = e.target.value;
+      var bt = document.querySelector('[data-act="write-check"]');
+      if(bt) bt.disabled = !normWrite(e.target.value);
+    }
+  }
+});
+
+/* ---------- 초기화 ---------- */
+(function init(){
+  try{
+    var qs = new URLSearchParams(location.search);
+    if(qs.get("allopen") === "1") store.set(K.allopen, "1");
+    if(qs.get("allopen") === "0") store.set(K.allopen, "0");
+    var qlv = parseInt(qs.get("level"), 10); if(qlv >= 1 && qlv <= 4) state.level = qlv;
+    var qtp = qs.get("topic"); if(qtp === "pos" || qtp === "morph" || qtp === "syn" || qtp === "special") state.topic = qtp;
+    if(qs.get("view") === "map") state.view = "map";
+    var qstage = parseInt(qs.get("stage"), 10);
+    if(qstage && STAGE_BY_ID[qstage]){
+      var m = STAGE_BY_ID[qstage]; state.level = m.level; state.topic = m.topic; state.view = "map";
+      ensureStage(qstage, function(err, st){ if(st){ state.sheet = { type: "stage", stage: st }; render(); } });
+    }
+  }catch(e){}
+  heartsSync();
+  render();
+})();
+
+/* ---------- 검증·테스트용 훅 ---------- */
+window.__kg2 = {
+  info: function(){
+    return { view: state.view, level: state.level, topic: state.topic, sheet: state.sheet ? (state.sheet.type === "stage" ? { type: "stage", id: state.sheet.stage.id } : { type: "mg", game: mg.game, ctx: mg.ctx }) : null,
+      run: run ? { stageId: run.stageId, round: run.round, i: run.i, len: run.len, correct: run.correct, reason: run.reason } : null };
+  },
+  currentItem: function(){ return currentItem(); },
+  mgProfile: mgProfile,
+  mgCtx: function(){ return { level: mg.ctx.level, topic: mg.ctx.topic, game: mg.game, phase: mg.phase }; },
+  mg: function(){ return { game: mg.game, mole: mg.mole ? { phase: mg.mole.phase, mission: mg.mole.mission, score: mg.mole.score } : null, mem: mg.mem ? { size: mg.mem.size, phase: mg.mem.phase } : null, relay: mg.relay ? { phase: mg.relay.phase, opt: mg.relay.q.options.length } : null, pet: mg.pet ? { phase: mg.pet.phase, gauge: mg.pet.gauge } : null, claw: mg.claw ? { phase: mg.claw.phase, mission: mg.claw.mission, dolls: mg.claw.dolls.map(function(d){ return d ? d.w + ":" + d.ans : null; }) } : null }; },
+  doneChapters: doneChapters,
+  tierOf: tierOf,
+  allOpen: allOpen,
+  setState: function(patch){ for(var k in patch) state[k] = patch[k]; render(); },
+  manifest: MF
+};
+</script>
+</body>
+</html>
