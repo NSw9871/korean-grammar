@@ -815,6 +815,18 @@ function radioPlay(){
       keepScroll = true; render(); return;
     }catch(e){}
   }
+  /* 파일 음성(4902 라디오 ④): audio/4902q*.mp3 를 직접 재생 */
+  if(it._sid === 4902){
+    try{
+      radioStopAudio();
+      var fa = new Audio("audio/" + it.id + ".mp3"); fa.playbackRate = radio.rate;
+      radio.audio = fa; radio.playing = true;
+      fa.onended = function(){ radio.playing = false; radio.audio = null; keepScroll = true; render(); };
+      fa.onerror = function(){ radio.playing = false; radio.audio = null; keepScroll = true; render(); };
+      fa.play().catch(function(){});
+      keepScroll = true; render(); return;
+    }catch(e){}
+  }
   /* 내장 음성이 없으면 Web Speech API 폴백 */
   try{
     if(window.speechSynthesis){
