@@ -195,6 +195,20 @@ function seenCountOfStage(m){ return 0; }
 function doneChapters(level, topic){
   return stagesOf(level, topic).filter(function(s){ return tierOf(s.id) >= 1; }).length;
 }
+/* 무지개 색 — 수준·주제마다 빨 주 노 초 파 남 보 순서로 바뀐다 */
+var RAINBOW = [
+  { n: "빨", c: "#E5484D", d: "#B5303A", s: "#FDECEC", on: "#FFFFFF" },
+  { n: "주", c: "#F08A24", d: "#BF6510", s: "#FEF1E4", on: "#FFFFFF" },
+  { n: "노", c: "#F5C518", d: "#C49A00", s: "#FEF8DD", on: "#3A2E00" },
+  { n: "초", c: "#58C322", d: "#3F9A12", s: "#ECF8E4", on: "#FFFFFF" },
+  { n: "파", c: "#1CA7EC", d: "#1283BC", s: "#E3F4FD", on: "#FFFFFF" },
+  { n: "남", c: "#3F51C8", d: "#2C3A99", s: "#E8EAF9", on: "#FFFFFF" },
+  { n: "보", c: "#9B5DE5", d: "#7440B8", s: "#F3ECFC", on: "#FFFFFF" }
+];
+var TOPIC_IDX = { pos: 0, morph: 1, syn: 2, special: 3 };
+function rbOf(level, topic){ return RAINBOW[((level - 1) + (TOPIC_IDX[topic] || 0)) % RAINBOW.length]; }
+function rbStyle(level, topic){ var r = rbOf(level, topic); return '--rb:' + r.c + ';--rb-d:' + r.d + ';--rb-s:' + r.s + ';--rb-on:' + r.on + ';'; }
+var PATH_X = [0, 44, 70, 44, 0, -44, -70, -44]; /* 길이 굽이치는 모양(px) */
 function tl(level, topic){ /* 테마 속성 문자열 */ return ' data-level="' + level + '" data-topic="' + topic + '"'; }
 
 /* ---------- 팩 불러오기 ---------- */
@@ -314,7 +328,7 @@ function renderHome(){
     var pct = Math.round(done / Math.max(1, stages.length) * 100);
     var unlocked = levelUnlocked(lv.id);
     var cls = "levelcard" + (unlocked ? "" : " locked") + (lv.id === 4 ? " lv4-glow" : "");
-    html += '<button class="' + cls + '" data-act="enter-level" data-lv="' + lv.id + '"' + tl(lv.id, "pos") + ' aria-label="' + esc(lv.name + " " + (unlocked ? "열기" : "잠김")) + '">' +
+    html += '<button class="' + cls + ' rbcard" style="' + rbStyle(lv.id, "pos") + '" data-act="enter-level" data-lv="' + lv.id + '"' + tl(lv.id, "pos") + ' aria-label=""' + esc(lv.name + " " + (unlocked ? "열기" : "잠김")) + '">' +
       '<span class="ribbon">' + esc(lv.ribbon) + '</span>' +
       '<span class="lchead">' +
         '<span class="medal" aria-hidden="true">' + lv.medal + '</span>' +
@@ -325,7 +339,7 @@ function renderHome(){
       '<span class="ldots">' +
         ["pos", "morph", "syn", "special"].map(function(tp){
           var cnt = stagesOf(lv.id, tp).filter(function(s){ return s.status === "ready"; }).length;
-          return '<span class="ldot"' + tl(lv.id, tp) + '><i></i>' + esc(topicInfo(tp).name) + ' ' + cnt + '</span>';
+          return '<span class="ldot rbdot" style="' + rbStyle(lv.id, tp) + '"><i></i>' + esc(topicInfo(tp).name) + ' ' + cnt + '</span>';
         }).join("") +
       '</span>' +
       (unlocked ? '' : '<span class="lockmsg">🔒 ' + levelInfo(lv.id - 1).name + ' 핵심 30단계 중 24단계를 완료하면 열려요 (전체 열림으로도 열 수 있어요)</span>') +
@@ -394,7 +408,7 @@ function renderMap(){
     var dn = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
     var readyN = ts.filter(function(s){ return s.status === "ready"; }).length;
     html += '<button class="tptab' + (t === state.topic ? " on" : "") + '" data-act="pick-topic" data-tp="' + t + '" role="tab" aria-selected="' + (t === state.topic) + '">' +
-      '<span><i class="dot"' + tl(state.level, t) + '></i>' + esc(topicInfo(t).name) + '</span>' +
+      '<span><i class="dot rbdot" style="' + rbStyle(state.level, t) + '"></i>' + esc(topicInfo(t).name) + '</span>' +
       '<span class="cnt">' + dn + '/' + readyN + '</span></button>';
   });
   html += '</div>';
@@ -407,40 +421,39 @@ function renderMap(){
   html += '<div class="progrow"><span>' + esc(lv.name + " · " + tp.name) + ' 진행</span>' +
     '<div class="progbar" id="topicProg"><i style="width:' + pct + '%"></i></div><b>' + curDone + '/' + curReady.length + '</b></div>';
 
-  /* 주제별 밴드 */
-  html += '<div class="pathwrap" id="pathwrap">';
+  /* 주제별 밴드 — 굽이치는 길(주제마다 무지개 색) */
+  html += '<div class="pathwrap rbpath" id="pathwrap">';
   ["pos", "morph", "syn", "special"].forEach(function(t, bi){
     var ts = stagesOf(state.level, t);
     var ti = topicInfo(t);
     var d = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
     var rdy = ts.filter(function(s){ return s.status === "ready"; }).length;
-    html += '<section class="topicband' + (t === state.topic ? " cur" : "") + '" data-tp-band="' + t + '">';
-    html += '<div class="bandhead">' +
-      '<span class="bnum"' + tl(state.level, t) + '>' + (bi + 1) + '</span>' +
-      '<b>' + esc(ti.name) + '</b><span class="bsub">' + esc(ti.sub) + '</span>' +
-      '<span class="bdone">' + d + '/' + rdy + '</span></div>';
-    html += '<div class="nodes">';
+    html += '<section class="topicband rbband' + (t === state.topic ? " cur" : "") + '" data-tp-band="' + t + '" style="' + rbStyle(state.level, t) + '">';
+    html += '<div class="rbhead">' +
+      '<span class="rbk">' + esc(lv.name) + ' · ' + (bi + 1) + '번째 길</span>' +
+      '<b>' + esc(ti.name) + '</b><span class="rbsub">' + esc(ti.sub) + '</span>' +
+      '<span class="rbdone">' + d + '/' + rdy + '</span></div>';
+    html += '<div class="rbnodes">';
     ts.forEach(function(m, idx){
       var open = isStageOpen(m);
       var done = isDone(m.id);
       var soon = m.status === "soon";
+      var locked = !open && !done && !soon;
       var tno = tierOf(m.id);
-      var cls = "node" + (done ? " done r" + tno : "") + (!done && m.id === firstOpen ? " now" : "") + ((!open && !done && !soon) ? " locked" : "") + (soon ? " soon" : "");
+      var isNow = !done && m.id === firstOpen;
+      var cls = "pnode" + (done ? " done r" + tno : "") + (isNow ? " now" : "") + (locked ? " locked" : "") + (soon ? " soon" : "");
       var label;
       if(soon) label = "·";
+      else if(locked) label = "🔒";
       else if(done) label = "✓";
       else if(m.sp) label = spIcon(m.sp);
       else label = String(m.order);
-      var cnt = soon ? "" : '<span class="cnt">' + tno + '/3</span>';
-      var meta = soon ? "2차 업데이트에서 추가" :
-        (m.counts.items + "문항" + (m.sp ? " · " + spLabel(m.sp) : "") + (done ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
-      html += '<div class="nodecell' + (idx % 2 ? " r" : "") + '">' +
-        '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '">' + label + cnt + '</button>' +
-        '<button class="stop" data-act="open-stage" data-id="' + m.id + '">' +
-          '<span class="nm">' + nodeStatusHTML(m, open) + '<span class="tag plain">' + m.id + '</span></span>' +
-          '<span class="t">' + esc(m.title) + '</span>' +
-          '<span class="m">' + esc(meta) + '</span>' +
-        '</button>' +
+      var meta = soon ? "준비 중" :
+        (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
+      html += '<div class="pcell" style="--px:' + PATH_X[idx % PATH_X.length] + 'px">' +
+        (isNow ? '<span class="pbubble">시작</span>' : '') +
+        '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>' +
+        '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
       '</div>';
     });
     html += '</div></section>';
@@ -453,7 +466,7 @@ function renderMap(){
     '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
     '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더" : "기록 지우기") + '</button>' +
   '</div>';
-  html += '<p class="footnote">노드 색·배경·배너는 <b>주제 색</b>(품사=에메랄드 · 형태소=블루 · 문장성분=앰버+바이올렛 · 스페셜=슬레이트)과 <b>수준 깊이</b>(기본→최고급)를 따릅니다. 노드 링은 회차 메달(1회차 에메랄드 · 2회차 은색 · 3회차 금색)을 나타내요.</p>';
+  html += '<p class="footnote">길의 색은 수준과 주제마다 <b>빨 주 노 초 파 남 보</b> 순서로 바뀌어요. 동그라미 둘레 링은 회차 메달(1회차 에메랄드 · 2회차 은색 · 3회차 금색)을 나타내요.</p>';
   html += '</div>';
   return html;
 }
@@ -983,7 +996,10 @@ function renderFeedback(it){
     '<div class="head"><span class="badge">' + (ok ? "✓" : "!") + '</span><h4>' + esc(head) + '</h4>' +
       (ok ? '<span class="gain">+' + last.gain + ' XP</span>' : '<span class="gain" style="color:#C24A3A">♥ -1</span>') + '</div>' +
     ansLine +
-    '<p class="exp">' + (it.base ? '<span class="base">' + esc(it.base) + '</span>' : '') + rich(it.exp) + '</p>' +
+    (last.showExp ?
+      '<p class="exp">' + (it.base ? '<span class="base">' + esc(it.base) + '</span>' : '') + rich(it.exp) + '</p>' +
+      '<button class="btn ghost sm expbtn" data-act="hide-exp">해설 접기</button>'
+      : '<button class="btn ghost sm expbtn" data-act="show-exp">💡 해설 보기</button>') +
     '<button class="btn ' + (ok ? "primary" : "coral") + '" data-act="continue">' + ((run.i + 1 >= run.len || noMore) ? "결과 보기" : "계속하기 →") + '</button>' +
   '</div></div>';
 }
@@ -1070,6 +1086,13 @@ function finishRun(reason){
 /* ============================================================
    결과
    ============================================================ */
+/* 결과 화면의 '중급 풀기'(2회차) · '고급 풀기'(3회차) 버튼 */
+function roundBtnHTML(m, r, name){
+  var n = roundCount(m, r);
+  if(m.status !== "ready" || n === 0) return '<button class="btn ghost" disabled>' + name + ' · 준비 중</button>';
+  if(!isRoundOpen(m, r)) return '<button class="btn ghost" disabled>🔒 ' + name + ' · ' + (r - 1) + '회차를 마치면 열려요</button>';
+  return '<button class="btn ghost" data-act="start-round" data-id="' + m.id + '" data-round="' + r + '">' + name + ' · ' + n + '문항</button>';
+}
 function renderResult(){
   if(!run){ state.view = "map"; return renderMap(); }
   var m = STAGE_BY_ID[run.stageId];
@@ -1099,7 +1122,7 @@ function renderResult(){
     html += '<button class="btn primary" data-act="next-stage" data-id="' + nx.id + '">다음 단계로 → ' + esc(nx.title) + '</button>';
   }
   html += '<button class="btn ' + (run.reason === "done" ? "ghost" : "primary") + '" data-act="retry-round">같은 회차 다시 풀기</button>' +
-    '<button class="btn ghost" data-act="open-sheet" data-id="' + m.id + '">단계 정보 · 다른 회차 보기</button>' +
+    roundBtnHTML(m, 2, "중급 풀기") + roundBtnHTML(m, 3, "고급 풀기") +
     '<button class="btn ghost" data-act="go-map-keep">지도로</button>' +
   '</div></div>';
   return html;
@@ -1781,6 +1804,8 @@ function doAction(act, t){
     if(run) finishRun("quit"); return;
   }
   if(act === "continue"){ advance(); return; }
+  if(act === "show-exp"){ if(last){ last.showExp = true; keepScroll = true; render(); } return; }
+  if(act === "hide-exp"){ if(last){ last.showExp = false; keepScroll = true; render(); } return; }
 
   /* --- 문항 상호작용 --- */
   if(act === "answer"){
@@ -1841,8 +1866,8 @@ function doAction(act, t){
     var jr = parseInt(t.getAttribute("data-j"), 10);
     Object.keys(d2.map).forEach(function(k){ if(d2.map[k] === jr && parseInt(k, 10) !== d2.sel) delete d2.map[k]; });
     d2.map[d2.sel] = jr;
-    var next = null; for(var q = 0; q < it10.pairs.length; q++){ if(d2.map[q] === undefined){ next = q; break; } }
-    d2.sel = next; soundTick(); keepScroll = true; render(); return;
+    d2.sel = null; /* 다음 카드는 학생이 직접 고른다 */
+    soundTick(); keepScroll = true; render(); return;
   }
   if(act === "match-check"){
     var it11 = currentItem(); if(!it11 || last) return;
