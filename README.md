@@ -1,6 +1,6 @@
 # 고등 국어 문법
 
-고등 국어 문법 학습 웹앱(PWA) — 품사·형태소·단어의 형성·용언의 활용, 22단계 110문항.
+고등 국어 문법 학습 웹앱(PWA) — 품사·형태소·단어의 형성·용언의 활용, 52단계 260문항(품사 40단계 200문항).
 
 - 주소(게시 예정): https://nsw9871.github.io/korean-grammar/
 - 설치: 브라우저에서 열고 "홈 화면에 추가"를 누르면 앱처럼 실행됩니다.
@@ -40,7 +40,7 @@
 ## 검색 노출 (SEO)
 - `<head>`: 검색용 `<title>`, `description`, `keywords`, `canonical`, Open Graph(`og:title/description/type/url/image`),
   `twitter:card`, JSON-LD `LearningResource`(무료·한국어·고등학생 audience).
-- `<body>` 맨 앞: 크롤러용 정적 `<h1>고등 국어 문법 22단계 110문항 무료 연습</h1>`과 소개문(시각적으로는 숨김).
+- `<body>` 맨 앞: 크롤러용 정적 `<h1>고등 국어 문법 52단계 260문항 무료 연습</h1>`과 소개문(시각적으로는 숨김).
 - `robots.txt`: 전체 크롤 허용 + `Sitemap: https://nsw9871.github.io/korean-grammar/sitemap.xml`
 - `sitemap.xml`: 게시 예정 주소 1개 URL.
 - 게시 후 검색 등록:

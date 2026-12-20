@@ -28,7 +28,7 @@ ORIG_PATH = os.path.join(os.path.dirname(WEB_DIR), "korean-grammar", "index.html
 SITE_URL = "https://nsw9871.github.io/korean-grammar/"
 FORM_URL = ("https://docs.google.com/forms/d/e/"
             "1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform")
-DESCRIPTION = "품사·형태소·단어의 형성·용언의 활용 110문항 무료 고등 국어 문법 학습"
+DESCRIPTION = "품사 40단계 200문항을 포함한 52단계 260문항 무료 고등 국어 문법 학습"
 
 RESULTS = []
 
@@ -49,9 +49,9 @@ web_script = next((s for s in scripts if "__KG_WEB" in s), "")
 # ============================================================
 # 1. SEO 정적 검사
 # ============================================================
-check("검색용 <title> 에 110문항·품사 포함",
+check("검색용 <title> 에 260문항·품사 포함",
       re.search(r"<title>([^<]*)</title>", html).group(1).count("고등 국어 문법") == 1
-      and "110문항" in re.search(r"<title>([^<]*)</title>", html).group(1))
+      and "260문항" in re.search(r"<title>([^<]*)</title>", html).group(1))
 check("meta description 정확히 일치",
       f'<meta name="description" content="{DESCRIPTION}">' in html)
 km = re.search(r'<meta name="keywords" content="([^"]*)">', html)
@@ -59,7 +59,7 @@ check("meta keywords 존재(품사·형태소·용언의 활용)",
       km and all(w in km.group(1) for w in ("품사", "형태소", "단어의 형성", "용언의 활용")))
 check("Open Graph: og:type=website",
       '<meta property="og:type" content="website">' in html)
-check("Open Graph: og:title", '<meta property="og:title" content="' in html and "110문항" in re.search(r'<meta property="og:title" content="([^"]*)">', html).group(1))
+check("Open Graph: og:title", '<meta property="og:title" content="' in html and "260문항" in re.search(r'<meta property="og:title" content="([^"]*)">', html).group(1))
 check("Open Graph: og:description", f'<meta property="og:description" content="{DESCRIPTION}">' in html)
 check("Open Graph: og:url = 게시 예정 URL",
       f'<meta property="og:url" content="{SITE_URL}">' in html)
@@ -78,13 +78,13 @@ check("JSON-LD LearningResource 파싱",
       isinstance(ld, dict) and ld.get("@type") == "LearningResource"
       and ld.get("@context") == "https://schema.org")
 check("JSON-LD 제목·설명·한국어·무료·고등학생 audience",
-      ld and "고등 국어 문법" in ld.get("name", "") and "110문항" in ld.get("description", "")
+      ld and "고등 국어 문법" in ld.get("name", "") and "260문항" in ld.get("description", "")
       and ld.get("inLanguage") == "ko" and ld.get("isAccessibleForFree") is True
       and (ld.get("offers") or {}).get("price") == "0"
       and (ld.get("audience") or {}).get("@type") == "EducationalAudience"
       and ld.get("url") == SITE_URL)
 check("크롤러용 정적 h1·소개문 존재",
-      "<h1>고등 국어 문법 22단계 110문항 무료 연습</h1>" in html
+      "<h1>고등 국어 문법 52단계 260문항 무료 연습</h1>" in html
       and "고등 국어 문법 학습 앱입니다" in html)
 check("정적 h1·소개문은 시각적으로 숨김(.seo-intro)", ".seo-intro{" in style and "clip-path:inset(50%)" in style)
 
@@ -134,7 +134,7 @@ check("접근성: 새 버튼·닫기·링크 44px 이상",
 check("웹 추가 링크·스크립트에 외부 http 리소스 없음(원본과 같은 오프라인 원칙)",
       not re.search(r"<(script|link)[^>]+(src|href)\s*=\s*[\"']https?", html))
 check("일반 웹에서 동작하지 않는 Pickle 전용 prompt: 링크는 숨김", ".asklink{display:none}" in style)
-check("메인 앱 스크립트는 여전히 첫 번째 <script> (기존 138검사 대상 유지)",
+check("메인 앱 스크립트는 여전히 첫 번째 <script> (원본 검사 대상 유지)",
       "const STAGES" in main_script)
 check("원본 미니앱 파일은 건드리지 않음(웹 전용 표시 없음)",
       os.path.isfile(ORIG_PATH)
@@ -302,7 +302,7 @@ s3 = wstate(c3)
 check("카운터 실패 시 조용히 숨김(문구 없음, 예외 없음)",
       s3["visits"] == {"hidden": True, "text": ""}, s3["visits"])
 check("실패해도 앱 화면은 정상 렌더",
-      "국어 문법 22단계" in c3.eval("__els['screen'].innerHTML"))
+      "국어 문법 52단계" in c3.eval("__els['screen'].innerHTML"))
 
 # ============================================================
 # 5. 동기화 스크립트 재현성 (원본 → 웹 재생성)
