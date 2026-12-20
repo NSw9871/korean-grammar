@@ -1,6 +1,8 @@
 # 고등 국어 문법
 
-고등 국어 문법 학습 웹앱(PWA) — 품사·형태소·단어의 형성·용언의 활용, 52단계 260문항(품사 40단계 200문항).
+고등 국어 문법 학습 웹앱(PWA) — 품사·형태소, 44단계 220문항(1단원 품사 40단계 200문항 + 2단원 형태소 4단계 20문항).
+- 단원별 색상 테마: 1단원 품사 = 에메랄드/민트, 2단원 형태소 = 블루/인디고 (`data-unit` + `--u-*` 변수, 라이트/다크 모두 명암비 4.5 이상).
+- 3·4단원(단어의 형성·용언의 활용) 원본 문항은 `apps/korean-grammar/work/excluded_units_3_4.json`에 백업되어 있고 현재 앱에는 1·2단원만 들어 있습니다.
 
 - 주소(게시 예정): https://nsw9871.github.io/korean-grammar/
 - 설치: 브라우저에서 열고 "홈 화면에 추가"를 누르면 앱처럼 실행됩니다.
@@ -40,7 +42,7 @@
 ## 검색 노출 (SEO)
 - `<head>`: 검색용 `<title>`, `description`, `keywords`, `canonical`, Open Graph(`og:title/description/type/url/image`),
   `twitter:card`, JSON-LD `LearningResource`(무료·한국어·고등학생 audience).
-- `<body>` 맨 앞: 크롤러용 정적 `<h1>고등 국어 문법 52단계 260문항 무료 연습</h1>`과 소개문(시각적으로는 숨김).
+- `<body>` 맨 앞: 크롤러용 정적 `<h1>고등 국어 문법 44단계 220문항 무료 연습</h1>`과 소개문(시각적으로는 숨김).
 - `robots.txt`: 전체 크롤 허용 + `Sitemap: https://nsw9871.github.io/korean-grammar/sitemap.xml`
 - `sitemap.xml`: 게시 예정 주소 1개 URL.
 - 게시 후 검색 등록:
@@ -50,5 +52,5 @@
     메타 태그 방식이면 그 코드를 `korean-grammar-web-sync.py`의 `SEO_META`에 넣는다.
 
 ## 검증
-- `python3 apps/korean-grammar-web/work/verify.py` — 원본 미니앱의 138개 검사(문항·저장 키·동작·접근성 대비 등)를 웹 버전에 그대로 실행.
+- `python3 apps/korean-grammar-web/work/verify.py` — 원본 미니앱의 215개 검사(44단계 220문항·저장 키·단원 테마 명암비·3·4단원 백업·동작 등)를 웹 버전에 그대로 실행.
 - `python3 apps/korean-grammar-web/work/verify_web.py` — 웹 전용 기능(방문자 수·의견 창·SEO·동기화) 검사.

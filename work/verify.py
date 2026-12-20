@@ -3,7 +3,9 @@
 """고등 국어 문법 미니앱 검증 스크립트
 - HTML/CSS 정적 검사 (외부 리소스 금지, safe-area, 접근성 대비, 새 UI 클래스)
 - JS 문법 검사 (esprima) + quickjs 가상 DOM 실행 검사
-- 문항 데이터 22단계·110문항 무결성, kg.v1.* 저장 키 구조, migrateV2 보존 검사
+- 문항 데이터 44단계·220문항(1단원 품사 40단계 200문항 + 2단원 형태소 4단계 20문항) 무결성
+- kg.v1.* 저장 키 구조, migrateV2 보존 검사
+- 단원별 색상 테마(data-unit·--u-* 변수) 라이트/다크 명암비 4.5 이상 검사, 3·4단원 제외 백업 검사
 - 퀴즈 흐름·효과음(Web Audio)·사운드 토글 동작 검사
 """
 import json
@@ -50,6 +52,40 @@ for sel in [".sndbtn", ".xpfloat", "@keyframes xpfloat", "@keyframes combopulse"
 
 check("사운드 토글 터치 영역 44px",
       re.search(r"\.sndbtn\{[^}]*width:44px;height:44px", style) is not None)
+
+# ---------- 단원별 색상 테마 CSS ----------
+for sel in ['[data-unit="1"]{--u-main:#2F6B4F', '[data-unit="2"]{--u-main:#2E5392',
+            '[data-unit="3"]{--u-main:#8A5A12', '[data-unit="4"]{--u-main:#96406B',
+            '--u-main:#6FD3A4', '--u-main:#84AAE6',
+            ".statusbar[data-unit]{border-bottom-color", ".statusbar[data-unit] .brand em{color:var(--u-main)}",
+            ".pathwrap svg.trail path.on{stroke:var(--u-main)",
+            ".node-wrap.locked .node{background:var(--wash);color:var(--muted);border-style:dashed;border-color:color-mix(in srgb, var(--u-main) 32%, var(--line))}",
+            ".node-wrap.open .node{border:2.5px solid var(--u-main);color:var(--u-main)}",
+            ".node-wrap.done .node{background:var(--u-main);border:2.5px solid var(--u-main);color:var(--u-on);box-shadow:0 3px 0 var(--u-main-d)}",
+            "border:2px solid var(--u-main);opacity:.32;animation:halo",
+            "border:1.5px solid var(--u-main);border-radius:6px",
+            ".stop:not(.locked) .tag{background:var(--u-soft);color:var(--u-main)}",
+            ".dots i.on{background:var(--u-main)}",
+            ".km.on{border-color:var(--u-main);background:var(--u-soft)}",
+            ".unitband .tag{", "color:var(--u-on);", "background:var(--u-main);padding:5px 10px",
+            "box-shadow:0 2px 0 var(--u-main-d);flex:0 0 auto",
+            ".unitband .rule{flex:1;min-width:10px;height:0;border-top:2px dashed color-mix(in srgb, var(--u-main) 45%, var(--line))}",
+            ".unitband .sub{font-size:11px;font-weight:700;color:var(--u-main)",
+            ".screen[data-unit] .btn.primary,.sheet[data-unit] .btn.primary{background:var(--u-main);color:var(--u-on);box-shadow:0 3px 0 var(--u-main-d)}",
+            ".sheet[data-unit] .stat b{color:var(--u-main)}",
+            "linear-gradient(170deg,var(--u-hero-a),var(--u-hero-b))",
+            ".bar i.cur{background:color-mix(in srgb, var(--u-main) 26%, var(--wash))",
+            "background-color:var(--u-main);background-repeat:no-repeat;background-size:260% 100%",
+            ".tag.unit{background:var(--u-soft);color:var(--u-main)}",
+            "background:var(--u-soft);border-radius:14px;padding:13px 13px",
+            "margin:0 0 3px;border-left:3px solid var(--u-main)",
+            "margin:8px 0 2px;color:var(--u-main);animation:bigpop"]:
+    check("단원 테마 CSS: " + sel, sel in style)
+
+check("단원 테마: .ccard가 단원 그라디언트 변수를 씀(고정 초록 오버라이드 제거)",
+      ".ccard{background:" not in style)
+check("단원 테마: 개념 카드 밝은 글자 고정 팔레트(#E6EEF5/#DCE8F5)",
+      "color:#E6EEF5" in style and "color:#DCE8F5" in style)
 check("상태바 브랜드 말줄임 구조", ".bt{" in style)
 check("작은 화면 상태바 미디어쿼리", "@media (max-width:400px)" in style)
 
@@ -93,6 +129,67 @@ for mode, pal in (("라이트", light), ("다크", dark)):
         check(f"대비 {mode} {fg} on {bg} >= 4.5 ({ratio:.2f})", ratio >= 4.5, f"{ratio:.2f}")
 
 check("다크 primary 버튼 글자(var(--on-chalk))", "color:var(--on-chalk)" in style and "--on-chalk:#0C1F17" in dark_block)
+
+# ---------- 단원별 팔레트 명암비 (라이트/다크, 1~4단원 변수 모두 검사) ----------
+def dark_media_ranges(css):
+    """@media (prefers-color-scheme: dark){...} 블록의 [시작, 끝) 구간 목록."""
+    out = []
+    for mm in re.finditer(r"@media\s*\(prefers-color-scheme:\s*dark\)\s*\{", css):
+        depth = 0
+        for j in range(mm.end() - 1, len(css)):
+            if css[j] == "{":
+                depth += 1
+            elif css[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    out.append((mm.start(), j + 1))
+                    break
+    return out
+
+DARK_RANGES = dark_media_ranges(style)
+
+def unit_palette(unit):
+    light_p, dark_p = {}, {}
+    for mm in re.finditer(r'\[data-unit="' + str(unit) + r'"\]\s*\{([^}]*)\}', style):
+        vals = parse_vars(mm.group(1))
+        if any(a <= mm.start() < b for a, b in DARK_RANGES):
+            dark_p.update(vals)
+        else:
+            light_p.update(vals)
+    return light_p, dark_p
+
+UNIT_KEYS = ("u-main", "u-main-d", "u-soft", "u-on", "u-hi", "u-hero-a", "u-hero-b")
+CARD_INKS = ("#FFFDF4", "#EAF0E4", "#E6EEF5", "#F6DFA0")
+check("단원 테마 기본 :root 변수(라이트·다크)", all(k in light for k in UNIT_KEYS) and all(k in dark for k in UNIT_KEYS),
+      [k for k in UNIT_KEYS if k not in light or k not in dark])
+for unit in (1, 2, 3, 4):
+    lp, dp = unit_palette(unit)
+    check(f"단원 {unit} 팔레트: 라이트·다크 7개 변수 정의", all(k in lp for k in UNIT_KEYS) and all(k in dp for k in UNIT_KEYS),
+          (sorted(lp.keys()), sorted(dp.keys())))
+    if not (all(k in lp for k in UNIT_KEYS) and all(k in dp for k in UNIT_KEYS)):
+        continue
+    for mode, pal, base in (("라이트", lp, light), ("다크", dp, dark)):
+        problems, worst = [], 999.0
+        for surf in ("bg", "paper", "wash"):
+            r = contrast(pal["u-main"], base[surf])
+            worst = min(worst, r)
+            if r < 4.5:
+                problems.append(f"u-main/{surf}={r:.2f}")
+        r = contrast(pal["u-on"], pal["u-main"])
+        worst = min(worst, r)
+        if r < 4.5:
+            problems.append(f"u-on/u-main={r:.2f}")
+        r = contrast(pal["u-main"], pal["u-soft"])
+        worst = min(worst, r)
+        if r < 4.5:
+            problems.append(f"u-main/u-soft={r:.2f}")
+        for ink in CARD_INKS:
+            for hk in ("u-hero-a", "u-hero-b"):
+                r = contrast(ink, pal[hk])
+                worst = min(worst, r)
+                if r < 4.5:
+                    problems.append(f"{ink}/{hk}={r:.2f}")
+        check(f"단원 {unit} 테마 {mode} 명암비 전부 >= 4.5 (최솟값 {worst:.2f})", not problems, problems)
 check("하드코딩 흰 글자색 잔존 없음(버튼/배지/번호)",
       not re.search(r"(\.btn\.(primary|coral)|\.node-wrap\.done \.node|\.opt\.(right|wrong) \.n|\.placed \.no|\.condbox \.ck)\{[^}]*color:#fff", style))
 
@@ -217,7 +314,26 @@ check("첫 로드에는 마이그레이션 표시만 기록(덮어쓰기 없음)
 check("초기 사운드 ON", ctx.eval("window.__KG.sound()") is True)
 map_html = ctx.eval("__html('screen')")
 status_html = ctx.eval("__html('status')")
-check("지도 화면 렌더", "국어 문법 52단계" in map_html and "pathwrap" in map_html)
+check("지도 화면 렌더(44단계·220문항)", "국어 문법 44단계" in map_html and "44 COURSE" in map_html
+      and "pathwrap" in map_html and "문항 220개" in map_html and "완료 0/44단계" in map_html)
+check("지도: 단원 배너 2개(data-unit 1·2)만 표시",
+      map_html.count('class="unitband"') == 2
+      and 'class="unitband" data-unit="1"' in map_html and 'class="unitband" data-unit="2"' in map_html)
+check("지도: 1단원 40개·2단원 4개 노드에 data-unit",
+      len(re.findall(r'class="node-wrap[^"]*" data-unit="1"', map_html)) == 40
+      and len(re.findall(r'class="node-wrap[^"]*" data-unit="2"', map_html)) == 4)
+check("지도: stop 카드 44개에 data-unit(1단원 40·2단원 4)",
+      len(re.findall(r'class="stop[^"]*" data-act="open-stage" data-n="\d+" data-unit="1"', map_html)) == 40
+      and len(re.findall(r'class="stop[^"]*" data-act="open-stage" data-n="\d+" data-unit="2"', map_html)) == 4)
+check("지도: 커넥터 path.seg·km에 data-unit",
+      'data-seg="0" data-unit="1"' in map_html and 'data-seg="39" data-unit="1"' in map_html
+      and 'data-seg="40" data-unit="2"' in map_html
+      and len(re.findall(r'class="seg[^"]*" data-seg="\d+" data-unit="1"', map_html)) == 40
+      and len(re.findall(r'class="seg[^"]*" data-seg="\d+" data-unit="2"', map_html)) == 3
+      and len(re.findall(r'class="km[^"]*" data-unit="2"', map_html)) == 3)
+check("지도: 3·4단원 이름·배지 없음",
+      all(t not in map_html for t in ("단어의 형성", "용언의 활용", "단원 3", "단원 4")))
+check("지도 하단 합계 '2개 단원 · 220문항'", "2개 단원 · 220문항" in map_html)
 check("헤더 사운드 토글 존재", 'data-act="sound"' in status_html and 'class="sndbtn on"' in status_html
       and 'aria-pressed="true"' in status_html and 'aria-label="효과음 끄기"' in status_html)
 check("지도 하단 효과음 버튼 문구", "효과음 켜짐" in map_html)
@@ -239,6 +355,10 @@ items = s1["items"]
 check("1단계 문항 5개 유형 확인", [it["type"] for it in items] == ["mc", "ox", "blank", "order", "match"])
 
 qhtml = ctx.eval("__html('screen')")
+qstatus = ctx.eval("__html('status')")
+check("1단원(품사) 문제 화면 data-unit=1·단원 배지", 'class="screen" data-unit="1"' in qhtml
+      and '<span class="tag unit">단원 1 · 품사</span>' in qhtml)
+check("1단원 문제 상태바에 단원 색 data-unit=1", '<div class="statusbar" data-unit="1">' in qstatus)
 check("진행 바 현재 문항 표시(cur)", 'class="cur"' in qhtml)
 check("진행 바 shimmer 클래스 규칙", ".bar i.on" in style and "barshimmer" in style)
 
@@ -422,22 +542,73 @@ check("11단계(id 23) 완료 뒤 12단계(id 24) 열림", state(ctx_g2)["sheet"
 map_g = ctx_g.eval("__html('screen')")
 check("지도에 새 단계 표시 번호 11과 기존 2단원 시작 41", 'data-n="23"' in map_g and 'data-n="11"' in map_g and ">41<" in map_g)
 
+# ---------- 컨텍스트 H: 2단원(형태소) 단원 색상 테마 ----------
+ctx_h = make_ctx({"kg.mig.v2": "1", "kg.v1.allopen": "1"})
+click(ctx_h, {"data-act": "open-stage", "data-n": 11})
+sheet_h = ctx_h.eval("__html('overlay')")
+check("2단원 단계 시트 data-unit=2", '<div class="sheet" data-unit="2">' in sheet_h and "단원 2 · 형태소" in sheet_h)
+click(ctx_h, {"data-act": "concept", "data-n": 11})
+concept_h = ctx_h.eval("__html('screen')")
+check("2단원 개념 카드: data-unit=2·단원 배지·41단계 표시",
+      'class="screen" data-unit="2"' in concept_h
+      and '<span class="tag unit">단원 2 · 형태소</span>' in concept_h
+      and "41단계" in concept_h and 'class="ccard"' in concept_h
+      and '<div class="k">단원 2 · 형태소 · 30초 개념 카드</div>' in concept_h)
+click(ctx_h, {"data-act": "start", "data-n": 11})
+quiz_h = ctx_h.eval("__html('screen')")
+status_h = ctx_h.eval("__html('status')")
+check("2단원 문제 화면 data-unit=2·단원 배지·진행 바",
+      'class="screen" data-unit="2"' in quiz_h
+      and '<span class="tag unit">단원 2 · 형태소</span>' in quiz_h and 'class="bar"' in quiz_h)
+check("2단원 문제 상태바 data-unit=2", '<div class="statusbar" data-unit="2">' in status_h)
+ctx_h_r = make_ctx({"kg.mig.v2": "1", "kg.v1.allopen": "1", "kg.v1.item.s11q1.wrong": "1"})
+click(ctx_h_r, {"data-act": "review"})
+status_hr = ctx_h_r.eval("__html('status')")
+check("오답 복습 상태바는 특정 단원 색을 입히지 않음", 'class="statusbar"' in status_hr and 'class="statusbar" data-unit' not in status_hr)
+
 # ---------- 데이터 무결성 (Python 쪽에서 원본 데이터 직접 검사) ----------
 m = re.search(r"const STAGES = (\[.*?\n\]);\n", html, re.S)
 data = json.loads(m.group(1))
-check("단계 수 52", len(data) == 52, len(data))
-check("총 문항 수 260 (1단원 200 + 2~4단원 60)", sum(len(s["items"]) for s in data) == 260)
+check("단계 수 44 (1단원 품사 40 + 2단원 형태소 4)", len(data) == 44, len(data))
+check("총 문항 수 220 (1단원 200 + 2단원 20)", sum(len(s["items"]) for s in data) == 220,
+      sum(len(s["items"]) for s in data))
 u1 = [s for s in data if s["unit"] == 1]
+u2 = [s for s in data if s["unit"] == 2]
 check("1단원(품사) 40단계 · 200문항", len(u1) == 40 and sum(len(s["items"]) for s in u1) == 200,
       (len(u1), sum(len(s["items"]) for s in u1)))
-check("단원 구성 1:1~40 / 2:41~44 / 3:45~48 / 4:49~52 (배열 순서)",
-      [s["unit"] for s in data] == [1] * 40 + [2] * 4 + [3] * 4 + [4] * 4)
-check("기존 단계 id 보존(1~10, 11~14, 15~18, 19~22) + 새 단계 id 23~52",
-      [s["id"] for s in data] == list(range(1, 11)) + list(range(23, 53)) + list(range(11, 23)))
+check("2단원(형태소) 4단계 · 20문항", len(u2) == 4 and sum(len(s["items"]) for s in u2) == 20,
+      (len(u2), sum(len(s["items"]) for s in u2)))
+check("3·4단원 제외(단원은 1·2만)", all(s["unit"] in (1, 2) for s in data) and len(data) == len(u1) + len(u2))
+check("단원 구성 1:1~40 / 2:41~44 (배열 순서)", [s["unit"] for s in data] == [1] * 40 + [2] * 4)
+check("단계 id 보존(1~10, 23~52, 11~14) — 기존 저장 키 유지",
+      [s["id"] for s in data] == list(range(1, 11)) + list(range(23, 53)) + list(range(11, 15)))
 all_ids = [it["id"] for s in data for it in s["items"]]
-check("문항 ID 중복 없음", len(all_ids) == len(set(all_ids)) == 260)
-check("기존 문항 id s1q1~s22q5 그대로 존재",
-      all(("s%dq%d" % (sid, qi)) in set(all_ids) for sid in range(1, 23) for qi in range(1, 6)))
+check("문항 ID 중복 없음", len(all_ids) == len(set(all_ids)) == 220, len(all_ids))
+check("문항 id sNqM 유지(1~14·23~52 각 5문항)",
+      all(("s%dq%d" % (sid, qi)) in set(all_ids)
+          for sid in list(range(1, 15)) + list(range(23, 53)) for qi in range(1, 6)))
+
+# ---------- 3·4단원 제외 백업 파일 ----------
+# 백업 파일은 원본 미니앱의 work/에 있고, 웹 저장소 사본은 work/ 안에 함께 두거나 원본 경로를 찾는다
+BACKUP_CANDIDATES = [
+    os.path.join(HERE, "excluded_units_3_4.json"),
+    os.path.join(HERE, "..", "..", "korean-grammar", "work", "excluded_units_3_4.json"),
+]
+EXCLUDED_PATH = next((q for q in BACKUP_CANDIDATES if os.path.isfile(q)), BACKUP_CANDIDATES[0])
+check("3·4단원 백업 파일 존재", os.path.isfile(EXCLUDED_PATH), EXCLUDED_PATH)
+ex = json.load(open(EXCLUDED_PATH, encoding="utf-8")) if os.path.isfile(EXCLUDED_PATH) else {}
+ex_stages = ex.get("stages", [])
+check("백업: 8단계 40문항 · 단원 3(15~18)·4(19~22) 원본 그대로",
+      ex.get("stageCount") == 8 and ex.get("itemCount") == 40 and len(ex_stages) == 8
+      and [s["id"] for s in ex_stages] == [15, 16, 17, 18, 19, 20, 21, 22]
+      and [s["unit"] for s in ex_stages] == [3] * 4 + [4] * 4
+      and sum(len(s["items"]) for s in ex_stages) == 40,
+      (ex.get("stageCount"), ex.get("itemCount"), [s.get("id") for s in ex_stages]))
+check("백업: 문항 ID sNqM·5문항씩 온전",
+      all(len(s["items"]) == 5 for s in ex_stages)
+      and all(it["id"] == "s%dq%d" % (s["id"], qi + 1) for s in ex_stages for qi, it in enumerate(s["items"])))
+check("백업: 단원 이름 3·4", [u.get("name") for u in ex.get("units", [])] == ["단원 3 · 단어의 형성", "단원 4 · 용언의 활용"])
+check("백업 문항이 현재 STAGES와 겹치지 않음", not (set(all_ids) & set(it["id"] for s in ex_stages for it in s["items"])))
 check("문항 ID 규칙 sNqM", all(it["id"] == "s%dq%d" % (s["id"], qi + 1) for s in data for qi, it in enumerate(s["items"])))
 bad = []
 for s in data:
@@ -492,7 +663,7 @@ for s in data:
         r_no = ctx_all.eval("window.__KG.checkItem(" + json.dumps(it, ensure_ascii=False) + "," + json.dumps(wrong, ensure_ascii=False) + ")")
         if r_ok is not True or r_no is not False:
             bad_chk.append(it["id"])
-check("전 260문항 checkItem 정답 인식·오답 거부", not bad_chk, bad_chk[:10])
+check("전 220문항 checkItem 정답 인식·오답 거부", not bad_chk, bad_chk[:10])
 
 # checkItem 동작 검사 (quickjs)
 ctx_k = make_ctx()

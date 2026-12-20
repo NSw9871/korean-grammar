@@ -2,7 +2,7 @@
  * 전략: 네트워크 우선, 실패(오프라인) 시 캐시 폴백.
  * 온라인일 때는 항상 새 파일을 받아 캐시를 덮어쓰므로 배포 후 업데이트가 바로 반영된다.
  */
-const CACHE = "korean-grammar-v1";
+const CACHE = "korean-grammar-v2";
 const CORE = [
   "./",
   "./index.html",
