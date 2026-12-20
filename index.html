@@ -10,7 +10,41 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="국어문법">
 <meta name="robots" content="index, follow">
-<title>고등 국어 문법</title>
+<title>고등 국어 문법 22단계 110문항 무료 연습 — 품사·형태소·단어의 형성·용언의 활용</title>
+<meta name="description" content="품사·형태소·단어의 형성·용언의 활용 110문항 무료 고등 국어 문법 학습">
+<meta name="keywords" content="고등 국어 문법, 국어 문법, 고등국어문법 문제, 문법 공부, 품사, 형태소, 단어의 형성, 용언의 활용, 국어 문법 연습, 무료 문법 문제">
+<meta name="author" content="고등 국어 문법">
+<link rel="canonical" href="./">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="고등 국어 문법">
+<meta property="og:title" content="고등 국어 문법 22단계 110문항 무료 연습 — 품사·형태소·단어의 형성·용언의 활용">
+<meta property="og:description" content="품사·형태소·단어의 형성·용언의 활용 110문항 무료 고등 국어 문법 학습">
+<meta property="og:url" content="https://nsw9871.github.io/korean-grammar/">
+<meta property="og:image" content="https://nsw9871.github.io/korean-grammar/icon-512.png">
+<meta property="og:image:alt" content="고등 국어 문법 앱 아이콘">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="고등 국어 문법 22단계 110문항 무료 연습 — 품사·형태소·단어의 형성·용언의 활용">
+<meta name="twitter:description" content="품사·형태소·단어의 형성·용언의 활용 110문항 무료 고등 국어 문법 학습">
+<meta name="twitter:image" content="https://nsw9871.github.io/korean-grammar/icon-512.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "고등 국어 문법 22단계 110문항 무료 연습 — 품사·형태소·단어의 형성·용언의 활용",
+  "description": "품사·형태소·단어의 형성·용언의 활용 110문항 무료 고등 국어 문법 학습",
+  "url": "https://nsw9871.github.io/korean-grammar/",
+  "inLanguage": "ko",
+  "learningResourceType": "학습 문제",
+  "educationalLevel": "고등학교",
+  "audience": {"@type": "EducationalAudience", "educationalRole": "student", "audienceType": "고등학생"},
+  "isAccessibleForFree": true,
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
+  "image": "https://nsw9871.github.io/korean-grammar/icon-512.png",
+  "teaches": ["품사", "형태소", "단어의 형성", "용언의 활용"],
+  "featureList": ["22단계 110문항", "30초 개념 카드", "오답 복습", "오프라인 지원(PWA)"]
+}
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -601,14 +635,88 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
   .app{max-width:700px}
   .stop .t{font-size:14px}
 }
+
+
+/* ---------- 웹 전용: 방문자 수 · 의견 남기기 (korean-grammar-web-sync.py) ---------- */
+.webfoot{
+  padding:2px 14px calc(22px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.webfoot[hidden]{display:none}
+.wg-visits{margin:0;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.5}
+.wg-visits[hidden]{display:none}
+.wg-fb-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:10px 18px;border-radius:999px;
+  border:1.5px solid var(--chalk);background:var(--paper);color:var(--chalk);
+  font:inherit;font-size:14px;font-weight:800;letter-spacing:-.01em;
+  box-shadow:0 2px 0 var(--line);
+  transition:transform .12s ease, background .15s ease;
+}
+.wg-fb-btn:active{transform:scale(.96);background:var(--chalk-soft)}
+.wg-fb-btn:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+.wg-fb{position:fixed;inset:0;z-index:80}
+.wg-fb[hidden]{display:none}
+.wg-fb .scrim{z-index:80}
+.wg-fb-sheet{z-index:81;max-width:660px;margin:0 auto;display:flex;flex-direction:column;max-height:90vh}
+.wg-fb-sheet .sub{margin-bottom:8px}
+.wg-fb-sheet .close{width:44px;height:44px;top:6px;right:6px}
+.wg-fb-note{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.55}
+.wg-fb-frame-wrap{
+  flex:1 1 auto;min-height:52vh;border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;background:var(--bg);
+}
+.wg-fb-frame{display:block;width:100%;height:100%;min-height:52vh;border:0}
+.wg-fb-link{
+  display:inline-flex;align-items:center;align-self:flex-start;min-height:44px;
+  margin-top:6px;font-size:13px;font-weight:700;color:var(--chalk);
+  text-decoration:none;border-bottom:1.5px dashed var(--chalk);
+}
+.wg-fb-link:active{opacity:.65}
+html.wg-noscroll,html.wg-noscroll body{overflow:hidden}
+@media (prefers-reduced-motion: reduce){
+  .wg-fb-sheet{animation:none}
+}
+@media (min-width:720px){
+  .wg-fb-sheet{left:50%;right:auto;transform:translateX(-50%);width:100%;bottom:24px;border-radius:24px}
+}
+/* SEO: 크롤러용 정적 제목·소개문 (화면에는 보이지 않게) */
+.seo-intro{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+/* Pickle 미니앱 전용 prompt: 링크는 일반 웹에서 동작하지 않아 숨김(아래 '의견 남기기'가 대신함) */
+.asklink{display:none}
+
 </style>
 </head>
 <body>
+<header class="seo-intro">
+<h1>고등 국어 문법 22단계 110문항 무료 연습</h1>
+<p>품사·형태소·단어의 형성·용언의 활용을 22단계 110문항으로 무료로 연습하는 고등 국어 문법 학습 앱입니다. 30초 개념 카드, 오답 복습, 오프라인 학습을 지원합니다.</p>
+</header>
+
 <div class="app">
   <div id="status"></div>
   <div id="screen"></div>
+  <footer id="webfoot" class="webfoot" hidden>
+    <span id="wg-visits" class="wg-visits" hidden aria-live="polite"></span>
+    <button type="button" class="wg-fb-btn" id="wg-fb-open" aria-haspopup="dialog" aria-controls="wg-fb">💬 의견 남기기</button>
+  </footer>
 </div>
 <div id="overlay"></div>
+
+<div id="wg-fb" class="wg-fb" hidden>
+  <div class="scrim" data-wg-close="1"></div>
+  <section class="sheet wg-fb-sheet" role="dialog" aria-modal="true" aria-labelledby="wg-fb-title">
+    <div class="grip"></div>
+    <button type="button" class="close" data-wg-close="1" aria-label="닫기">✕</button>
+    <h3 id="wg-fb-title">의견 남기기</h3>
+    <p class="sub">이름은 적지 않아도 돼요. 좋았던 점, 헷갈린 문제, 고쳤으면 하는 점을 자유롭게 적어 주세요.</p>
+    <p class="wg-fb-note">폼이 보이지 않으면 아래 링크를 눌러 새 창에서 열어 주세요.</p>
+    <div class="wg-fb-frame-wrap">
+      <iframe class="wg-fb-frame" id="wg-fb-frame" title="고등 국어 문법 의견 설문지" loading="lazy" data-src="https://docs.google.com/forms/d/e/1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform?embedded=true"></iframe>
+    </div>
+    <a class="wg-fb-link" id="wg-fb-link" href="https://docs.google.com/forms/d/e/1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform" target="_blank" rel="noopener noreferrer">새 창에서 의견 남기기 ↗</a>
+  </section>
+</div>
 
 <script>
 (function(){
@@ -4711,6 +4819,109 @@ window.__KG = {
     end: function(){ endDrag(); return { swallowed: swallowClick, placed: draft ? draft.placed.slice() : null }; },
     active: function(){ return !!dragState; }
   }
+};
+})();
+</script>
+<script>
+/* 웹 전용 기능: 방문자 수 · 의견 남기기 (korean-grammar-web-sync.py가 주입) */
+(function(){
+"use strict";
+var VISIT_API = "https://abacus.jasoncameron.dev";
+var VISIT_NS = "nsw9871-korean-grammar";
+var VISIT_KEY = "visits";
+
+var foot = document.getElementById("webfoot");
+var visitsEl = document.getElementById("wg-visits");
+var openBtn = document.getElementById("wg-fb-open");
+var modal = document.getElementById("wg-fb");
+var frame = document.getElementById("wg-fb-frame");
+var screen = document.getElementById("screen");
+
+function currentView(){
+  try{ return (window.__KG && window.__KG.state) ? window.__KG.state().view : "map"; }
+  catch(e){ return "map"; }
+}
+function syncFoot(){
+  if(!foot) return;
+  var hide = (currentView() === "quiz");   /* 문제 푸는 중에는 아래 영역을 숨긴다 */
+  if(hide !== foot.hidden) foot.hidden = hide;
+}
+if(screen && typeof MutationObserver === "function"){
+  try{ new MutationObserver(syncFoot).observe(screen, {childList:true}); }catch(e){}
+}
+syncFoot();
+
+/* 방문자 수 — 페이지가 열릴 때 1회 올린다. 실패하면 조용히 숨긴다. */
+function showVisits(n){
+  if(!visitsEl || typeof n !== "number" || !isFinite(n)) return;
+  visitsEl.textContent = "지금까지 " + String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "명이 방문했어요";
+  visitsEl.hidden = false;
+}
+function visitRequest(url){
+  var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 6000) : null;
+  return fetch(url, {cache:"no-store", signal: ctl ? ctl.signal : undefined})
+    .then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function(data){
+      if(timer) clearTimeout(timer);
+      if(data && typeof data.value === "number") return data.value;
+      throw new Error("bad response");
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+}
+if(visitsEl && typeof fetch === "function"){
+  var base = VISIT_API + "/";
+  var hitUrl = base + "hit/" + encodeURIComponent(VISIT_NS) + "/" + encodeURIComponent(VISIT_KEY);
+  var getUrl = base + "get/" + encodeURIComponent(VISIT_NS) + "/" + encodeURIComponent(VISIT_KEY);
+  visitRequest(hitUrl).then(showVisits).catch(function(){
+    /* 한도 초과 등으로 올리지 못하면 읽기만이라도 시도한다 */
+    return visitRequest(getUrl).then(showVisits);
+  }).catch(function(){});
+}
+
+/* 의견 남기기 창 */
+var lastFocus = null;
+function openFb(){
+  if(!modal) return;
+  lastFocus = document.activeElement;
+  if(frame && !frame.getAttribute("src")){
+    frame.setAttribute("src", frame.getAttribute("data-src") || "");
+  }
+  modal.hidden = false;
+  document.documentElement.classList.add("wg-noscroll");
+  var c = modal.querySelector(".close");
+  if(c && c.focus){ try{ c.focus(); }catch(e){} }
+}
+function closeFb(){
+  if(!modal || modal.hidden) return;
+  modal.hidden = true;
+  document.documentElement.classList.remove("wg-noscroll");
+  if(lastFocus && lastFocus.focus){ try{ lastFocus.focus(); }catch(e){} }
+}
+if(openBtn) openBtn.addEventListener("click", openFb);
+if(modal){
+  modal.addEventListener("click", function(ev){
+    var t = (ev.target && ev.target.closest) ? ev.target.closest("[data-wg-close]") : null;
+    if(t) closeFb();
+  });
+  document.addEventListener("keydown", function(ev){
+    if((ev.key === "Escape" || ev.keyCode === 27) && !modal.hidden) closeFb();
+  });
+}
+
+/* 검증용 (화면에는 영향 없음) */
+window.__KG_WEB = {
+  open: openFb,
+  close: closeFb,
+  syncFoot: syncFoot,
+  visits: function(){ return visitsEl ? {hidden: !!visitsEl.hidden, text: visitsEl.textContent || ""} : null; },
+  modalOpen: function(){ return !!modal && !modal.hidden; },
+  frameSrc: function(){ return frame ? (frame.getAttribute("src") || "") : ""; }
 };
 })();
 </script>
