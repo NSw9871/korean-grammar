@@ -725,6 +725,76 @@ html.wg-noscroll,html.wg-noscroll body{overflow:hidden}
 /* Pickle 미니앱 전용 prompt: 링크는 일반 웹에서 동작하지 않아 숨김(아래 '의견 남기기'가 대신함) */
 .asklink{display:none}
 
+/* ---------- 웹 전용: 실시간 순위표 (korean-grammar-web-sync.py) ---------- */
+.webfoot-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.wg-rk-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:10px 18px;border-radius:999px;
+  border:1.5px solid var(--chalk);background:var(--chalk);color:var(--on-chalk);
+  font:inherit;font-size:14px;font-weight:800;letter-spacing:-.01em;
+  box-shadow:0 2px 0 var(--chalk-d);
+  transition:transform .12s ease, filter .15s ease;
+}
+.wg-rk-btn:active{transform:scale(.96);filter:brightness(.96)}
+.wg-rk-btn:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+.wg-rk .scrim{z-index:80}
+.wg-rk-sheet{z-index:81;max-width:660px;margin:0 auto;display:flex;flex-direction:column;max-height:90vh}
+.wg-rk-sheet .close{width:44px;height:44px;top:6px;right:6px}
+.wg-rk-me{margin-bottom:10px}
+.wg-rk-hint{margin:0;padding:10px 12px;border-radius:12px;background:var(--wash);font-size:12.5px;line-height:1.55;color:var(--muted)}
+.wg-rk-hint b{color:var(--chalk)}
+.wg-rk-mecard{padding:12px 12px 10px;border-radius:14px;background:var(--chalk-soft);border:1px solid color-mix(in srgb,var(--chalk) 30%,var(--line));font-size:13px;line-height:1.5}
+.rk-mecard-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rk-mecard-top .rk-pos{font-family:var(--display);font-size:18px;font-weight:900;color:var(--chalk)}
+.rk-mecard-top b{font-size:15px}
+.rk-mecard-top .rk-total{font-size:12px;color:var(--muted)}
+.rk-mestats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 8px;font-size:12.5px;font-weight:700;color:var(--chalk-d)}
+.rk-meacts{display:flex;gap:8px;flex-wrap:wrap}
+.wg-rk-mini{
+  min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--chalk);
+  background:var(--paper);color:var(--chalk);font:inherit;font-size:12.5px;font-weight:800;
+}
+.wg-rk-mini.ghost{border-color:var(--line);color:var(--muted)}
+.wg-rk-mini:active{transform:scale(.96)}
+.wg-rk-list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper)}
+.wg-rk-row{display:grid;grid-template-columns:44px minmax(0,1fr) 76px 52px 48px;gap:4px;align-items:center;padding:8px 10px;font-size:13px;border-top:1px solid var(--line)}
+.wg-rk-row:first-child{border-top:0}
+.wg-rk-head{background:var(--wash);font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.wg-rk-row.me{background:var(--chalk-soft)}
+.rk-pos{font-weight:900;text-align:center}
+.rk-nick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.rk-nick em{font-style:normal;font-size:10px;font-weight:800;color:var(--chalk);border:1px solid var(--chalk);border-radius:5px;padding:0 3px;margin-left:3px;vertical-align:1px}
+.rk-xp{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.rk-done,.rk-str{text-align:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wg-rk-empty,.wg-rk-msg{margin:0;padding:18px 12px;text-align:center;font-size:13px;color:var(--muted)}
+.wg-rk-msg.err{color:var(--coral)}
+.wg-rk-msg button{margin-top:8px;display:inline-flex}
+.wg-rk-form{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--wash)}
+.wg-rk-form[hidden]{display:none}
+.wg-rk-formnote{margin:0 0 8px;font-size:12px;line-height:1.55;color:var(--muted)}
+.wg-rk-lab{display:block;font-size:12px;font-weight:800;margin:6px 0 3px}
+.wg-rk-input{
+  width:100%;min-height:44px;padding:8px 12px;border-radius:10px;
+  border:1.5px solid var(--line);background:var(--paper);color:var(--chalk);
+  font:inherit;font-size:15px;box-sizing:border-box;
+}
+.wg-rk-input:focus{outline:2px solid var(--chalk);outline-offset:1px}
+.wg-rk-err{margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--coral)}
+.wg-rk-err[hidden]{display:none}
+.wg-rk-submit{
+  width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1.5px solid var(--chalk);
+  background:var(--chalk);color:var(--on-chalk);font:inherit;font-size:15px;font-weight:900;
+  box-shadow:0 2px 0 var(--chalk-d);
+}
+.wg-rk-submit:disabled{opacity:.6}
+.wg-rk-foot{margin:8px 0 0;font-size:11.5px;color:var(--muted);text-align:center;min-height:1em}
+@media (min-width:720px){
+  .wg-rk-sheet{left:50%;right:auto;transform:translateX(-50%);width:100%;bottom:24px;border-radius:24px}
+}
+@media (prefers-reduced-motion: reduce){
+  .wg-rk-sheet{animation:none}
+}
+
 </style>
 </head>
 <body>
@@ -738,7 +808,10 @@ html.wg-noscroll,html.wg-noscroll body{overflow:hidden}
   <div id="screen"></div>
   <footer id="webfoot" class="webfoot" hidden>
     <span id="wg-visits" class="wg-visits" hidden aria-live="polite"></span>
-    <button type="button" class="wg-fb-btn" id="wg-fb-open" aria-haspopup="dialog" aria-controls="wg-fb">💬 의견 남기기</button>
+    <div class="webfoot-actions">
+      <button type="button" class="wg-rk-btn" id="wg-rank-open" aria-haspopup="dialog" aria-controls="wg-rank">🏆 순위표</button>
+      <button type="button" class="wg-fb-btn" id="wg-fb-open" aria-haspopup="dialog" aria-controls="wg-fb">💬 의견 남기기</button>
+    </div>
   </footer>
 </div>
 <div id="overlay"></div>
@@ -755,6 +828,28 @@ html.wg-noscroll,html.wg-noscroll body{overflow:hidden}
       <iframe class="wg-fb-frame" id="wg-fb-frame" title="국어 문법 퀴즈로 배우자 의견 설문지" loading="lazy" data-src="https://docs.google.com/forms/d/e/1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform?embedded=true"></iframe>
     </div>
     <a class="wg-fb-link" id="wg-fb-link" href="https://docs.google.com/forms/d/e/1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform" target="_blank" rel="noopener noreferrer">새 창에서 의견 남기기 ↗</a>
+  </section>
+</div>
+
+<div id="wg-rank" class="wg-fb wg-rk" hidden>
+  <div class="scrim" data-wg-rk-close="1"></div>
+  <section class="sheet wg-fb-sheet wg-rk-sheet" role="dialog" aria-modal="true" aria-labelledby="wg-rk-title">
+    <div class="grip"></div>
+    <button type="button" class="close" data-wg-rk-close="1" aria-label="닫기">✕</button>
+    <h3 id="wg-rk-title">🏆 실시간 순위표</h3>
+    <p class="sub">XP가 높은 순서대로 보여요. 같은 닉네임과 PIN으로 다시 올리면 내 점수가 갱신돼요.</p>
+    <div id="wg-rk-me" class="wg-rk-me" aria-live="polite"></div>
+    <div id="wg-rk-list" class="wg-rk-list" aria-live="polite"></div>
+    <div id="wg-rk-form" class="wg-rk-form" hidden>
+      <p class="wg-rk-formnote">순위표에 오르고 싶을 때만 닉네임(2~12자)과 숫자 4자리 PIN을 정해 주세요. PIN을 잊으면 내 기록을 갱신할 수 없어요.</p>
+      <label class="wg-rk-lab" for="wg-rk-nick">닉네임</label>
+      <input class="wg-rk-input" id="wg-rk-nick" type="text" maxlength="12" autocomplete="off" placeholder="예: 문법왕">
+      <label class="wg-rk-lab" for="wg-rk-pin">PIN (숫자 4자리)</label>
+      <input class="wg-rk-input" id="wg-rk-pin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 1234">
+      <p class="wg-rk-err" id="wg-rk-err" role="alert" hidden></p>
+      <button type="button" class="wg-rk-submit" id="wg-rk-submit">순위표에 올리기</button>
+    </div>
+    <p class="wg-rk-foot" id="wg-rk-total"></p>
   </section>
 </div>
 
@@ -7260,8 +7355,18 @@ function syncFoot(){
   var hide = (currentView() === "quiz");   /* 문제 푸는 중에는 아래 영역을 숨긴다 */
   if(hide !== foot.hidden) foot.hidden = hide;
 }
+/* 화면(view)이 바뀔 때: footer 갱신 + 문제 세트를 끝내면(result) 순위표에 자동으로 올린다 */
+var lastView = currentView();
+function onScreenChange(){
+  syncFoot();
+  var v = currentView();
+  if(v !== lastView){
+    lastView = v;
+    if(v === "result") rankOnViewChange();
+  }
+}
 if(screen && typeof MutationObserver === "function"){
-  try{ new MutationObserver(syncFoot).observe(screen, {childList:true}); }catch(e){}
+  try{ new MutationObserver(onScreenChange).observe(screen, {childList:true}); }catch(e){}
 }
 syncFoot();
 
@@ -7314,7 +7419,7 @@ function openFb(){
 function closeFb(){
   if(!modal || modal.hidden) return;
   modal.hidden = true;
-  document.documentElement.classList.remove("wg-noscroll");
+  if(!rankModal || rankModal.hidden) document.documentElement.classList.remove("wg-noscroll");
   if(lastFocus && lastFocus.focus){ try{ lastFocus.focus(); }catch(e){} }
 }
 if(openBtn) openBtn.addEventListener("click", openFb);
@@ -7328,6 +7433,389 @@ if(modal){
   });
 }
 
+/* ---------- 실시간 순위표 (Google Sheets + Google Apps Script) ---------- */
+var RANK_API = "https://script.google.com/macros/s/AKfycbxBJ9--8iGxRm_krUa_k_tVaCus8TYi4lQ8g31UpENiqTfVNFTCkVn98wj0oPJYU9aIUg/exec";
+var RANK_KEY = "kg.rank.v1";           /* 기기 저장: {nick, pinHash, last} — kg.v1.*와 따로 두어 학습 기록 지우기로 풀리지 않게 */
+var RANK_TOP_UI = 10;
+var RANK_DONE_MAX = 40;
+
+var rankModal = document.getElementById("wg-rank");
+var rankOpenBtn = document.getElementById("wg-rank-open");
+var rankListEl = document.getElementById("wg-rk-list");
+var rankMeEl = document.getElementById("wg-rk-me");
+var rankFormEl = document.getElementById("wg-rk-form");
+var rankNickEl = document.getElementById("wg-rk-nick");
+var rankPinEl = document.getElementById("wg-rk-pin");
+var rankErrEl = document.getElementById("wg-rk-err");
+var rankSubmitEl = document.getElementById("wg-rk-submit");
+var rankTotalEl = document.getElementById("wg-rk-total");
+
+function rankEsc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === '"' ? "&quot;" : "&#39;";
+  });
+}
+function rankFmt(n){
+  n = parseInt(n, 10);
+  if(!isFinite(n) || n < 0) n = 0;
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+function rankReadProfile(){
+  try{
+    var raw = localStorage.getItem(RANK_KEY);
+    if(!raw) return null;
+    var o = JSON.parse(raw);
+    if(o && typeof o.nick === "string" && o.nick && typeof o.pinHash === "string" && o.pinHash) return o;
+  }catch(e){}
+  return null;
+}
+function rankSaveProfile(p){
+  try{ if(p) localStorage.setItem(RANK_KEY, JSON.stringify(p)); else localStorage.removeItem(RANK_KEY); }catch(e){}
+}
+/* 지금까지의 학습 기록(localStorage)에서 XP·완료 단계 수·최고 연속 정답을 읽는다 */
+function rankStats(){
+  var xp = 0, done = 0, best = 0;
+  try{
+    var v = parseInt(localStorage.getItem("kg.v1.xp") || "0", 10);
+    if(isFinite(v) && v > 0) xp = v;
+  }catch(e){}
+  var stages = [];
+  try{ stages = (window.__KG && window.__KG.STAGES) || []; }catch(e){}
+  for(var i = 0; i < stages.length; i++){
+    var id = stages[i].id;
+    try{
+      if(localStorage.getItem("kg.v1.stage." + id + ".done") === "1") done++;
+      var b = parseInt(localStorage.getItem("kg.v1.stage." + id + ".streak") || "0", 10);
+      if(isFinite(b) && b > best) best = b;
+    }catch(e){}
+  }
+  if(done > RANK_DONE_MAX) done = RANK_DONE_MAX;
+  return { xp: xp, doneCount: done, streak: best };
+}
+/* 숫자 4자리 PIN을 서버로 보내지 않고 해시(16자리 16진수)로 바꾼다 — 서버 코드와 같은 방식 */
+function rankPinHash(pin){
+  var s = "kg-rank-v1:" + String(pin);
+  var h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for(var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= (c + i * 7); h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  function hex(x){ var t = (x >>> 0).toString(16); while(t.length < 8) t = "0" + t; return t; }
+  return hex(h1) + hex(h2);
+}
+function rankQs(params){
+  var qs = [];
+  for(var k in params){
+    if(Object.prototype.hasOwnProperty.call(params, k) && params[k] !== undefined && params[k] !== null){
+      qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(params[k])));
+    }
+  }
+  return qs.join("&");
+}
+/* JSONP: Apps Script 응답을 <script>로 받는다(fetch가 CORS로 막힐 때 대비) */
+function rankJsonp(params, cb){
+  var name = "__kgRankCb" + String(Math.floor(Math.random() * 1e9));
+  var script = null, timer = null, done = false;
+  function cleanup(){
+    if(timer){ clearTimeout(timer); timer = null; }
+    try{ window[name] = undefined; }catch(e){}
+    if(script && script.parentNode){ try{ script.parentNode.removeChild(script); }catch(e){} }
+  }
+  function finish(err, data){
+    if(done) return;
+    done = true;
+    cleanup();
+    cb(err, data);
+  }
+  window[name] = function(data){ finish(null, data); };
+  var base = rankQs(params);
+  var q = (base ? base + "&" : "") + "callback=" + encodeURIComponent(name) + "&_=" + String(new Date().getTime());
+  script = document.createElement("script");
+  script.src = RANK_API + (RANK_API.indexOf("?") >= 0 ? "&" : "?") + q;
+  script.async = true;
+  script.onerror = function(){ finish(new Error("jsonp_error")); };
+  timer = setTimeout(function(){ finish(new Error("timeout")); }, 15000);
+  var host = document.head || document.body || document.documentElement;
+  if(host && host.appendChild) host.appendChild(script); else finish(new Error("no_host"));
+}
+/* fetch (POST는 Content-Type: text/plain으로 preflight 없이 보낸다) */
+function rankFetch(url, opts, cb){
+  var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+  var timer = null, called = false;
+  function done(err, data){
+    if(called) return;
+    called = true;
+    if(timer){ clearTimeout(timer); timer = null; }
+    cb(err, data);
+  }
+  if(ctl) timer = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 15000);
+  try{
+    fetch(url, opts || {}).then(function(res){
+      if(!res || !res.ok) throw new Error("HTTP " + (res ? res.status : 0));
+      return res.json();
+    }).then(function(data){
+      if(!data || typeof data !== "object") throw new Error("bad_response");
+      done(null, data);
+    }, function(err){
+      done(err || new Error("fetch_error"));
+    });
+  }catch(e){ done(e); }
+}
+function rankGet(nick, cb){
+  var params = { action: "rank" };
+  if(nick) params.nick = nick;
+  var url = RANK_API + (RANK_API.indexOf("?") >= 0 ? "&" : "?") + rankQs(params);
+  if(typeof fetch !== "function"){ rankJsonp(params, cb); return; }
+  rankFetch(url, { method: "GET", cache: "no-store" }, function(err, data){
+    if(!err && data && data.ok === true){ cb(null, data); return; }
+    rankJsonp(params, cb);
+  });
+}
+function rankSubmitRemote(payload, cb){
+  var params = {
+    action: "submit", nick: payload.nick, pinHash: payload.pinHash,
+    xp: payload.xp, doneCount: payload.doneCount, streak: payload.streak
+  };
+  var fellBack = false;
+  function fallback(err){
+    if(fellBack){ cb(err); return; }
+    fellBack = true;
+    rankJsonp(params, cb);
+  }
+  if(typeof fetch !== "function"){ fallback(new Error("no_fetch")); return; }
+  rankFetch(RANK_API, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    cache: "no-store"
+  }, function(err, data){
+    if(!err && data && typeof data === "object"){ cb(null, data); return; }
+    fallback(err);
+  });
+}
+function rankSig(st){ return String(st.xp) + ":" + String(st.doneCount) + ":" + String(st.streak); }
+
+var rankBusy = false;
+var rankLastData = null;
+/* 등록된 닉네임이 있으면 현재 점수를 올린다. force=false면 지난번에 올린 기록과 같을 때 건너뛴다. */
+function rankPush(force, cb){
+  var prof = rankReadProfile();
+  if(!prof){ if(cb) cb(null, null); return; }
+  var st = rankStats();
+  var sig = rankSig(st);
+  if(!force && prof.last === sig){ if(cb) cb(null, null); return; }
+  if(rankBusy){ if(cb) cb(null, null); return; }
+  rankBusy = true;
+  rankSubmitRemote({ nick: prof.nick, pinHash: prof.pinHash, xp: st.xp, doneCount: st.doneCount, streak: st.streak }, function(err, data){
+    rankBusy = false;
+    if(!err && data && data.ok){
+      var p2 = rankReadProfile();
+      if(p2 && p2.pinHash === prof.pinHash){
+        p2.last = sig;
+        if(data.me && data.me.nick) p2.nick = data.me.nick;
+        rankSaveProfile(p2);
+      }
+    }
+    if(cb) cb(err, data);
+  });
+}
+function rankOnViewChange(){
+  rankPush(false, function(err, data){
+    if(!err && data && data.ok && rankModal && !rankModal.hidden){
+      rankLastData = data;
+      rankRender(data);
+    }
+  });
+}
+function rankShowErr(msg){
+  if(!rankErrEl) return;
+  rankErrEl.textContent = msg || "";
+  rankErrEl.hidden = !msg;
+}
+function rankSetBusy(b){
+  if(!rankSubmitEl) return;
+  rankSubmitEl.disabled = !!b;
+  rankSubmitEl.textContent = b ? "올리는 중…" : "순위표에 올리기";
+}
+function rankSetList(html){ if(rankListEl) rankListEl.innerHTML = html; }
+
+var rankLastFocus = null;
+function openRank(){
+  if(!rankModal) return;
+  rankLastFocus = document.activeElement;
+  rankModal.hidden = false;
+  document.documentElement.classList.add("wg-noscroll");
+  rankShowErr("");
+  var prof = rankReadProfile();
+  if(rankMeEl){
+    if(prof){
+      rankMeEl.innerHTML = '<p class="wg-rk-hint"><b>' + rankEsc(prof.nick) + '</b> 기록을 불러오는 중…</p>';
+    } else {
+      rankMeEl.innerHTML = '<p class="wg-rk-hint">로그인 없이 바로 풀고, <b>순위표에 오르고 싶을 때만</b> 닉네임과 숫자 4자리 PIN을 정하면 돼요.</p>';
+    }
+  }
+  if(rankFormEl) rankFormEl.hidden = !!prof;
+  rankSetList('<p class="wg-rk-msg">순위표를 불러오는 중…</p>');
+  if(rankTotalEl) rankTotalEl.textContent = "";
+  var c = rankModal.querySelector(".close");
+  if(c && c.focus){ try{ c.focus(); }catch(e){} }
+  rankRefresh(true);
+}
+function closeRank(){
+  if(!rankModal || rankModal.hidden) return;
+  rankModal.hidden = true;
+  if(!modal || modal.hidden) document.documentElement.classList.remove("wg-noscroll");
+  if(rankLastFocus && rankLastFocus.focus){ try{ rankLastFocus.focus(); }catch(e){} }
+}
+function rankRefresh(pushFirst){
+  var prof = rankReadProfile();
+  function load(){
+    rankGet(prof ? prof.nick : "", function(err, data){
+      if(err || !data || data.ok !== true){
+        rankSetList('<p class="wg-rk-msg err">순위표를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.<br><button type="button" class="wg-rk-mini" data-wg-rk="retry">다시 불러오기</button></p>');
+        return;
+      }
+      rankLastData = data;
+      rankRender(data);
+    });
+  }
+  if(pushFirst && prof){
+    rankPush(false, function(){ load(); });
+  } else {
+    load();
+  }
+}
+function rankRender(data){
+  var prof = rankReadProfile();
+  var top = (data && data.top) || [];
+  var total = (data && typeof data.total === "number") ? data.total : 0;
+  var myKey = prof ? String(prof.nick).toLowerCase() : "";
+  var shown = Math.min(top.length, RANK_TOP_UI);
+  if(rankTotalEl) rankTotalEl.textContent = total > 0 ? ("참여자 " + rankFmt(total) + "명 · 상위 " + shown + "명 표시") : "";
+  if(!top.length){
+    rankSetList('<p class="wg-rk-empty">아직 순위표에 오른 사람이 없어요. 첫 번째 주자가 되어 보세요!</p>');
+  } else {
+    var h = '<div class="wg-rk-row wg-rk-head">' +
+      '<span class="rk-pos">순위</span><span class="rk-nick">닉네임</span>' +
+      '<span class="rk-xp">XP</span><span class="rk-done">완료</span><span class="rk-str">연속</span></div>';
+    for(var i = 0; i < shown; i++){
+      var r = top[i] || {};
+      var rank = parseInt(r.rank, 10) || (i + 1);
+      var medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : String(rank);
+      var isMe = myKey && String(r.nick || "").toLowerCase() === myKey;
+      h += '<div class="wg-rk-row' + (isMe ? " me" : "") + '">' +
+        '<span class="rk-pos">' + medal + '</span>' +
+        '<span class="rk-nick">' + rankEsc(r.nick) + (isMe ? ' <em>나</em>' : '') + '</span>' +
+        '<span class="rk-xp">' + rankFmt(r.xp) + '</span>' +
+        '<span class="rk-done">' + rankFmt(r.doneCount) + '/' + RANK_DONE_MAX + '</span>' +
+        '<span class="rk-str">🔥' + rankFmt(r.streak) + '</span>' +
+        '</div>';
+    }
+    rankSetList(h);
+  }
+  var me = data && data.me;
+  if(prof){
+    if(me){
+      if(rankFormEl) rankFormEl.hidden = true;
+      if(rankMeEl){
+        rankMeEl.innerHTML = '<div class="wg-rk-mecard">' +
+          '<div class="rk-mecard-top"><span class="rk-pos">' + rankFmt(me.rank) + '위</span><b>' + rankEsc(me.nick) + '</b><span class="rk-total">/ ' + rankFmt(total) + '명</span></div>' +
+          '<div class="rk-mestats"><span>' + rankFmt(me.xp) + ' XP</span><span>완료 ' + rankFmt(me.doneCount) + '/' + RANK_DONE_MAX + '</span><span>🔥 ' + rankFmt(me.streak) + '</span></div>' +
+          '<div class="rk-meacts"><button type="button" class="wg-rk-mini" data-wg-rk="refresh">지금 점수로 갱신</button>' +
+          '<button type="button" class="wg-rk-mini ghost" data-wg-rk="unlink">다른 닉네임으로 바꾸기</button></div>' +
+          '</div>';
+      }
+    } else {
+      if(rankFormEl) rankFormEl.hidden = true;
+      if(rankMeEl){
+        rankMeEl.innerHTML = '<div class="wg-rk-mecard"><b>' + rankEsc(prof.nick) + '</b> 기록이 순위표에 아직 없어요. ' +
+          '<button type="button" class="wg-rk-mini" data-wg-rk="repush">내 기록 올리기</button></div>';
+      }
+    }
+  } else {
+    if(rankMeEl){
+      rankMeEl.innerHTML = '<p class="wg-rk-hint">지금은 로그인 없이 바로 풀고, <b>순위표에 오르고 싶을 때만</b> 닉네임과 숫자 4자리 PIN을 정하면 돼요.</p>';
+    }
+    if(rankFormEl) rankFormEl.hidden = false;
+  }
+}
+function rankRegister(){
+  var nick = rankNickEl ? String(rankNickEl.value || "").replace(/^\s+|\s+$/g, "").replace(/\s+/g, " ") : "";
+  var pin = rankPinEl ? String(rankPinEl.value || "").replace(/\D/g, "") : "";
+  if(nick.length < 2 || nick.length > 12){ rankShowErr("닉네임은 2~12자로 써 주세요."); return; }
+  if(!/^\d{4}$/.test(pin)){ rankShowErr("PIN은 숫자 4자리로 정해 주세요."); return; }
+  var st = rankStats();
+  var pinHash = rankPinHash(pin);
+  rankShowErr("");
+  rankSetBusy(true);
+  rankSubmitRemote({ nick: nick, pinHash: pinHash, xp: st.xp, doneCount: st.doneCount, streak: st.streak }, function(err, data){
+    rankSetBusy(false);
+    if(err || !data){ rankShowErr("순위표에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+    if(!data.ok){ rankShowErr(data.message || "등록하지 못했어요."); return; }
+    var savedNick = (data.me && data.me.nick) ? data.me.nick : nick;
+    rankSaveProfile({ nick: savedNick, pinHash: pinHash, last: rankSig(st) });
+    if(rankPinEl) rankPinEl.value = "";
+    rankLastData = data;
+    rankRender(data);
+  });
+}
+function rankHandleAction(action){
+  if(action === "retry"){ rankRefresh(false); return; }
+  if(action === "unlink"){
+    rankSaveProfile(null);
+    if(rankNickEl) rankNickEl.value = "";
+    if(rankPinEl) rankPinEl.value = "";
+    rankShowErr("");
+    if(rankLastData) rankRender(rankLastData);
+    else if(rankMeEl) rankMeEl.innerHTML = '<p class="wg-rk-hint">기기에서 닉네임 연결을 풀었어요.</p>';
+    if(rankFormEl) rankFormEl.hidden = false;
+    return;
+  }
+  if(action === "refresh" || action === "repush"){
+    var prof = rankReadProfile();
+    if(!prof) return;
+    rankShowErr("");
+    rankSetList('<p class="wg-rk-msg">점수를 올리는 중…</p>');
+    rankPush(true, function(err, data){
+      if(err || !data || !data.ok){
+        rankShowErr((data && data.message) ? data.message : "순위표에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+        rankRefresh(false);
+        return;
+      }
+      rankLastData = data;
+      rankRender(data);
+    });
+  }
+}
+if(rankModal){
+  rankModal.addEventListener("click", function(ev){
+    var t = (ev.target && ev.target.closest) ? ev.target.closest("[data-wg-rk-close]") : null;
+    if(t){ closeRank(); return; }
+    var a = (ev.target && ev.target.closest) ? ev.target.closest("[data-wg-rk]") : null;
+    if(a) rankHandleAction(a.getAttribute("data-wg-rk"));
+  });
+  document.addEventListener("keydown", function(ev){
+    if((ev.key === "Escape" || ev.keyCode === 27) && !rankModal.hidden) closeRank();
+  });
+}
+if(rankOpenBtn) rankOpenBtn.addEventListener("click", openRank);
+if(rankSubmitEl) rankSubmitEl.addEventListener("click", rankRegister);
+if(rankPinEl){
+  rankPinEl.addEventListener("input", function(){
+    var v = String(rankPinEl.value || "").replace(/\D/g, "").slice(0, 4);
+    if(rankPinEl.value !== v) rankPinEl.value = v;
+  });
+  rankPinEl.addEventListener("keydown", function(ev){
+    if(ev && (ev.key === "Enter" || ev.keyCode === 13)) rankRegister();
+  });
+}
+if(rankNickEl){
+  rankNickEl.addEventListener("keydown", function(ev){
+    if(ev && (ev.key === "Enter" || ev.keyCode === 13) && rankPinEl && rankPinEl.focus){ try{ rankPinEl.focus(); }catch(e){} }
+  });
+}
+
 /* 검증용 (화면에는 영향 없음) */
 window.__KG_WEB = {
   open: openFb,
@@ -7335,7 +7823,31 @@ window.__KG_WEB = {
   syncFoot: syncFoot,
   visits: function(){ return visitsEl ? {hidden: !!visitsEl.hidden, text: visitsEl.textContent || ""} : null; },
   modalOpen: function(){ return !!modal && !modal.hidden; },
-  frameSrc: function(){ return frame ? (frame.getAttribute("src") || "") : ""; }
+  frameSrc: function(){ return frame ? (frame.getAttribute("src") || "") : ""; },
+  screenChanged: onScreenChange,
+  rankOpen: openRank,
+  rankClose: closeRank,
+  rankRefresh: rankRefresh,
+  rankRegister: rankRegister,
+  rankAction: rankHandleAction,
+  rankStats: rankStats,
+  rankPinHash: rankPinHash,
+  rankPush: rankPush,
+  rankProfile: rankReadProfile,
+  rankState: function(){
+    return {
+      open: !!rankModal && !rankModal.hidden,
+      modalOpen: !!modal && !modal.hidden,
+      formHidden: !!rankFormEl && !!rankFormEl.hidden,
+      meHtml: rankMeEl ? rankMeEl.innerHTML : "",
+      listHtml: rankListEl ? rankListEl.innerHTML : "",
+      total: rankTotalEl ? rankTotalEl.textContent : "",
+      err: rankErrEl ? rankErrEl.textContent : "",
+      errHidden: rankErrEl ? !!rankErrEl.hidden : true,
+      busy: !!rankSubmitEl && !!rankSubmitEl.disabled,
+      profile: rankReadProfile()
+    };
+  }
 };
 })();
 </script>

@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import xml.etree.ElementTree as ET
 
 import esprima
@@ -28,6 +29,9 @@ ORIG_PATH = os.path.join(os.path.dirname(WEB_DIR), "korean-grammar", "index.html
 SITE_URL = "https://nsw9871.github.io/korean-grammar/"
 FORM_URL = ("https://docs.google.com/forms/d/e/"
             "1FAIpQLSeZaHY5DbaukFyjNwPc3AE969OYwCFloTEDoYC0PBiFpauSnA/viewform")
+RANK_API_URL = ("https://script.google.com/macros/s/"
+                "AKfycbxBJ9--8iGxRm_krUa_k_tVaCus8TYi4lQ8g31UpENiqTfVNFTCkVn98wj0oPJYU9aIUg/exec")
+RANK_SHEET_ID = "1RQ0a8bIaWpRpdLLZhO389jaHtwt3zRwwwKXJTELLo44"
 DESCRIPTION = "국어 문법 퀴즈로 배우자 1단계 품사 — 품사 40단계 200문항 무료 국어 문법 학습"
 SEO_TITLE = "국어 문법 퀴즈로 배우자 — 1단계 품사 40단계 200문항"
 
@@ -166,6 +170,61 @@ check("원본 미니앱 파일은 건드리지 않음(웹 전용 표시 없음)"
               for t in ("webfoot", "wg-fb", "application/ld+json", "seo-intro")))
 
 # ============================================================
+# 2-1. 실시간 순위표 UI·스크립트 (정적)
+# ============================================================
+check("footer에 🏆 순위표 버튼 + 의견 남기기 버튼 나란히",
+      'id="wg-rank-open"' in html and '>🏆 순위표</button>' in html
+      and 'class="webfoot-actions"' in html and 'id="wg-fb-open"' in html
+      and html.index('wg-rank-open') < html.index('wg-fb-open') and 'webfoot' in html)
+check("순위표 버튼: dialog 연결·44px 터치 영역",
+      'aria-haspopup="dialog" aria-controls="wg-rank"' in html
+      and re.search(r"\.wg-rk-btn\{[^}]*min-height:44px", style) is not None)
+check("순위표 창: dialog 역할 + aria-modal + 제목",
+      'id="wg-rank"' in html and 'role="dialog" aria-modal="true" aria-labelledby="wg-rk-title"' in html
+      and 'id="wg-rk-title">🏆 실시간 순위표</h3>' in html)
+check("순위표 창: 닫기 44px",
+      re.search(r"\.wg-rk-sheet \.close\{[^}]*width:44px;height:44px", style) is not None)
+check("순위표 창 구성: 내 순위·TOP 목록·닉네임/PIN 입력·제출·오류",
+      all(x in html for x in ('id="wg-rk-me"', 'id="wg-rk-list"', 'id="wg-rk-form"',
+                              'id="wg-rk-nick"', 'id="wg-rk-pin"', 'id="wg-rk-err"',
+                              'id="wg-rk-submit"', 'id="wg-rk-total"')))
+check("입력 제약: 닉네임 maxlength=12, PIN 숫자 4자리(inputmode numeric·maxlength 4)",
+      'id="wg-rk-nick" type="text" maxlength="12"' in html
+      and 'id="wg-rk-pin" type="tel" inputmode="numeric" maxlength="4"' in html
+      and '>순위표에 올리기</button>' in html)
+check("입력칸·제출 버튼 44px 이상",
+      re.search(r"\.wg-rk-input\{[^}]*min-height:44px", style) is not None
+      and re.search(r"\.wg-rk-submit\{[^}]*min-height:46px", style) is not None)
+check("로그인 없이 등록 안내 문구",
+      '로그인 없이 바로 풀고' in html and '순위표에 오르고 싶을 때만' in html
+      and '숫자 4자리 PIN' in html)
+check("RANK_API: 배포된 Apps Script 웹 앱 주소 주입(자리표시자 없음)",
+      RANK_API_URL in web_script and '__RANK_API__' not in html and 'var RANK_API = "' in web_script)
+check("순위표 저장 키는 kg.rank.v1 (kg.v1.* 학습 기록 지우기와 분리)",
+      'var RANK_KEY = "kg.rank.v1"' in web_script and 'kg.rank.v1' in web_script)
+check("PIN은 기기에 저장하지 않고 해시(rankPinHash)만 전송",
+      'function rankPinHash(' in web_script and 'Math.imul' in web_script
+      and 'pinHash: pinHash' in web_script and 'rankSaveProfile({ nick: savedNick, pinHash: pinHash' in web_script)
+check("보내는 요청: GET action=rank / POST text/plain(JSON 본문) + JSONP 대비",
+      'action: "rank"' in web_script and '"Content-Type": "text/plain;charset=utf-8"' in web_script
+      and 'function rankJsonp(' in web_script and 'callback=' in web_script)
+check("문제 세트 완료(result) 시 자동 올리기 훅 + 순위표 열 때 갱신",
+      'if(v === "result") rankOnViewChange();' in web_script
+      and 'rankRefresh(true);' in web_script)
+check("TOP 10 표시 상수(서버 TOP 20 중 상위 10명)",
+      'var RANK_TOP_UI = 10;' in web_script and 'var RANK_DONE_MAX = 40;' in web_script)
+check("닉네임 HTML 이스케이프(저장형 XSS 방지)", 'function rankEsc(' in web_script and 'rankEsc(r.nick)' in web_script)
+check("README에 순위표 시트–Apps Script 구성 문서화",
+      os.path.isfile(os.path.join(WEB_DIR, "README.md"))
+      and RANK_SHEET_ID in open(os.path.join(WEB_DIR, "README.md"), encoding="utf-8").read()
+      and "순위표" in open(os.path.join(WEB_DIR, "README.md"), encoding="utf-8").read())
+check("Apps Script 코드 파일(work/rank-apps-script.gs) 존재·시트 ID 일치",
+      os.path.isfile(os.path.join(HERE, "rank-apps-script.gs"))
+      and RANK_SHEET_ID in open(os.path.join(HERE, "rank-apps-script.gs"), encoding="utf-8").read()
+      and "function doGet(e)" in open(os.path.join(HERE, "rank-apps-script.gs"), encoding="utf-8").read()
+      and "function doPost(e)" in open(os.path.join(HERE, "rank-apps-script.gs"), encoding="utf-8").read())
+
+# ============================================================
 # 3. JS 문법 검사
 # ============================================================
 try:
@@ -214,8 +273,8 @@ var document = {
   getElementById: function(id){ return __els[id] || null; },
   querySelector: function(){ return null; },
   querySelectorAll: function(){ return []; },
-  createElement: function(tag){ return { tagName: tag, style: {}, classList: __mkClassList() }; },
-  body: { appendChild: function(){} }
+  createElement: function(tag){ return { tagName: tag, style: {}, classList: __mkClassList(), _attrs: {}, getAttribute: function(n){ return this._attrs[n] || null; }, setAttribute: function(n, v){ this._attrs[n] = String(v); }, parentNode: null } },
+  body: { appendChild: function(el){ __scripts.push(el); if(el){ el.parentNode = { removeChild: function(){} }; } } }
 };
 var window = { addEventListener: function(){}, scrollTo: function(){}, scrollY: 0 };
 __els["status"] = __mkEl("status");
@@ -228,9 +287,23 @@ __els["wg-fb"] = __mkEl("wg-fb", {}, true);
 __els["wg-fb"] ._close = __mkEl("wg-close");
 __els["wg-fb-frame"] = __mkEl("wg-fb-frame", {"data-src": __EMBED_URL__});
 __els["wg-fb-link"] = __mkEl("wg-fb-link", {"href": __FORM_URL__});
+__els["wg-rank-open"] = __mkEl("wg-rank-open");
+__els["wg-rank"] = __mkEl("wg-rank", {}, true);
+__els["wg-rank"]._close = __mkEl("wg-rk-close");
+__els["wg-rk-list"] = __mkEl("wg-rk-list");
+__els["wg-rk-me"] = __mkEl("wg-rk-me");
+__els["wg-rk-form"] = __mkEl("wg-rk-form", {}, true);
+__els["wg-rk-nick"] = __mkEl("wg-rk-nick");
+__els["wg-rk-pin"] = __mkEl("wg-rk-pin");
+__els["wg-rk-err"] = __mkEl("wg-rk-err", {}, true);
+__els["wg-rk-submit"] = __mkEl("wg-rk-submit");
+__els["wg-rk-total"] = __mkEl("wg-rk-total");
 
 var __fetchLog = [];
 var __fetchMode = "hit-ok";
+var __rankCalls = [];
+var __rankHandler = null;
+var __scripts = [];
 function __Thenable(state, value){ this.state = state; this.value = value; }
 __Thenable.prototype.then = function(onFul, onRej){
   var cb = (this.state === "fulfilled") ? onFul : onRej;
@@ -243,11 +316,22 @@ __Thenable.prototype.then = function(onFul, onRej){
 };
 __Thenable.prototype.catch = function(onRej){ return this.then(null, onRej); };
 function __resp(ok, status, body){ return new __Thenable("fulfilled", { ok: ok, status: status, json: function(){ return new __Thenable("fulfilled", body); } }); }
-function fetch(url){
+function fetch(url, opts){
   __fetchLog.push(String(url));
+  var __u = String(url);
+  if(__u.indexOf("script.google.com/macros/s/") >= 0){
+    opts = opts || {};
+    __rankCalls.push({ url: __u, method: opts.method || "GET", body: opts.body || "", contentType: (opts.headers && opts.headers["Content-Type"]) || "" });
+    if(typeof __rankHandler === "function"){
+      var r = __rankHandler(__u, opts) || {};
+      if(r.networkFail) return __resp(false, 503, null);
+      return __resp(r.ok !== false, r.status || 200, r.body === undefined ? null : r.body);
+    }
+    return __resp(false, 500, null);
+  }
   if(__fetchMode === "hit-ok"){ return __resp(true, 200, {value: 1234}); }
   if(__fetchMode === "hit-fail-get-ok"){
-    if(String(url).indexOf("/hit/") >= 0) return __resp(false, 429, null);
+    if(__u.indexOf("/hit/") >= 0) return __resp(false, 429, null);
     return __resp(true, 200, {value: 777});
   }
   return __resp(false, 503, null);
@@ -327,6 +411,175 @@ check("카운터 실패 시 조용히 숨김(문구 없음, 예외 없음)",
       s3["visits"] == {"hidden": True, "text": ""}, s3["visits"])
 check("실패해도 앱 화면은 정상 렌더",
       "국어 문법 퀴즈로 배우자" in c3.eval("__els['screen'].innerHTML"))
+
+# ============================================================
+# 4-1. 실시간 순위표 실행 검사 (quickjs + 모의 Apps Script 응답)
+# ============================================================
+def rank_state(ctx):
+    return json.loads(ctx.eval("JSON.stringify(window.__KG_WEB.rankState())"))
+
+
+def rank_calls(ctx):
+    return json.loads(ctx.eval("JSON.stringify(__rankCalls)"))
+
+
+TOP_SAMPLE = [
+    {"rank": 1, "nick": "문법왕", "xp": 1240, "doneCount": 12, "streak": 11, "updatedAt": "2026-12-20 14:00:00"},
+    {"rank": 2, "nick": "테스트유저", "xp": 300, "doneCount": 4, "streak": 7, "updatedAt": "2026-12-20 13:50:00"},
+    {"rank": 3, "nick": "<b>xss</b>", "xp": 50, "doneCount": 1, "streak": 2, "updatedAt": "2026-12-20 13:40:00"},
+]
+RANK_TOP_RESP = {"ok": True, "top": TOP_SAMPLE, "total": 3, "me": None}
+
+# (1) 프로필 없이 순위표 열기 → GET 조회 · TOP 10 목록 · 등록 폼 표시
+r1 = make_ctx("hit-ok")
+r1.eval("__rankHandler = function(u, o){ if((o.method || 'GET') === 'GET') return {ok:true, body: " + json.dumps(RANK_TOP_RESP) + "}; return {ok:true, body:{ok:true,top:[],total:0,me:null}}; };")
+r1.eval("__els['wg-rank-open']._listeners['click'][0]()")
+rs = rank_state(r1)
+check("순위표 버튼 클릭 → 창 열림·배경 스크롤 잠금·등록 폼 표시",
+      rs["open"] is True and r1.eval("__docEl.classList.contains('wg-noscroll')") is True
+      and rs["formHidden"] is False, rs)
+check("순위표 열면 닫기 버튼에 초점", r1.eval("document.activeElement === __els['wg-rank']._close") is True)
+check("순위표 열기: GET action=rank 1회 호출", len(rank_calls(r1)) == 1 and rank_calls(r1)[0]["method"] == "GET"
+      and "action=rank" in rank_calls(r1)[0]["url"], rank_calls(r1))
+check("TOP 목록: 닉네임·XP(천단위 구분)·완료 12/40·연속·메달 표시",
+      all(t in rs["listHtml"] for t in ("문법왕", "1,240", "12/40", "🔥11", "🥇", "🥈", "🥉"))
+      and 'class="wg-rk-row wg-rk-head"' in rs["listHtml"])
+check("닉네임 HTML 이스케이프(&lt;b&gt;xss&lt;/b&gt;)",
+      "&lt;b&gt;xss&lt;/b&gt;" in rs["listHtml"] and "<b>xss</b>" not in rs["listHtml"])
+check("참여자 수 표시: '참여자 3명 · 상위 3명 표시'", rs["total"] == "참여자 3명 · 상위 3명 표시", rs["total"])
+check("TOP 10명만 표시(서버가 20명을 줘도 10행)",
+      len([m for m in rs["listHtml"].split('class="wg-rk-row') if "rk-pos" in m]) <= 11)
+check("로그인 없이 등록 안내 문구 표시", "로그인 없이 바로 풀고" in rs["meHtml"])
+
+# (2) 입력 검증: 짧은 닉네임 / 4자리가 아닌 PIN → 요청 보내지 않고 안내
+r1.eval("__els['wg-rk-nick'].value = '가'; __els['wg-rk-pin'].value = '1234';")
+r1.eval("__els['wg-rk-submit']._listeners['click'][0]()")
+rs = rank_state(r1)
+check("닉네임 1자 → '닉네임은 2~12자' 안내·요청 없음",
+      "2~12자" in rs["err"] and rs["errHidden"] is False and len(rank_calls(r1)) == 1, rs["err"])
+r1.eval("__els['wg-rk-nick'].value = '테스트유저'; __els['wg-rk-pin'].value = '12';")
+r1.eval("__els['wg-rk-submit']._listeners['click'][0]()")
+rs = rank_state(r1)
+check("PIN 2자리 → '숫자 4자리' 안내·요청 없음",
+      "4자리" in rs["err"] and len(rank_calls(r1)) == 1, rs["err"])
+check("PIN 입력칸: 숫자만 남기고 4자리로 제한",
+      r1.eval("__els['wg-rk-pin'].value = 'a12b345'; __els['wg-rk-pin']._listeners['input'][0](); __els['wg-rk-pin'].value") == "1234")
+
+# (3) 등록 성공: PIN해시 전송 · kg.rank.v1 저장 · 내 순위 카드 · 목록 강조
+r1.eval("localStorage.setItem('kg.v1.xp', '300');"
+        "var st = window.__KG.STAGES;"
+        "for(var i = 0; i < 4; i++) localStorage.setItem('kg.v1.stage.' + st[i].id + '.done', '1');"
+        "localStorage.setItem('kg.v1.stage.' + st[0].id + '.streak', '7');")
+reg_resp = {"ok": True, "top": [
+    {"rank": 1, "nick": "문법왕", "xp": 1240, "doneCount": 12, "streak": 11},
+    {"rank": 2, "nick": "테스트유저", "xp": 300, "doneCount": 4, "streak": 7},
+], "total": 3, "me": {"rank": 2, "nick": "테스트유저", "xp": 300, "doneCount": 4, "streak": 7}}
+r1.eval("__rankHandler = function(u, o){ if((o.method || 'GET') === 'POST') return {ok:true, body: " + json.dumps(reg_resp) + "}; return {ok:true, body: " + json.dumps(RANK_TOP_RESP) + "}; };")
+r1.eval("__els['wg-rk-nick'].value = '테스트유저'; __els['wg-rk-pin'].value = '1234';")
+r1.eval("__els['wg-rk-submit']._listeners['click'][0]()")
+rs = rank_state(r1)
+cs = rank_calls(r1)
+post_body = json.loads(cs[-1]["body"]) if cs[-1]["method"] == "POST" else {}
+pin_hash = r1.eval("window.__KG_WEB.rankPinHash('1234')")
+check("등록: POST text/plain으로 nick·pinHash·xp·doneCount·streak 전송",
+      cs[-1]["method"] == "POST" and cs[-1]["contentType"].startswith("text/plain")
+      and post_body.get("nick") == "테스트유저" and post_body.get("xp") == 300
+      and post_body.get("doneCount") == 4 and post_body.get("streak") == 7
+      and post_body.get("pinHash") == pin_hash, post_body)
+check("PIN해시: 16자리 16진수·PIN마다 다름·기기에 PIN 원문 저장 안 함",
+      re.fullmatch(r"[0-9a-f]{16}", pin_hash or "") is not None
+      and pin_hash != r1.eval("window.__KG_WEB.rankPinHash('1235')")
+      and "1234" not in (rs["profile"] or {}).values())
+check("등록 성공 → kg.rank.v1에 {nick, pinHash, last} 저장",
+      rs["profile"] and rs["profile"]["nick"] == "테스트유저" and rs["profile"]["pinHash"] == pin_hash
+      and rs["profile"]["last"] == "300:4:7", rs["profile"])
+check("등록 성공 → 내 순위 카드(2위·테스트유저·300 XP·완료 4/40·🔥7)",
+      all(t in rs["meHtml"] for t in ("2위", "테스트유저", "300 XP", "완료 4/40", "🔥 7", "지금 점수로 갱신")), rs["meHtml"][:200])
+check("등록 성공 → 목록에서 내 행 강조(me)·폼 숨김·PIN칸 비움·오류 숨김",
+      'wg-rk-row me' in rs["listHtml"] and '<em>나</em>' in rs["listHtml"]
+      and rs["formHidden"] is True and r1.eval("__els['wg-rk-pin'].value") == ""
+      and rs["errHidden"] is True and rs["busy"] is False)
+
+# (4) 닉네임 중복/PIN 불일치 → 서버 메시지 그대로 안내
+r2 = make_ctx("hit-ok")
+r2.eval("__rankHandler = function(u, o){ if((o.method || 'GET') === 'POST') return {ok:true, body:{ok:false, error:'nick_taken', message:'이미 사용 중인 닉네임이거나 PIN이 달라요'}}; return {ok:true, body:{ok:true, top:[], total:0, me:null}}; };")
+r2.eval("window.__KG_WEB.rankOpen(); __els['wg-rk-nick'].value = '테스트유저'; __els['wg-rk-pin'].value = '9999';")
+r2.eval("__els['wg-rk-submit']._listeners['click'][0]()")
+rs2 = rank_state(r2)
+check("PIN 불일치 → '이미 사용 중인 닉네임이거나 PIN이 달라요' 표시·프로필 저장 안 함",
+      rs2["err"] == "이미 사용 중인 닉네임이거나 PIN이 달라요" and rs2["errHidden"] is False
+      and rs2["profile"] is None, rs2["err"])
+
+# (5) 문제 세트 완료(result) 시 자동 갱신 · 같은 기록은 다시 올리지 않음
+r3 = make_ctx("hit-ok")
+r3.eval("__rankHandler = function(u, o){ if((o.method || 'GET') === 'POST') return {ok:true, body:{ok:true, top:[], total:1, me:{rank:1, nick:'문법왕', xp:450, doneCount:2, streak:5}}}; return {ok:true, body:{ok:true, top:[], total:1, me:null}}; };")
+r3.eval("localStorage.setItem('kg.rank.v1', JSON.stringify({nick:'문법왕', pinHash:'aaaaaaaaaaaaaaaa', last:'300:1:5'}));"
+        "localStorage.setItem('kg.v1.xp', '450');"
+        "var st = window.__KG.STAGES;"
+        "localStorage.setItem('kg.v1.stage.' + st[0].id + '.done', '1');"
+        "localStorage.setItem('kg.v1.stage.' + st[1].id + '.done', '1');"
+        "localStorage.setItem('kg.v1.stage.' + st[0].id + '.streak', '5');")
+stats = json.loads(r3.eval("JSON.stringify(window.__KG_WEB.rankStats())"))
+check("rankStats: kg.v1.xp·완료 단계 수·최고 연속 정답 집계", stats == {"xp": 450, "doneCount": 2, "streak": 5}, stats)
+r3.eval("window.__KG.setView('quiz'); window.__KG_WEB.screenChanged();")
+check("퀴즈 시작 시에는 순위표로 올리지 않음", len(rank_calls(r3)) == 0, rank_calls(r3))
+r3.eval("window.__KG.setView('result'); window.__KG_WEB.screenChanged();")
+cs3 = rank_calls(r3)
+pb3 = json.loads(cs3[-1]["body"]) if cs3 and cs3[-1]["method"] == "POST" else {}
+check("문제 세트 완료(result) → 자동 POST(450 XP·완료 2·연속 5)",
+      len(cs3) == 1 and cs3[0]["method"] == "POST" and pb3.get("xp") == 450
+      and pb3.get("doneCount") == 2 and pb3.get("streak") == 5 and pb3.get("nick") == "문법왕", pb3)
+rs3 = rank_state(r3)
+check("자동 갱신 후 프로필 last=450:2:5 (같은 기록은 다시 안 올림)",
+      rs3["profile"]["last"] == "450:2:5", rs3["profile"])
+r3.eval("window.__KG.setView('map'); window.__KG_WEB.screenChanged(); window.__KG.setView('result'); window.__KG_WEB.screenChanged();")
+check("같은 점수로 다시 result가 되어도 POST 반복 안 함", len(rank_calls(r3)) == 1, rank_calls(r3))
+
+# (6) 순위표 열 때: 등록된 기기면 최신으로 갱신 후 순위 · 내 순위 표시 · 연결 해제
+me_resp = {"ok": True, "top": [
+    {"rank": 1, "nick": "문법왕", "xp": 450, "doneCount": 2, "streak": 5},
+], "total": 1, "me": {"rank": 1, "nick": "문법왕", "xp": 450, "doneCount": 2, "streak": 5}}
+r3.eval("localStorage.setItem('kg.rank.v1', JSON.stringify({nick:'문법왕', pinHash:'aaaaaaaaaaaaaaaa', last:'1:0:0'}));"
+        "__rankHandler = function(u, o){ if((o.method || 'GET') === 'POST') return {ok:true, body: " + json.dumps(me_resp) + "}; return {ok:true, body: " + json.dumps(me_resp) + "}; };")
+r3.eval("__els['wg-rank-open']._listeners['click'][0]()")
+rs3 = rank_state(r3)
+cs3 = rank_calls(r3)
+check("순위표 열기: 점수가 바뀌었으면 먼저 POST 갱신 → 이어서 GET 조회",
+      len(cs3) == 3 and cs3[1]["method"] == "POST" and cs3[2]["method"] == "GET"
+      and "action=rank&nick=" in cs3[2]["url"], [(c["method"], c["url"][-60:]) for c in cs3])
+check("순위표 열기: 내 순위 카드·내 행 강조 표시",
+      rs3["open"] is True and "1위" in rs3["meHtml"] and "문법왕" in rs3["meHtml"]
+      and 'wg-rk-row me' in rs3["listHtml"] and rs3["formHidden"] is True)
+r3.eval("window.__KG_WEB.rankAction('unlink')")
+rs3 = rank_state(r3)
+check("'다른 닉네임으로 바꾸기' → 기기 연결 해제·등록 폼 다시 표시",
+      rs3["profile"] is None and rs3["formHidden"] is False)
+r3.eval("__els['wg-rank']._listeners['click'][0]({target:{closest:function(sel){ return sel === '[data-wg-rk-close]' ? {} : null; }}})")
+rs3 = rank_state(r3)
+check("바깥(scrim)/닫기 클릭 → 순위표 창 닫힘·스크롤 잠금 해제",
+      rs3["open"] is False and r3.eval("__docEl.classList.contains('wg-noscroll')") is False)
+
+# (7) fetch 실패(네트워크·CORS) 시 JSONP(<script>)로 재시도
+r4 = make_ctx("hit-ok")
+r4.eval("__rankHandler = function(){ return {networkFail:true}; };"
+        "localStorage.setItem('kg.rank.v1', JSON.stringify({nick:'문법왕', pinHash:'bbbbbbbbbbbbbbbb', last:''}));"
+        "localStorage.setItem('kg.v1.xp', '120');")
+r4.eval("window.__KG_WEB.rankPush(false, function(){});")
+src4 = r4.eval("__scripts.length ? __scripts[0].src : ''")
+check("POST 실패 시 JSONP 재시도: action=submit·callback·점수 파라미터",
+      "action=submit" in src4 and "callback=__kgRankCb" in src4 and "nick=" in src4
+      and "pinHash=bbbbbbbbbbbbbbbb" in src4 and "xp=120" in src4, src4[:160])
+if src4 and "callback=" in src4:
+    cb_name = urllib.parse.parse_qs(urllib.parse.urlparse(src4).query)["callback"][0]
+    r4.eval("window[" + json.dumps(cb_name) + "]({ok:true, top:[], total:1, me:{rank:1, nick:'문법왕', xp:120, doneCount:0, streak:0}})")
+    rs4 = rank_state(r4)
+    check("JSONP 응답으로도 프로필 last 갱신(120:0:0)", rs4["profile"]["last"] == "120:0:0", rs4["profile"])
+else:
+    check("JSONP 응답으로도 프로필 last 갱신(120:0:0)", False, "script 없음")
+r4.eval("__scripts.length = 0; window.__KG_WEB.rankRefresh(false);")
+src4b = r4.eval("__scripts.length ? __scripts[0].src : ''")
+check("GET 실패 시 JSONP로 순위 조회 재시도",
+      "action=rank" in src4b and "callback=__kgRankCb" in src4b and "nick=" in src4b, src4b[:160])
 
 # ============================================================
 # 5. 동기화 스크립트 재현성 (원본 → 웹 재생성)
