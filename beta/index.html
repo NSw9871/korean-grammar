@@ -721,16 +721,18 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
   box-shadow:0 8px 0 #D8CCAE, 0 16px 20px -12px rgba(32,37,43,.4), inset 0 3px 0 #fff, inset 0 -5px 0 rgba(0,0,0,.06);
   transition:transform .12s ease, box-shadow .12s ease, filter .2s ease;overflow:visible}
 .node:active{transform:translateY(6px);box-shadow:0 2px 0 #D8CCAE, inset 0 3px 0 #fff, inset 0 -2px 0 rgba(0,0,0,.06)}
-.node-wrap.locked .node{background:linear-gradient(180deg,#F4EFE2 0%,#E5DCC6 100%);color:var(--muted);border:0;box-shadow:0 7px 0 #D2C7AB, inset 0 2px 0 #fff, inset 0 -4px 0 rgba(0,0,0,.05);opacity:.92}
-.node-wrap.open .node{border:0;color:var(--u-main);background:linear-gradient(180deg,#FFFFFF 0%,#F6F0DE 100%);box-shadow:0 8px 0 color-mix(in srgb, var(--u-main) 70%, #6a7a6e), 0 16px 20px -12px rgba(32,37,43,.4), inset 0 3px 0 #fff, inset 0 -5px 0 rgba(0,0,0,.06)}
+.node-wrap.locked .node{background:linear-gradient(180deg,#F0F2F5 0%,#D6DBE1 100%);color:#5A636D;border:0;box-shadow:0 7px 0 #AEB6C0, inset 0 2px 0 #fff, inset 0 -4px 0 rgba(0,0,0,.06);opacity:.95}
+.node-wrap.open .node{border:3px solid var(--u-main);color:var(--u-main);background:linear-gradient(180deg,#FFFFFF 0%,#E9F5EE 100%);box-shadow:0 8px 0 color-mix(in srgb, var(--u-main) 70%, #6a7a6e), 0 16px 20px -12px rgba(32,37,43,.4), inset 0 3px 0 #fff, inset 0 -5px 0 rgba(0,0,0,.06)}
 .node .cnt{bottom:-10px;font-size:9px;padding:1px 6px;background:var(--paper);box-shadow:0 1px 0 var(--line)}
 .node .ni{font-size:31px;line-height:1;display:block;transform:translateY(-1px)}
 .node-wrap .sp-tag{position:absolute;top:-9px;left:-12px;z-index:3;font-size:9.5px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--u-main);border-radius:8px;padding:2px 6px;box-shadow:0 2px 0 var(--u-main-d);transform:rotate(-8deg)}
 
 /* 1회차 에메랄드 */
-.node-wrap.done.tier-1 .node{background:linear-gradient(180deg,#63CD9B 0%,#2F6B4F 100%);color:#fff;
-  box-shadow:0 8px 0 #1E4A36, 0 16px 22px -12px rgba(30,74,54,.6), inset 0 3px 0 rgba(255,255,255,.36), inset 0 -5px 0 rgba(0,0,0,.18)}
-.node-wrap.done.tier-1 .node:active{box-shadow:0 2px 0 #1E4A36, inset 0 3px 0 rgba(255,255,255,.36)}
+.node-wrap.done.tier-1 .node{background:linear-gradient(180deg,#6FE3AE 0%,#2FA56F 46%,#1F6B4A 100%);color:#fff;
+  box-shadow:0 8px 0 #144B33, 0 16px 22px -12px rgba(20,75,51,.6), inset 0 3px 0 rgba(255,255,255,.45), inset 0 -5px 0 rgba(0,0,0,.2)}
+.node-wrap.done.tier-1 .node::after{content:"";position:absolute;left:10px;right:10px;top:6px;height:30%;border-radius:50%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+.node-wrap.done.tier-1 .node:active{box-shadow:0 2px 0 #144B33, inset 0 3px 0 rgba(255,255,255,.45)}
 .node-wrap.done.tier-1 .cnt{background:#E7F1E8;color:#22503B;border-color:#9BD9BD}
 
 /* 2회차 은색 (Silver Shimmer) */
@@ -769,11 +771,12 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
 .node-wrap .bubble::after{border-top-color:var(--u-main)}
 @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
 
-/* 스페셜 노드는 살짝 다른 결 */
-.node-wrap.sp.done.tier-1 .node{background:linear-gradient(180deg,#7AC3F0 0%,#2E68A8 100%);box-shadow:0 8px 0 #1E4470, 0 16px 22px -12px rgba(30,68,112,.55), inset 0 3px 0 rgba(255,255,255,.4), inset 0 -5px 0 rgba(0,0,0,.18)}
-.node-wrap.sp.open .node{color:#2E5E92;box-shadow:0 8px 0 #8AA9CC, 0 16px 20px -12px rgba(32,37,43,.4), inset 0 3px 0 #fff, inset 0 -5px 0 rgba(0,0,0,.06)}
-.node-wrap.sp.done.tier-2 .node{background:linear-gradient(180deg,#FFFFFF 0%,#DCE8F5 36%,#A9BED8 70%,#839BB8 100%)}
+/* 스페셜 노드도 회차 색(에메랄드·은색·금색)을 그대로 따르고, 아이콘·배지(💬📻📖✍️)로 구분한다 */
 .node-wrap.sp .cnt{font-size:9px}
+@media (prefers-color-scheme: dark){
+  .node-wrap.locked .node{background:linear-gradient(180deg,#2A3339 0%,#1E262B 100%);color:#8E9AA2;box-shadow:0 7px 0 #12181C, inset 0 2px 0 rgba(255,255,255,.06), inset 0 -4px 0 rgba(0,0,0,.25);opacity:1}
+  .node-wrap.open .node{background:linear-gradient(180deg,#26342C 0%,#1A2620 100%);box-shadow:0 8px 0 color-mix(in srgb, var(--u-main) 55%, #0d1410), 0 16px 20px -12px rgba(0,0,0,.55), inset 0 3px 0 rgba(255,255,255,.14), inset 0 -5px 0 rgba(0,0,0,.3)}
+}
 
 /* ---------- 단계 카드(stop) ---------- */
 .stop{border-radius:16px;padding:9px 11px 10px;background:color-mix(in srgb, var(--paper) 92%, var(--wash));box-shadow:0 3px 0 var(--line), 0 10px 16px -14px rgba(32,37,43,.4)}
@@ -805,6 +808,33 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
 .tag.sp{background:linear-gradient(180deg,#5FA8E0,#2E68A8);color:#fff}
 
 /* ---------- 회차 시트 ---------- */
+.tiergrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.tiercell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 9px;border-radius:13px;background:var(--wash);border:1.5px solid var(--line);text-align:center;min-width:0}
+.tiercell .orb{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;font-family:var(--display);color:#fff;margin-bottom:2px}
+.tiercell.t1 .orb{background:linear-gradient(180deg,#63CD9B,#2F6B4F);box-shadow:0 2px 0 #1E4A36}
+.tiercell.t2 .orb{background:linear-gradient(180deg,#F4F7FB,#9DAABD);color:#26313D;box-shadow:0 2px 0 #758396}
+.tiercell.t3 .orb{background:linear-gradient(180deg,#FFE28A,#D69A16);color:#3D2A05;box-shadow:0 2px 0 #8A5D0A}
+.tiercell .tn{font-family:var(--display);font-size:14.5px;letter-spacing:-.01em;line-height:1.15;color:var(--ink)}
+.tiercell .tsub{font-size:10px;font-weight:700;line-height:1.2;color:var(--muted);white-space:nowrap}
+.tiercell .tq{font-size:10.5px;font-weight:700;line-height:1.2;color:var(--muted);white-space:nowrap}
+.tiercell .ts{margin-top:3px;font-size:11px;font-weight:800;line-height:1.2;color:var(--muted);white-space:nowrap}
+.tiercell.done{background:var(--paper)}
+.tiercell.t1.done{border-color:color-mix(in srgb,var(--u-main) 45%,var(--line))}
+.tiercell.t2.done{border-color:#AEBCCD}
+.tiercell.t3.done{border-color:#E3B53C}
+.tiercell.t1.done .ts{color:var(--chalk)}
+.tiercell.t2.done .ts{color:#33475E}
+.tiercell.t3.done .ts{color:#7A5206}
+.tiercell.now{border-color:var(--u-main);background:var(--u-soft)}
+.tiercell.now .ts{color:var(--u-main)}
+.tiercell .ta{font-size:10px;font-weight:800;line-height:1.2;color:var(--u-main);white-space:nowrap}
+button.tiercell{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;cursor:pointer;box-shadow:0 2px 0 var(--line);transition:transform .1s ease, box-shadow .1s ease, border-color .12s ease}
+button.tiercell:active{transform:translateY(2px);box-shadow:none;border-color:var(--u-main)}
+button.tiercell:focus-visible{outline:2px solid var(--u-main);outline-offset:2px}
+@media (prefers-color-scheme: dark){
+  .tiercell.t2.done .ts{color:#C6D6E8}
+  .tiercell.t3.done .ts{color:#FFE08A}
+}
 .tierlist{display:flex;flex-direction:column;gap:7px;margin:0 0 12px}
 .tierrow{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:13px;background:var(--wash);border:1px solid var(--line)}
 .tierrow .orb{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;font-family:var(--display);color:#fff}
@@ -977,6 +1007,31 @@ u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 1px 1px;fo
 .stk-resitem .pos{font-weight:800;color:var(--chalk)}
 .stk-resitem.no .pos{color:var(--ink)}
 .stk-resitem .mine{margin-left:auto;font-family:var(--hand);font-size:11.5px;color:var(--coral);white-space:nowrap}
+
+/* ---------- 🧪 새 단계 바로 테스트 바 ---------- */
+.quicktest{margin:0 0 12px;padding:10px 11px 11px;border-radius:16px;
+  background:linear-gradient(180deg,var(--paper),var(--wash));border:1.5px dashed color-mix(in srgb,var(--u-main) 55%,var(--line));box-shadow:0 3px 0 var(--line)}
+.qt-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.qt-head b{font-family:var(--display);font-size:13.5px;letter-spacing:-.01em;line-height:1.2;color:var(--ink)}
+.qt-head span{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.qt-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.qt-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:7px 2px 8px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);box-shadow:0 2px 0 var(--line);font-size:11px;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--ink);white-space:nowrap;transition:transform .1s ease, box-shadow .1s ease, border-color .12s ease;min-width:0}
+.qt-btn .qi{font-size:19px;line-height:1}
+.qt-btn:active{transform:translateY(2px);box-shadow:none;border-color:var(--u-main)}
+.qt-btn:focus-visible{outline:2px solid var(--u-main);outline-offset:2px}
+@media (prefers-color-scheme: dark){
+  .quicktest{box-shadow:0 3px 0 #0b0f11}
+}
+@media (max-width:350px){
+  .qt-row{gap:4px}
+  .qt-btn{font-size:10px}
+}
+.locknote{margin:0 0 10px;padding:9px 11px;border-radius:12px;background:var(--u-soft);border:1px dashed color-mix(in srgb,var(--u-main) 55%,var(--line));font-size:12px;line-height:1.5;font-weight:700;color:var(--ink)}
+.locknote b{color:var(--u-main)}
+/* ---------- ⚡ 스피드 보너스 ---------- */
+.fb .head .speedbonus{display:inline-block;margin-left:4px;padding:1px 6px 2px;border-radius:999px;background:var(--chalk-soft);color:var(--chalk);font-size:11.5px;font-weight:900;letter-spacing:.01em;vertical-align:1px}
+.xpline{margin:-6px 0 16px;padding:8px 10px;border-radius:12px;background:var(--wash);border:1px solid var(--line);font-size:12px;font-weight:700;line-height:1.45;color:var(--muted);text-align:center}
+.xpline b{color:var(--chalk);font-weight:900}
 
 @media (prefers-reduced-motion: reduce){
   .node-wrap.done.tier-2 .node,.node-wrap.done.tier-3 .node,.node-wrap .bubble,.mchar,.deco,.chip.hearts-chip.unlimited,.stk-card,.stk-fb{animation:none !important}
@@ -1461,7 +1516,7 @@ function renderStatus(){
     return '<div class="statusbar"'+(uq ? ' data-unit="'+uq+'"' : '')+'>'+
       '<div class="brand"><span class="bt">'+esc(run.mode === "review" ? "오답 복습" : (st ? st.title : ""))+'</span>'+
       '<em>'+(run.mode === "review" ? "" : "· "+(run.i+1)+"/"+run.len)+'</em></div>'+
-      '<span class="chip xp xpwrap">⚡ '+xp()+(okNow && last.gain > 0 ? '<span class="xpfloat">+'+last.gain+' XP</span>' : '')+'</span>'+
+      '<span class="chip xp xpwrap">⚡ '+xp()+(okNow && last.gain > 0 ? '<span class="xpfloat">+'+last.gain+' XP'+(last.speed ? ' ⚡+'+last.speed : '')+'</span>' : '')+'</span>'+
       '<span class="chip fire'+(okNow && run.streak >= 3 ? " pulse" : "")+'">🔥 '+run.streak+'</span>'+
       heartChipHTML({ lost:lostHurt, hurt:lostHurt, free:!!run.free })+
       soundToggleHTML()+
@@ -1630,6 +1685,49 @@ function charLayer(){
   return out;
 }
 
+/* ---------- 🧪 새 단계 바로 테스트 (베타) ---------- */
+function firstSpStage(kind){
+  for(var i=0;i<STAGES.length;i++){ if(STAGES[i].sp === kind) return STAGES[i]; }
+  return null;
+}
+function firstStackItem(){
+  for(var i=0;i<STAGES.length;i++){
+    var arr = STAGES[i].items || [];
+    for(var j=0;j<arr.length;j++){ if(arr[j].type === "stack") return { stage: STAGES[i], item: arr[j] }; }
+  }
+  return null;
+}
+function quickTestTargets(){
+  var stack = firstStackItem();
+  var d = firstSpStage("dialog"), r = firstSpStage("radio"), b = firstSpStage("book"), w = firstSpStage("write");
+  return {
+    stack: stack ? { stageId: stack.stage.id, itemId: stack.item.id } : null,
+    dialog: d ? d.id : null,
+    radio: r ? r.id : null,
+    book: b ? b.id : null,
+    write: w ? w.id : null
+  };
+}
+function quickTestBarHTML(){
+  var t = quickTestTargets();
+  var btns = [];
+  if(t.stack) btns.push({ n:t.stack.stageId, item:t.stack.itemId, ic:"🃏", lb:"카드 더미" });
+  if(t.dialog != null) btns.push({ n:t.dialog, ic:"💬", lb:"대화" });
+  if(t.radio != null) btns.push({ n:t.radio, ic:"📻", lb:"라디오" });
+  if(t.book != null) btns.push({ n:t.book, ic:"📖", lb:"책 읽기" });
+  if(t.write != null) btns.push({ n:t.write, ic:"✍️", lb:"글쓰기" });
+  if(!btns.length) return "";
+  var html = '<section class="quicktest" aria-label="새 단계 바로 테스트">'+
+    '<div class="qt-head"><b>🧪 새 단계 바로 테스트</b><span>잠금·하트 없이 바로 열려요</span></div>'+
+    '<div class="qt-row">';
+  btns.forEach(function(b){
+    html += '<button class="qt-btn" data-act="test-start" data-n="'+b.n+'"'+(b.item ? ' data-item="'+b.item+'"' : '')+' aria-label="'+esc(b.lb)+' 바로 테스트">'+
+      '<span class="qi" aria-hidden="true">'+b.ic+'</span><span>'+esc(b.lb)+'</span></button>';
+  });
+  html += '</div></section>';
+  return html;
+}
+
 function renderMap(){
   var openStage = null;
   for(var i=0;i<STAGES.length;i++){ if(!isDone(STAGES[i].id)){ openStage = STAGES[i]; break; } }
@@ -1642,6 +1740,7 @@ function renderMap(){
 
   var html = '<div class="screen">';
   html += shareBarHTML();
+  html += quickTestBarHTML();
   html += '<div class="hero">'+
     '<div class="stamp">'+STAGES.length+' COURSE</div>'+
     '<div class="k">🧪 베타 · 1단계 품사 · 은색·금색 도전</div>'+
@@ -1855,7 +1954,7 @@ function renderQuiz(){
       (st && st.sp ? '<span class="tag sp">'+spIcon(st)+' '+spLabel(st)+'</span>' : '')+
       (isReview ? '' : '<span class="tag tier t'+(run.tier||1)+'">'+(run.tier||1)+'회차 '+tierLabel(run.tier||1)+'</span>')+
       (it.tag ? '<span class="tag">'+esc(it.tag)+'</span>' : '')+
-      (run.free ? '<span class="tag ok">복습 · 하트 차감 없음</span>' : '')+
+      (run.mode === "test" ? '<span class="tag ok">🧪 테스트 · 하트 차감 없음</span>' : (run.free ? '<span class="tag ok">복습 · 하트 차감 없음</span>' : ''))+ 
     '</div>';
 
   if(it.type === "stack"){
@@ -1984,6 +2083,7 @@ function renderWrite(it, answered){
 /* ---------- 🃏 카드 더미(stack) ---------- */
 function renderStack(it, answered){
   var d = draft || { idx:0, results:[], correct:0, locked:false, done:false };
+  var deck = d.cards || it.cards;   /* 시작 때 섞은 카드 순서(없으면 원본 순서) */
   var done = answered || d.done;
   if(done){
     var results = d.results || [];
@@ -1997,21 +2097,21 @@ function renderStack(it, answered){
       '</li>';
     }).join("");
     return '<div class="stk-done">'+
-      '<div class="stk-summary"><b>'+d.correct+' / '+it.cards.length+'</b> 정답! '+(d.correct>=4?'잘 넘겼어요 🎉':'한 장씩 다시 기억해 봐요')+'</div>'+
+      '<div class="stk-summary"><b>'+d.correct+' / '+deck.length+'</b> 정답! '+(d.correct>=4?'잘 넘겼어요 🎉':'한 장씩 다시 기억해 봐요')+'</div>'+
       '<ul class="stk-reslist">'+list+'</ul>'+
     '</div>';
   }
   var idx = d.idx || 0;
-  var deck = "";
-  for(var k=idx;k<it.cards.length;k++){
-    var c = it.cards[k];
-    deck += '<article class="stk-card" data-pos="'+(k-idx)+'" data-k="'+k+'">'+
+  var deckHTML = "";
+  for(var k=idx;k<deck.length;k++){
+    var c = deck[k];
+    deckHTML += '<article class="stk-card" data-pos="'+(k-idx)+'" data-k="'+k+'">'+
       '<div class="stk-chead"><span class="stk-cno">'+pad2(k+1)+'</span><span class="stk-cq">'+esc(it.prompt || "이 단어의 품사는?")+'</span></div>'+
       '<div class="stk-cbody"><div class="stk-cword">'+esc(c.word)+'</div><div class="stk-cex">'+rich(c.ex)+'</div></div>'+
     '</article>';
   }
   var dots = "";
-  for(var j=0;j<it.cards.length;j++){
+  for(var j=0;j<deck.length;j++){
     var cl = "";
     if(j < idx) cl = d.results[j] && d.results[j].ok ? "ok" : "no";
     else if(j === idx) cl = "now";
@@ -2021,10 +2121,10 @@ function renderStack(it, answered){
     return '<button class="stk-choice" data-act="stack-pick" data-v="'+esc(pos)+'">'+esc(pos)+'</button>';
   }).join("");
   return '<div class="stk-ui">'+
-    '<div class="stk-bar"><span class="stk-count" id="stkCount">'+Math.min(idx+1, it.cards.length)+' / '+it.cards.length+'</span>'+
+    '<div class="stk-bar"><span class="stk-count" id="stkCount">'+Math.min(idx+1, deck.length)+' / '+deck.length+'</span>'+
       '<div class="stk-dots" id="stkDots">'+dots+'</div>'+
       '<span class="stk-score">맞힘 <b id="stkScore">'+(d.correct||0)+'</b></span></div>'+
-    '<div class="stk-wrap"><div class="stk-deck" id="stkDeck">'+deck+'</div></div>'+
+    '<div class="stk-wrap"><div class="stk-deck" id="stkDeck">'+deckHTML+'</div></div>'+
     '<div class="stk-fb" id="stkFb" role="status" aria-live="polite"><span class="stk-fbbadge" id="stkFbBadge"></span><div class="stk-fbtext"><span class="stk-fbtitle" id="stkFbTitle"></span><span class="stk-fbexp" id="stkFbExp"></span></div></div>'+
     '<div class="stk-choices" id="stkChoices" role="group" aria-label="보기">'+choices+'</div>'+
     '<p class="hint">보기를 고르면 맨 위 카드가 휙 넘어가요</p>'+
@@ -2405,7 +2505,7 @@ function renderFeedback(){
       '<div class="head">'+
         '<span class="badge">'+(ok?"✓":"!")+'</span>'+
         '<h4>'+esc(head)+'</h4>'+
-        (ok ? '<span class="gain">+'+last.gain+' XP</span>'
+        (ok ? '<span class="gain">+'+last.gain+' XP'+(last.speed ? ' <span class="speedbonus" title="빠른 정답 보너스">⚡ +'+last.speed+'</span>' : '')+'</span>'
             : (run.free ? '<span class="gain" style="color:var(--coral)">복습</span>' : '<span class="gain" style="color:var(--coral)">'+(heartsSync(nowMs()).unlimited?"하트 무제한":"♥ -1")+'</span>'))+
       '</div>'+
       answerLine+
@@ -2476,7 +2576,7 @@ function renderResult(){
   if(celebrate) html += confettiHTML((isReview ? "review" : "stage"+run.stageId+"t"+played)+"-"+run.correct+"-"+answeredN, pct === 100 ? 26 : 18);
   html += '<div class="qhead" style="margin-bottom:4px"><button class="back" data-act="back-map">←</button>'+
     '<div class="meta" style="text-align:left"><b>'+esc(title)+'</b><span>'+
-    esc(isReview ? "오답 복습 결과" : (curSt ? (curSt.title + (run.mode === "stage" ? " · " + played + "회차 " + tierLabel(played) : "")) : ""))+'</span></div></div>';
+    esc(isReview ? "오답 복습 결과" : (curSt ? (curSt.title + (run.mode === "stage" ? " · " + played + "회차 " + tierLabel(played) : (run.mode === "test" ? " · 🧪 테스트" : ""))) : ""))+'</span></div></div>';
   html += '<div class="big">'+pct+'<small>%</small></div>';
   html += '<p class="cap">'+run.correct+' / '+answeredN+' 문항 정답'+
     (run.reason === "hearts" ? " · 하트 소진으로 중단" : (stopped ? " · 중단" : ""))+'</p>';
@@ -2492,6 +2592,7 @@ function renderResult(){
     '<div class="stat"><b>'+run.bestStreak+'</b><span>최고 연속</span></div>'+
     '<div class="stat"><b>'+run.wrong.length+'</b><span>틀린 문항</span></div>'+
   '</div>';
+  html += '<div class="xpline">⚡ 속도 보너스 <b>+'+(run.speedGained||0)+' XP</b>'+(run.speedGained ? ' 포함 · 획득 XP '+((run.gained||0))+' XP' : ' · 빠르게 맞히면 보너스 XP')+'</div>';
 
   if(run.wrong.length){
     html += '<div class="reviewlist"><h5>다시 볼 문항</h5><ul>';
@@ -2518,14 +2619,14 @@ function renderResult(){
     }
   }else if(run.mode === "stage"){
     if(played < 3){
-      var ntLbl = played === 1 ? "2회차 은색 도전 →" : "3회차 금색 도전 →";
+      var ntLbl = played === 1 ? "중급(2회차) 도전 →" : "심화(3회차) 도전 →";
       if(canPlayNext){
         html += '<button class="btn primary" data-act="next-tier" style="margin-bottom:8px">'+ntLbl+'</button>';
       }else{
         html += '<button class="btn ghost waiting" data-act="next-tier" style="margin-bottom:8px"><span>'+ntLbl.replace(" →","")+' (<span class="js-heart-remain">'+remainR+'</span> 후 가능)</span></button>';
       }
       if(nextSt){
-        html += '<button class="btn ghost" data-act="next-stage" style="margin-bottom:8px">다음 단계 건너뛰기 →</button>';
+        html += '<button class="btn ghost" data-act="next-stage" style="margin-bottom:8px">다음 단계로 →</button>';
       }
     }else if(nextSt){
       if(isDone(nextSt.id) || canPlayNext){
@@ -2535,6 +2636,8 @@ function renderResult(){
       }
     }
     html += '<button class="btn ghost" data-act="start-tier" data-n="'+run.stageId+'" data-t="'+played+'" style="margin-bottom:8px">'+(played === 3 ? "금색 복습 다시 하기" : "이 회차 다시 풀기")+'</button>';
+  }else if(run.mode === "test"){
+    html += '<button class="btn ghost" data-act="test-start" data-n="'+run.stageId+'"'+(run.testItem ? ' data-item="'+run.testItem+'"' : '')+' style="margin-bottom:8px">🧪 테스트로 다시 풀기</button>';
   }
   if(run.wrong.length){
     html += '<button class="btn '+(stopped?"ghost":"coral")+'" data-act="review-now" style="margin-bottom:8px">틀린 문항만 다시 풀기</button>';
@@ -2560,41 +2663,55 @@ function renderSheet(){
     var nowS = nowMs();
     var hsS = heartsSync(nowS);
     var unlim = hsS.unlimited;
+    var lockedS = !isOpen(s.id);
     var challenge = nt > cur;
     var blockedS = challenge && !unlim && hsS.hearts <= 0;
     var remS = fmtMMSS(heartRemainFrom(hsS, nowS));
-    var primaryLabel = nt === 1 ? "1회차 기본 도전" : nt === 2 ? (cur >= 3 ? "2회차 은색 복습" : "2회차 은색 도전") : (cur >= 3 ? "3회차 금색 복습" : "3회차 금색 도전");
+    var primaryLabel = nt === 1 ? "기본(1회차) 도전" : nt === 2 ? (cur >= 3 ? "중급(2회차) 복습" : "중급(2회차) 도전") : (cur >= 3 ? "심화(3회차) 복습" : "심화(3회차) 도전");
     var primaryS;
     if(blockedS){
       primaryS = '<div class="heartbox">하트가 모두 떨어졌어요! <span class="js-heart-remain">'+remS+'</span> 뒤에 1개가 채워져요. 기다리는 동안 이미 푼 단계를 복습하거나 링크를 공유해 보세요!</div>'+
-        '<button class="btn ghost waiting" data-act="start" data-n="'+s.id+'"><span>하트 충전 후 시작 (<span class="js-heart-remain">'+remS+'</span> 후 가능)</span></button>';
+        '<button class="btn ghost waiting" data-act="start" data-n="'+s.id+'" style="margin-bottom:8px"><span>하트 충전 후 시작 (<span class="js-heart-remain">'+remS+'</span> 후 가능)</span></button>';
     }else{
-      primaryS = '<button class="btn primary" data-act="start" data-n="'+s.id+'">'+primaryLabel+' · '+arr.length+'문항</button>';
+      primaryS = '<button class="btn primary" data-act="start" data-n="'+s.id+'" style="margin-bottom:8px">'+primaryLabel+' · '+arr.length+'문항</button>';
     }
-    var rows = [1,2,3].map(function(t){
+    var tierWord = [null, "기본", "중급", "심화"];
+    var tierColorName = [null, "에메랄드", "은색", "금색"];
+    var cells = [1,2,3].map(function(t){
       var doneT = cur >= t;
+      var isNextT = (t === nt) && !doneT;
+      var canTap = !lockedS && (doneT || isNextT);   /* 완료한 회차는 복습으로, 도전 차례는 새 도전으로 바로 시작 */
       var cnt = tierItems(s, t).length;
       var bestT = num(K.best(s.id, t));
-      var desc = t === 1 ? "기본 문제" : t === 2 ? "응용·함정 강화" : "심화·복합 분석";
-      var stTxt = doneT ? (bestT ? "완료 " + bestT + "%" : "완료") : (t === nt ? "도전 차례" : "잠김");
-      return '<div class="tierrow t'+t+(doneT?' done':'')+(t===nt&&!doneT?' now':'')+'">'+
-        '<span class="orb">'+t+'</span>'+
-        '<div class="tl"><b>'+t+'회차 '+tierLabel(t)+'</b><span>'+desc+' · '+cnt+'문항</span></div>'+
+      var stTxt = doneT ? (bestT ? "완료 " + bestT + "%" : "완료") : (isNextT ? "도전 차례" : "잠김");
+      var cls = "tiercell t"+t+(doneT?' done':'')+(isNextT?' now':'')+(canTap?' tap':'');
+      var inner = '<span class="orb">'+t+'</span>'+
+        '<b class="tn">'+tierWord[t]+'</b>'+
+        '<span class="tsub">'+t+'회차 '+tierColorName[t]+'</span>'+
+        '<span class="tq">'+cnt+'문항</span>'+
         '<span class="ts">'+stTxt+'</span>'+
-      '</div>';
+        (canTap ? '<span class="ta">'+(doneT ? "다시 풀기 ▸" : "시작 ▸")+'</span>' : '');
+      return canTap
+        ? '<button type="button" class="'+cls+'" data-act="start-tier" data-n="'+s.id+'" data-t="'+t+'" aria-label="'+tierWord[t]+' '+t+'회차 '+(doneT ? "다시 풀기" : "도전 시작")+'">'+inner+'</button>'
+        : '<div class="'+cls+'">'+inner+'</div>';
     }).join("");
     var testBtns = [1,2,3].map(function(t){
       return '<button class="btn ghost" data-act="start-tier" data-n="'+s.id+'" data-t="'+t+'">'+t+'회차 '+tierLabel(t)+'</button>';
     }).join("");
+    var quickTestS = '<button class="btn '+(lockedS ? "primary" : "ghost")+'" data-act="test-start" data-n="'+s.id+'" style="margin-bottom:8px">🧪 테스트로 바로 풀기</button>';
     return '<div class="scrim" data-act="close-sheet"></div><div class="sheet" data-unit="'+(s.unit||1)+'">'+
       '<div class="grip"></div>'+
       '<button class="close" data-act="close-sheet">✕</button>'+
       '<h3>'+stageNo(s)+'단계 · '+esc(s.title)+'</h3>'+
       '<p class="sub">'+(s.sp ? spIcon(s)+' '+spLabel(s)+' 스페셜 · ' : '')+esc(unitInfo(s.unit||1).name)+' · '+esc(s.sub)+'</p>'+
-      '<div class="tierlist">'+rows+'</div>'+
-      (cur > 0 ? '<p class="sheetnote">이미 끝낸 회차를 다시 풀면 하트는 차감되지 않아요. 다음 회차 도전만 하트가 필요해요.</p>' : '')+
+      /* 1) 도전 버튼(메인 CTA) — 잠긴 단계는 테스트로 바로 풀기 */
+      (lockedS ? quickTestS : primaryS)+
+      /* 2) 30초 개념 카드 먼저 보기 */
       '<button class="btn ghost" data-act="concept" data-n="'+s.id+'" style="margin-bottom:8px">30초 개념 카드 먼저 보기</button>'+
-      primaryS+
+      /* 3) 회차 3개 한 줄 3열 */
+      '<div class="tiergrid">'+cells+'</div>'+
+      (cur > 0 ? '<p class="sheetnote">이미 끝낸 회차를 다시 풀면 하트는 차감되지 않아요. 다음 회차 도전만 하트가 필요해요.</p>' : '')+
+      (lockedS ? '<div class="locknote">🧪 베타 테스트 — 아직 잠긴 단계예요. 잠금·하트와 상관없이 <b>테스트로 바로 풀기</b>로 열어 볼 수 있어요.</div>' : quickTestS)+
       '<details class="tier-test"><summary>🧪 회차 바로 체험 (테스트용) — 잠긴 회차도 바로 풀어 보기</summary>'+
         '<div class="tt-row">'+testBtns+'</div>'+
       '</details>'+
@@ -2680,6 +2797,26 @@ var SHARE_TITLE = "국어 문법 퀴즈로 배우자";
 var SHARE_TEXT = "국어 문법 퀴즈로 배우자 — 품사 52단계 무료 연습!";
 var radio = { itemId:null, playing:false, paused:false, rate:1, showScript:false, timer:null, estTimer:null, utter:null, startedAt:0 };
 var stackTimers = [];
+
+/* ---------- ⚡ 스피드 보너스: 문항이 화면에 뜰 때(qStartMs)부터 정답까지 걸린 시간 ----------
+   정답을 맞혔을 때만 더해진다(천천히 풀어도 감점 없음 · 오답은 보너스 없음).
+   짧은 문항(ox·mc·blank·match·order·stack): 5초 이내 +3 / 12초 이내 +1
+   긴 스페셜 문항(dialog·radio·book·write): 15초 이내 +3 / 30초 이내 +1 */
+var qStartMs = 0;
+var SPEED_SHORT_FAST_MS = 5000, SPEED_SHORT_MID_MS = 12000;
+var SPEED_LONG_FAST_MS = 15000, SPEED_LONG_MID_MS = 30000;
+function isLongItem(it){
+  var t = it && it.type;
+  return t === "dialog" || t === "radio" || t === "book" || t === "write";
+}
+function speedBonusFor(it, ms){
+  var longT = isLongItem(it);
+  var fast = longT ? SPEED_LONG_FAST_MS : SPEED_SHORT_FAST_MS;
+  var mid = longT ? SPEED_LONG_MID_MS : SPEED_SHORT_MID_MS;
+  if(ms <= fast) return 3;
+  if(ms <= mid) return 1;
+  return 0;
+}
 
 function clearStackTimers(){
   for(var i=0;i<stackTimers.length;i++){ try{ clearTimeout(stackTimers[i]); }catch(e){} }
@@ -2833,7 +2970,8 @@ function stackPick(btn){
   var it = currentItem(); if(!it || it.type !== "stack") return;
   var top = document.querySelector("#stkDeck .stk-card[data-pos='0']"); if(!top) return;
   var picked = btn.getAttribute("data-v");
-  var card = it.cards[draft.idx]; if(!card) return;
+  var deckCards = draft.cards || it.cards;   /* 시작 때 섞은 카드 순서(원본 it.cards는 그대로) */
+  var card = deckCards[draft.idx]; if(!card) return;
   var ok = (picked === card.pos);
   draft.locked = true;
   if(ok) soundRight(); else soundWrong();
@@ -2865,11 +3003,11 @@ function stackPick(btn){
     draft.idx++;
     var cards = document.querySelectorAll("#stkDeck .stk-card");
     for(var j=0;j<cards.length;j++) cards[j].setAttribute("data-pos", String(j));
-    var cnt = document.getElementById("stkCount"); if(cnt) cnt.textContent = Math.min(draft.idx + 1, it.cards.length) + " / " + it.cards.length;
+    var cnt = document.getElementById("stkCount"); if(cnt) cnt.textContent = Math.min(draft.idx + 1, deckCards.length) + " / " + deckCards.length;
     var dotsEl = document.getElementById("stkDots");
     if(dotsEl){
       var dh = "";
-      for(var k=0;k<it.cards.length;k++){
+      for(var k=0;k<deckCards.length;k++){
         var cl = "";
         if(k < draft.idx) cl = (draft.results[k] && draft.results[k].ok) ? "ok" : "no";
         else if(k === draft.idx) cl = "now";
@@ -2878,7 +3016,7 @@ function stackPick(btn){
       dotsEl.innerHTML = dh;
     }
     var sc = document.getElementById("stkScore"); if(sc) sc.textContent = String(draft.correct);
-    if(draft.idx >= it.cards.length){
+    if(draft.idx >= deckCards.length){
       draft.done = true;
       stackTimers.push(setTimeout(function(){
         if(!run || currentItem() !== it || !draft) return;
@@ -2896,12 +3034,40 @@ function stackPick(btn){
   }, 1180));
 }
 
+/* Fisher-Yates — 원본 배열을 건드리지 않고 복사본을 섞는다 */
+function shuffleCopy(arr){
+  var a = arr.slice();
+  for(var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function shuffleIndices(n){
+  var a = [];
+  for(var i = 0; i < n; i++) a.push(i);
+  return shuffleCopy(a);
+}
+/* 단어 배열(order) 문항의 카드 표시 순서 — 매번 새로 섞고, 정답 순서로 앞부분이 겹치면 다시 섞는다 */
+function orderPoolFor(it){
+  var n = (it.cards || []).length;
+  var ans = it.answer || [];
+  var pool = shuffleIndices(n);
+  for(var attempt = 0; attempt < 8 && ans.length && pool.length >= ans.length; attempt++){
+    var same = true;
+    for(var k = 0; k < ans.length; k++){ if(pool[k] !== ans[k]){ same = false; break; } }
+    if(!same) break;
+    pool = shuffleIndices(n);
+  }
+  return pool;
+}
+
 function newDraft(it){
   if(!it) return null;
   if(it.type === "blank") return { slots: new Array(it.a.length).fill(-1), pool: seededShuffle(it.chips.length, it.id+"c") };
-  if(it.type === "order") return { placed: [], pool: seededShuffle(it.cards.length, it.id+"c") };
+  if(it.type === "order") return { placed: [], pool: orderPoolFor(it) };
   if(it.type === "match") return { sel: null, matched: {}, errors: 0, shake: null };
-  if(it.type === "stack") return { idx:0, results:[], correct:0, locked:false, done:false };
+  if(it.type === "stack") return { idx:0, cards: shuffleCopy(it.cards), results:[], correct:0, locked:false, done:false };
   if(it.type === "write") return { text:"" };
   return null;
 }
@@ -2913,17 +3079,21 @@ function startRun(stageId, mode, ids, tier){
   var playTier = tier || nextTierOf(st);
   var list = (ids && ids.length) ? ids.slice() : tierItems(st, playTier).map(function(it){ return it.id; });
   if(!list.length) return;
+  /* 출제 순서를 매번 Fisher-Yates로 섞는다 (원본 STAGES·tierItems 배열은 그대로) */
+  list = shuffleCopy(list);
   clearStackTimers(); stopRadio();
   var cur = tierOf(stageId);
   var challenge = (mode === "stage") && (playTier > cur);
-  var freePlay = (mode === "review") || !challenge;
+  var freePlay = (mode === "review") || (mode === "test") || !challenge;
   run = {
     stageId: stageId, mode: mode, tier: playTier, ids: list, i: 0,
     len: list.length, correct: 0, wrong: [], hits: [],
-    streak: 0, bestStreak: 0, free: !!freePlay, gained: 0
+    streak: 0, bestStreak: 0, free: !!freePlay, gained: 0, speedGained: 0,
+    testItem: (mode === "test" && ids && ids.length === 1) ? list[0] : null
   };
   last = null;
   draft = newDraft(ITEM_BY_ID[list[0]]);
+  qStartMs = Date.now();   /* 첫 문항 표시 시각 — 스피드 보너스 기준 */
   sheet = null;
   view = "quiz";
   render();
@@ -2942,15 +3112,19 @@ function givenText(it){
 function gradeAnswer(it, ok, given, note){
   run.hits[run.i] = ok;
   store.set(K.seen(it.id), "1");
-  var gain = 0;
+  var gain = 0, baseGain = 0, speed = 0;
+  var elapsedMs = Math.max(0, Date.now() - (qStartMs || Date.now()));
   if(ok){
     run.correct++;
     run.streak++;
     if(run.streak > run.bestStreak) run.bestStreak = run.streak;
     var bonus = Math.min(6, Math.max(0, run.streak-1) * 2);
-    gain = 10 + bonus;
-    if(it.type === "match" && draft && draft.errors) gain = Math.max(5, gain - 2*draft.errors);
+    baseGain = 10 + bonus;
+    if(it.type === "match" && draft && draft.errors) baseGain = Math.max(5, baseGain - 2*draft.errors);
+    speed = speedBonusFor(it, elapsedMs);   /* 정답일 때만, 시간에 따른 보너스(감점 없음) */
+    gain = baseGain + speed;
     run.gained += gain;
+    run.speedGained = (run.speedGained || 0) + speed;
     store.set(K.xp, xp() + gain);
     store.del(K.wrong(it.id));
     if(run.streak >= 3) soundCombo(); else soundRight();
@@ -2961,7 +3135,7 @@ function gradeAnswer(it, ok, given, note){
     store.set(K.wrong(it.id), "1");
     soundWrong();
   }
-  last = { correct: ok, given: given || "", gain: gain, picked: last && last.picked !== undefined ? last.picked : null, note: note || "" };
+  last = { correct: ok, given: given || "", gain: gain, baseGain: baseGain, speed: speed, elapsedMs: elapsedMs, picked: last && last.picked !== undefined ? last.picked : null, note: note || "" };
   render();
 }
 
@@ -3001,6 +3175,7 @@ function advance(){
   if(!run.free && heartsSync(nowMs()).hearts <= 0){ stopRadio(); finishRun("hearts"); return; }
   stopRadio();
   draft = newDraft(currentItem());
+  qStartMs = Date.now();   /* 다음 문항 표시 시각 — 스피드 보너스 기준 */
   render();
 }
 
@@ -3012,6 +3187,7 @@ function resumeRun(){
   last = null;
   clearStackTimers(); stopRadio();
   draft = newDraft(currentItem());
+  qStartMs = Date.now();
   view = "quiz";
   render();
 }
@@ -3079,8 +3255,18 @@ document.addEventListener("click", function(ev){
   }
 
   if(act === "open-stage"){
-    if(!isOpen(n)){ sheet = {type:"locked", stage:n}; render(); return; }
+    /* 베타: 잠긴 단계도 시트를 연다 — 시트의 '🧪 테스트로 바로 풀기'로 잠금·하트 없이 진입 */
     sheet = {type:"stage", stage:n}; render(); return;
+  }
+  if(act === "test-start"){
+    /* 🧪 새 단계 바로 테스트 — 잠금·하트와 무관하게 즉시 퀴즈 시작 (모드 test: 하트 미차감·회차 승급 없음) */
+    var targetT = stageOf(n);
+    if(!targetT) return;
+    var itemIdT = t.getAttribute("data-item") || null;
+    if(itemIdT && !ITEM_BY_ID[itemIdT]) itemIdT = null;
+    sheet = null; last = null; draft = null; run = null; stopRadio(); clearStackTimers();
+    startRun(n, "test", itemIdT ? [itemIdT] : null, 1);
+    return;
   }
   if(act === "close-sheet"){ sheet = null; render(); return; }
   if(act === "concept"){ sheet = null; conceptStage = n; view = "concept"; render(); return; }
@@ -3456,6 +3642,16 @@ window.__KG = {
   setView: function(v){ view = v; },
   render: render,
   startTier: function(stageId, t){ startRun(stageId, "stage", null, t); },
+  quickTest: quickTestTargets,
+  /* 셔플 검증용 — 원본 STAGES·ITEMS는 건드리지 않고 복사본만 섞는지 확인 */
+  newDraft: newDraft,
+  orderPool: orderPoolFor,
+  shuffleCopy: shuffleCopy,
+  startItems: function(stageId, ids){ startRun(stageId, "review", ids); },
+  /* ⚡ 스피드 보너스 검증용 */
+  speedBonusFor: speedBonusFor,
+  speedState: function(){ return { qStartMs: qStartMs, now: Date.now() }; },
+  setQStart: function(ms){ qStartMs = (ms === undefined) ? Date.now() : ms; },
   answerCurrent: function(v){
     var it = currentItem(); if(!it) return null;
     if(it.type === "ox"){
