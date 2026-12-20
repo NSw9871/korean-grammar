@@ -225,6 +225,32 @@ check("Apps Script 코드 파일(work/rank-apps-script.gs) 존재·시트 ID 일
       and "function doPost(e)" in open(os.path.join(HERE, "rank-apps-script.gs"), encoding="utf-8").read())
 
 # ============================================================
+# 2-2. 상단 바로가기 칩 — 🏆 순위표 · 💬 의견 (정적)
+# ============================================================
+_tpos = html.find('id="wgtop"')
+check("상단 칩 묶음(#wgtop)이 상태바 바로 뒤·#screen 앞 (첫 화면 상단)",
+      _tpos > 0 and html.index('<div id="status"></div>') < _tpos < html.index('<div id="screen"></div>')
+      and html.count('id="wgtop"') == 1)
+check("상단 버튼 두 개: 🏆 순위표(wg-rank-top) · 💬 의견(wg-fb-top), footer와 다른 id",
+      'id="wg-rank-top"' in html and '>🏆 순위표</button>' in html
+      and 'id="wg-fb-top"' in html and '>💬 의견</button>' in html
+      and html.count('id="wg-rank-top"') == 1 and html.count('id="wg-fb-top"') == 1
+      and _tpos < html.index('id="wg-rank-top"') < html.index('id="wg-fb-top"') < html.index('id="webfoot"'))
+check("상단 버튼: dialog 연결(aria-haspopup·aria-controls)",
+      'id="wg-rank-top" aria-haspopup="dialog" aria-controls="wg-rank"' in html
+      and 'id="wg-fb-top" aria-haspopup="dialog" aria-controls="wg-fb"' in html)
+check("상단 칩 CSS: 작은 알약형(36px)·한 줄 고정·홈이 아니면 숨김",
+      re.search(r"\.wgtop\{[^}]*justify-content:flex-end", style) is not None
+      and ".wgtop[hidden]{display:none}" in style
+      and re.search(r"\.wgtop-btn\{[^}]*min-height:36px", style) is not None
+      and re.search(r"\.wgtop-btn\{[^}]*white-space:nowrap", style) is not None)
+check("상단 칩 스크립트: 같은 openFb/openRank에 연결 · 홈(map) 화면에서만 표시",
+      'topFbBtn.addEventListener("click", openFb)' in web_script
+      and 'topRankBtn.addEventListener("click", openRank)' in web_script
+      and 'function syncTop(' in web_script and 'currentView() !== "map"' in web_script
+      and 'syncFoot();\nsyncTop();' in web_script)
+
+# ============================================================
 # 3. JS 문법 검사
 # ============================================================
 try:
@@ -281,6 +307,9 @@ __els["status"] = __mkEl("status");
 __els["screen"] = __mkEl("screen");
 __els["overlay"] = __mkEl("overlay");
 __els["webfoot"] = __mkEl("webfoot", {}, true);
+__els["wgtop"] = __mkEl("wgtop", {}, false);
+__els["wg-rank-top"] = __mkEl("wg-rank-top");
+__els["wg-fb-top"] = __mkEl("wg-fb-top");
 __els["wg-visits"] = __mkEl("wg-visits", {}, true);
 __els["wg-fb-open"] = __mkEl("wg-fb-open");
 __els["wg-fb"] = __mkEl("wg-fb", {}, true);
@@ -343,6 +372,7 @@ function __state(){
     modalOpen: window.__KG_WEB.modalOpen(),
     frameSrc: window.__KG_WEB.frameSrc(),
     footHidden: __els["webfoot"].hidden,
+    topHidden: __els["wgtop"].hidden,
     noscroll: __docEl.classList.contains("wg-noscroll"),
     fetchLog: __fetchLog
   }));
@@ -376,6 +406,7 @@ check("카운터 성공: hit 1회 호출", s1["fetchLog"] == [hit_url], s1["fetc
 check("카운터 성공: '지금까지 1,234명이 방문했어요' 표시",
       s1["visits"] == {"hidden": False, "text": "지금까지 1,234명이 방문했어요"}, s1["visits"])
 check("지도 화면에서 footer 표시", s1["footHidden"] is False)
+check("지도 화면에서 상단 바로가기 칩 표시", s1["topHidden"] is False)
 check("의견 창은 처음엔 닫혀 있고 iframe은 아직 로드 전",
       s1["modalOpen"] is False and s1["frameSrc"] == "")
 
@@ -392,11 +423,32 @@ c1.eval("__els['wg-fb-open']._listeners['click'][0]()")
 c1.eval("__els['wg-fb']._listeners['click'][0]({target:{closest:function(sel){ return sel === '[data-wg-close]' ? {} : null; }}})")
 check("바깥(scrim) 클릭 → 창 닫힘", wstate(c1)["modalOpen"] is False)
 
+# 상단 바로가기 칩: footer 버튼과 같은 창을 연다
+c1.eval("__els['wg-fb-top']._listeners['click'][0]()")
+s = wstate(c1)
+check("상단 💬 의견 클릭 → 의견 창 열림·iframe 로드·스크롤 잠금",
+      s["modalOpen"] is True and s["frameSrc"] == FORM_URL + "?embedded=true" and s["noscroll"] is True, s)
+c1.eval("__fireDoc('keydown', {key:'Escape'})")
+check("상단 의견 창 Esc → 닫힘", wstate(c1)["modalOpen"] is False and wstate(c1)["noscroll"] is False)
+def _rank_open(ctx):
+    return json.loads(ctx.eval("JSON.stringify(window.__KG_WEB.rankState())"))["open"]
+
+
+c1.eval("__els['wg-rank-top']._listeners['click'][0]()")
+check("상단 🏆 순위표 클릭 → 순위표 창 열림·스크롤 잠금",
+      _rank_open(c1) is True and c1.eval("__docEl.classList.contains('wg-noscroll')") is True)
+c1.eval("window.__KG_WEB.rankClose()")
+check("상단 순위표 창 닫힘", _rank_open(c1) is False)
+
 # 문제 풀이 중에는 footer 숨김 (뷰 상태가 quiz일 때)
-c1.eval("window.__KG.setView('quiz'); window.__KG_WEB.syncFoot();")
+c1.eval("window.__KG.setView('quiz'); window.__KG_WEB.syncFoot(); window.__KG_WEB.syncTop();")
 check("퀴즈 화면에서는 footer 숨김", wstate(c1)["footHidden"] is True)
-c1.eval("window.__KG.setView('map'); window.__KG_WEB.syncFoot();")
+check("퀴즈 화면에서는 상단 칩도 숨김", wstate(c1)["topHidden"] is True)
+c1.eval("window.__KG.setView('result'); window.__KG_WEB.syncFoot(); window.__KG_WEB.syncTop();")
+check("결과 화면에서는 상단 칩 숨김·footer 표시", wstate(c1)["topHidden"] is True and wstate(c1)["footHidden"] is False)
+c1.eval("window.__KG.setView('map'); window.__KG_WEB.syncFoot(); window.__KG_WEB.syncTop();")
 check("지도로 돌아오면 footer 다시 표시", wstate(c1)["footHidden"] is False)
+check("지도로 돌아오면 상단 칩 다시 표시", wstate(c1)["topHidden"] is False)
 
 # 실패 1: hit 실패 → get으로 읽기만
 c2 = make_ctx("hit-fail-get-ok")

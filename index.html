@@ -726,6 +726,32 @@ html.wg-noscroll,html.wg-noscroll body{overflow:hidden}
 /* Pickle 미니앱 전용 prompt: 링크는 일반 웹에서 동작하지 않아 숨김(아래 '의견 남기기'가 대신함) */
 .asklink{display:none}
 
+/* ---------- 웹 전용: 상단 바로가기 칩 — 순위표 · 의견 (korean-grammar-web-sync.py) ---------- */
+.wgtop{
+  display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 14px 0;
+}
+.wgtop[hidden]{display:none}
+.wgtop-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:36px;padding:6px 13px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--chalk) 42%,var(--line));
+  background:var(--chalk-soft);color:var(--chalk);
+  font:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1.2;
+  white-space:nowrap;
+  transition:transform .12s ease, background .15s ease, border-color .15s ease;
+}
+.wgtop-btn:active{transform:scale(.95);background:color-mix(in srgb,var(--chalk) 16%,var(--paper))}
+.wgtop-btn:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+.wgtop-btn.is-fb{border-color:var(--line);background:var(--paper);color:var(--chalk-d)}
+.wgtop-btn.is-fb:active{background:var(--wash)}
+@media (prefers-color-scheme: dark){
+  .wgtop-btn.is-fb{color:var(--chalk)}
+}
+@media (min-width:720px){
+  .wgtop{padding:10px 20px 0}
+}
+
 /* ---------- 웹 전용: 실시간 순위표 (korean-grammar-web-sync.py) ---------- */
 .webfoot-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .wg-rk-btn{
@@ -806,6 +832,10 @@ html.wg-noscroll,html.wg-noscroll body{overflow:hidden}
 
 <div class="app">
   <div id="status"></div>
+  <div id="wgtop" class="wgtop" role="group" aria-label="바로가기">
+    <button type="button" class="wgtop-btn is-rank" id="wg-rank-top" aria-haspopup="dialog" aria-controls="wg-rank">🏆 순위표</button>
+    <button type="button" class="wgtop-btn is-fb" id="wg-fb-top" aria-haspopup="dialog" aria-controls="wg-fb">💬 의견</button>
+  </div>
   <div id="screen"></div>
   <footer id="webfoot" class="webfoot" hidden>
     <span id="wg-visits" class="wg-visits" hidden aria-live="polite"></span>
@@ -7545,6 +7575,9 @@ var VISIT_KEY = "visits";
 var foot = document.getElementById("webfoot");
 var visitsEl = document.getElementById("wg-visits");
 var openBtn = document.getElementById("wg-fb-open");
+var topBar = document.getElementById("wgtop");
+var topFbBtn = document.getElementById("wg-fb-top");
+var topRankBtn = document.getElementById("wg-rank-top");
 var modal = document.getElementById("wg-fb");
 var frame = document.getElementById("wg-fb-frame");
 var screen = document.getElementById("screen");
@@ -7558,10 +7591,16 @@ function syncFoot(){
   var hide = (currentView() === "quiz");   /* 문제 푸는 중에는 아래 영역을 숨긴다 */
   if(hide !== foot.hidden) foot.hidden = hide;
 }
-/* 화면(view)이 바뀔 때: footer 갱신 + 문제 세트를 끝내면(result) 순위표에 자동으로 올린다 */
+function syncTop(){
+  if(!topBar) return;
+  var hide = (currentView() !== "map");    /* 상단 바로가기 칩은 홈(지도) 화면에서만 보인다 */
+  if(hide !== topBar.hidden) topBar.hidden = hide;
+}
+/* 화면(view)이 바뀔 때: footer·상단 칩 갱신 + 문제 세트를 끝내면(result) 순위표에 자동으로 올린다 */
 var lastView = currentView();
 function onScreenChange(){
   syncFoot();
+  syncTop();
   var v = currentView();
   if(v !== lastView){
     lastView = v;
@@ -7572,6 +7611,7 @@ if(screen && typeof MutationObserver === "function"){
   try{ new MutationObserver(onScreenChange).observe(screen, {childList:true}); }catch(e){}
 }
 syncFoot();
+syncTop();
 
 /* 방문자 수 — 페이지가 열릴 때 1회 올린다. 실패하면 조용히 숨긴다. */
 function showVisits(n){
@@ -7626,6 +7666,7 @@ function closeFb(){
   if(lastFocus && lastFocus.focus){ try{ lastFocus.focus(); }catch(e){} }
 }
 if(openBtn) openBtn.addEventListener("click", openFb);
+if(topFbBtn) topFbBtn.addEventListener("click", openFb);
 if(modal){
   modal.addEventListener("click", function(ev){
     var t = (ev.target && ev.target.closest) ? ev.target.closest("[data-wg-close]") : null;
@@ -8003,6 +8044,7 @@ if(rankModal){
   });
 }
 if(rankOpenBtn) rankOpenBtn.addEventListener("click", openRank);
+if(topRankBtn) topRankBtn.addEventListener("click", openRank);
 if(rankSubmitEl) rankSubmitEl.addEventListener("click", rankRegister);
 if(rankPinEl){
   rankPinEl.addEventListener("input", function(){
@@ -8024,6 +8066,7 @@ window.__KG_WEB = {
   open: openFb,
   close: closeFb,
   syncFoot: syncFoot,
+  syncTop: syncTop,
   visits: function(){ return visitsEl ? {hidden: !!visitsEl.hidden, text: visitsEl.textContent || ""} : null; },
   modalOpen: function(){ return !!modal && !modal.hidden; },
   frameSrc: function(){ return frame ? (frame.getAttribute("src") || "") : ""; },
