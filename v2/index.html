@@ -445,14 +445,19 @@ function renderMap(){
       var label;
       if(soon) label = "·";
       else if(locked) label = "🔒";
-      else if(done) label = "✓";
+      else if(done) label = tno >= 3 ? "👑" : "✓";
       else if(m.sp) label = spIcon(m.sp);
       else label = String(m.order);
       var meta = soon ? "준비 중" :
         (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
       html += '<div class="pcell" style="--px:' + PATH_X[idx % PATH_X.length] + 'px">' +
         (isNow ? '<span class="pbubble">시작</span>' : '') +
-        '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>' +
+        (function(){
+          var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>';
+          if(!isNow && !(done && tno < 3)) return btn;
+          var deg = Math.round(tno / 3 * 360);
+          return '<span class="pring" style="--deg:' + deg + 'deg">' + btn + '</span>';
+        })() +
         '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
       '</div>';
     });

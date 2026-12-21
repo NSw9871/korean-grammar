@@ -475,3 +475,13 @@ html[data-wide] .wrap{max-width:560px}
 .pcap .m{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
 /* 해설 보기 버튼 */
 .fb .expbtn{margin:6px 0 10px}
+/* 진행 링 · 광택 — 듀오링고 길 모양에 더 가깝게 */
+.pring{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;
+  background:conic-gradient(var(--rb) var(--deg,0deg), #E5E5E5 0);}
+.pring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg,#fff)}
+.pring .pnode{position:relative;z-index:1;outline:0!important;animation:none!important}
+.pnode{width:72px;height:64px}
+.pnode:after{content:"";position:absolute;left:14px;top:8px;width:26px;height:12px;border-radius:50%;
+  background:rgba(255,255,255,.35);transform:rotate(-25deg);pointer-events:none}
+.pnode.locked:after,.pnode.soon:after{background:rgba(255,255,255,.5)}
+.pring + .pcap{margin-top:-2px}
