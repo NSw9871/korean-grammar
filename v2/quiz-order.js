@@ -91,7 +91,7 @@ function prepare(arr,stage,prior){
   prior=prior||{};var by={}, counts=Object.create(null),skipped=0;
   arr.forEach(function(it){by[it.id]=keys(it,stage);});
   // Story questions share a continuous passage and must not lose or reorder scenes.
-  var grouped=arr.some(function(it){return SEQ[it.type];});
+  var grouped=arr.length>0&&arr.every(function(it){return SEQ[it.type];});
   var pool=grouped?arr.slice():shuffle(arr).filter(function(it){
     var k=by[it.id];
     if(k.some(function(t){return (counts[t]||0)>=3;})){skipped++;return false;}

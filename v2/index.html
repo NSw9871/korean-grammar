@@ -23,9 +23,9 @@
 .matchwrap .match-correct{color:#206743}
 .matchwrap .match-incorrect{color:#A53232}
 </style>
-<script src="dialog-stories.js?v=20261221-story1"></script>
-<script src="quiz-examples.js?v=20261221-order1"></script>
-<script src="quiz-order.js?v=20261221-order1"></script>
+<script src="dialog-stories.js?v=20261221-fmt1"></script>
+<script src="quiz-examples.js?v=20261221-fmt1"></script>
+<script src="quiz-order.js?v=20261221-fmt1"></script>
 </head>
 <body>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
@@ -264,7 +264,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261221f";
+  s.src = "data/" + key + ".js?v=20261221-fmt1";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
