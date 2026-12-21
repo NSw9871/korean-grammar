@@ -23,6 +23,7 @@
 .matchwrap .match-correct{color:#206743}
 .matchwrap .match-incorrect{color:#A53232}
 </style>
+<script src="dialog-stories.js?v=20261221-story1"></script>
 </head>
 <body>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
@@ -251,7 +252,7 @@ function indexPack(key){
   (PACKS[key] || []).forEach(function(st){
     STAGE_FULL[st.id] = st;
     [st.items, st.silver, st.gold].forEach(function(arr){
-      (arr || []).forEach(function(it){ ITEM_BY_ID[it.id] = it; it._sid = st.id; });
+      (arr || []).forEach(function(it){ var story = it.type === "dialog" && window.KGV2_DIALOG_STORIES && window.KGV2_DIALOG_STORIES[it.id]; if(story) Object.assign(it, story); ITEM_BY_ID[it.id] = it; it._sid = st.id; });
     });
   });
 }
@@ -791,16 +792,9 @@ function dialogThreadHTML(it, answered){
     if(scn !== lastScene){ rows += '<div class="dlg-nar dlg-scene-sep">— ' + esc(scn) + ' —</div>'; lastScene = scn; }
     rows += '<div class="dlg-turn' + (isCur ? " cur" : " prev") + '">';
     (di.lines || []).forEach(function(l){
-      if(l.who === "nar") rows += '<div class="dlg-nar">' + rich(l.text) + '</div>';
-      else rows += '<div class="dlg-row ' + (l.who === "me" ? "me" : "other") + '"><div class="dlg-bub">' + rich(l.text) + '</div></div>';
+      if(l.who === "nar") rows += '<div class="dlg-nar">' + rich(isCur ? l.text : plain(l.text)) + '</div>';
+      else rows += '<div class="dlg-row ' + (l.who === "me" ? "me" : "other") + '"><div class="dlg-bub">' + rich(isCur ? l.text : plain(l.text)) + '</div></div>';
     });
-    var doneK = !isCur || answered;
-    var pick = run.picks[k];
-    if(doneK && typeof pick === "number" && di.options[pick] !== undefined){
-      var okK = (pick === di.a);
-      rows += '<div class="dlg-row me"><div class="dlg-bub dlg-mine ' + (okK ? "ok" : "no") + '">' + esc(circleNum(pick) + " " + plain(di.options[pick])) + ' <span>' + (okK ? "✓" : "✕") + '</span></div></div>';
-      if(!okK) rows += '<div class="dlg-nar dlg-fix">정답은 ' + esc(circleNum(di.a) + " " + plain(di.options[di.a])) + '</div>';
-    }
     rows += '</div>';
   }
   return '<div class="dlg-head"><span>💬 ' + esc(it.scene || "대화") + '</span><span class="tag plain">대화</span><span class="tag plain">' + (run.i + 1) + ' / ' + run.len + '</span></div>' +
