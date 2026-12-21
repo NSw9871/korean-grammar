@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar i:after{content:"";position:absolute;left:10px;right:10px;top:3px;height:4px;border-radius:9px;background:rgba(255,255,255,.45)}
 .hearts{font-weight:900;color:#ff5a6e;display:flex;align-items:center;gap:3px}
 .streak{font-family:Jua,sans-serif;color:var(--rb-d);font-size:16px;text-align:center;margin-top:-2px;height:18px}
-.tag{display:inline-block;margin:6px 18px 0;padding:4px 10px;border-radius:99px;background:var(--rb-s);color:var(--rb-d);font-weight:800;font-size:13px}
+.tag{align-self:flex-start;display:inline-block;margin:6px 18px 0;padding:4px 10px;border-radius:99px;background:var(--rb-s);color:var(--rb-d);font-weight:800;font-size:13px}
 /* 색 고르기 */
 .swatches{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px 2px}
 .sw{border:2px solid transparent;border-radius:99px;padding:5px 10px 5px 6px;background:#f4f6f8;font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px}
@@ -92,7 +92,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sky{position:relative;height:300px;overflow:hidden;background:linear-gradient(#fff,#fff)}
 .sky .cloud{position:absolute;width:70px;height:24px;border-radius:20px;background:#f1f4f8}
 .sky .cloud:before{content:"";position:absolute;left:14px;top:-12px;width:34px;height:30px;border-radius:50%;background:#f1f4f8}
-.hero{position:absolute;left:50%;bottom:24px;width:150px;height:160px;margin-left:-75px}
+.hero{position:absolute;left:50%;bottom:8px;width:150px;height:160px;margin-left:-75px}
 .hero svg{width:100%;height:100%;overflow:visible}
 .ground{position:absolute;left:30%;right:30%;bottom:18px;height:14px;border-radius:50%;background:rgba(0,0,0,.07)}
 .a-jump{animation:jump3 1.8s cubic-bezier(.3,1.5,.5,1) both}
@@ -202,6 +202,7 @@ body.rm *,body.rm *:before,body.rm *:after{animation:none!important;transition-d
     </div>
     <div class="streak" id="streak">연속 정답 3</div>
     <div class="swatches" id="swatches"></div>
+    <div class="demo" style="padding-top:8px"><button id="demoOk">맞혔을 때 보기</button><button id="demoBad">틀렸을 때 보기</button><button id="demoTalk">다시 말하기</button></div>
     <span class="tag">문장 조립 · 기본 품사</span>
     <div class="stage">
       <div class="actor" id="qActor"></div>
@@ -209,7 +210,6 @@ body.rm *,body.rm *:before,body.rm *:after{animation:none!important;transition-d
     </div>
     <div class="slots" id="slots"></div>
     <div class="bank" id="bank"></div>
-    <div class="demo"><button id="demoOk">맞혔을 때 보기</button><button id="demoBad">틀렸을 때 보기</button><button id="demoTalk">다시 말하기</button></div>
     <div class="foot"><button class="btn" id="check" disabled>확인</button></div>
     <div class="sheet" id="sheet">
       <h3 id="shTitle"></h3>
@@ -248,7 +248,7 @@ body.rm *,body.rm *:before,body.rm *:after{animation:none!important;transition-d
 <section class="panel" id="p-quest">
   <div class="phone" style="--rb:#9B5DE5;--rb-d:#7440B8;--rb-s:#F3ECFC">
     <div class="qhead"><h2>오늘의 퀘스트</h2><p id="resetLeft">새 퀘스트까지 0시간 0분 · 매일 새벽 4시에 바뀌어요</p></div>
-    <div class="boost" id="boost"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc928" stroke="#d9a000" stroke-width="1.5" stroke-linejoin="round"/></svg>지금 포인트 2배<span class="t" id="boostT">15:00</span></div>
+    <div class="boost" id="boost"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc928" stroke="#d9a000" stroke-width="1.5" stroke-linejoin="round"/></svg>예시: 지금 포인트 2배<span class="t" id="boostT">15:00</span></div>
     <div class="qbox" id="qbox"></div>
     <div class="bonus"><div class="chest" id="bigChest" style="width:52px;height:48px"></div><div><b>오늘 3개를 모두 끝내면</b><br>내일 첫 문제부터 10분 동안 포인트 3배!</div></div>
     <div class="demo" style="padding:4px 16px"><button id="qStep">진행 +1 해 보기</button><button id="qReset">처음으로</button></div>
@@ -317,7 +317,7 @@ function sq(mood, extra){
 }
 var CATFACE = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 40L22 8L44 28Z" fill="#ff9f43"/><path d="M82 40L78 8L56 28Z" fill="#ff9f43"/><path d="M24 34L26 18L38 28Z" fill="#ffd1b0"/><path d="M76 34L74 18L62 28Z" fill="#ffd1b0"/><ellipse cx="50" cy="56" rx="38" ry="34" fill="#ff9f43"/><path d="M44 24l3 12M56 24l-3 12M50 22v14" stroke="#e07b1c" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="18" ry="13" fill="#fff1e0"/><circle cx="36" cy="52" r="5" fill="#2b1a10"/><circle cx="64" cy="52" r="5" fill="#2b1a10"/><circle cx="37.5" cy="50.5" r="1.8" fill="#fff"/><circle cx="65.5" cy="50.5" r="1.8" fill="#fff"/><path d="M46 62h8l-4 4Z" fill="#ff6f8e"/><path d="M50 66q-4 6-9 3M50 66q4 6 9 3" stroke="#2b1a10" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M14 62h18M14 70h18M68 62h18M68 70h18" stroke="#b5641a" stroke-width="2" stroke-linecap="round"/></svg>';
 var MOLEFACE = '<svg viewBox="8 8 84 84" aria-hidden="true"><ellipse cx="50" cy="62" rx="36" ry="40" fill="#8a6a5a"/><ellipse cx="50" cy="66" rx="24" ry="22" fill="#c9a892"/><circle cx="38" cy="42" r="4" fill="#2b1a10"/><circle cx="62" cy="42" r="4" fill="#2b1a10"/><circle cx="38" cy="42" r="9" fill="none" stroke="#3a3f47" stroke-width="2.6"/><circle cx="62" cy="42" r="9" fill="none" stroke="#3a3f47" stroke-width="2.6"/><path d="M47 42h6" stroke="#3a3f47" stroke-width="2.6"/><ellipse cx="50" cy="54" rx="8" ry="6" fill="#ff7a9a"/><rect x="45" y="60" width="10" height="7" rx="2" fill="#fff"/></svg>';
-var SQFACE = sq("normal").replace('viewBox="0 0 120 120"', 'viewBox="22 10 64 64"');
+var SQFACE = sq("normal").replace(/<g class="tail">.*?<\/g>/, "").replace('viewBox="0 0 120 120"', 'viewBox="24 9 60 60"');
 function spkSVG(){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1ca7ec"/><path d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" stroke="#1ca7ec" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'; }
 
 /* ---------- 탭 ---------- */
@@ -586,9 +586,9 @@ document.getElementById("qReset").onclick = function(){ TODAY.forEach(function(x
 
 /* ---------- ④ 대화형 ---------- */
 var CHAR = {
-  dotori: { name: "나 (도토리)", face: SQFACE, pitch: 1.45, rate: 1.05 },
-  cat: { name: "하준 (냥이)", face: CATFACE, pitch: 1.0, rate: 0.95 },
-  mole: { name: "선생님 (두더지)", face: MOLEFACE, pitch: 0.55, rate: 0.85 }
+  dotori: { name: "나 (도토리)", bg: "#e8f6df", face: SQFACE, pitch: 1.45, rate: 1.05 },
+  cat: { name: "하준 (냥이)", bg: "#fff1dc", face: CATFACE, pitch: 1.0, rate: 0.95 },
+  mole: { name: "선생님 (두더지)", bg: "#efe9f6", face: MOLEFACE, pitch: 0.55, rate: 0.85 }
 };
 var LINES = [
   { who: "cat", text: "비주얼 미쳤다. …[[아이고]], 로제인데 왜 이렇게 맵냐." },
@@ -604,7 +604,7 @@ function showThread(){
   var h = "";
   LINES.forEach(function(l, i){
     var c = CHAR[l.who];
-    h += '<div class="msg' + (l.me ? " me" : "") + '" id="m' + i + '"><div class="face"><div class="f">' + c.face + '</div>' + c.name.split(" ")[0] + '</div>' +
+    h += '<div class="msg' + (l.me ? " me" : "") + '" id="m' + i + '"><div class="face"><div class="f" style="background:' + c.bg + '">' + c.face + '</div>' + c.name.split(" ")[0] + '</div>' +
       '<div class="bb"><button class="spk" data-i="' + i + '" aria-label="듣기">' + spkSVG() + '</button><div>' + lineHTML(l.text) + '</div></div></div>';
   });
   thread.innerHTML = h;
