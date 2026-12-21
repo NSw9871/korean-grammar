@@ -490,3 +490,10 @@ html[data-wide] .wrap{max-width:560px}
 .rbband{background:var(--rb-s);border-radius:0;padding:18px 12px 30px;margin:0 -12px}
 .rbband + .rbband{border-top:0}
 .rbband .pring:before{background:var(--rb-s)}
+/* 회차별 버튼 색: 처음 파스텔 → 1회차 진한 색 → 2회차 은색 → 3회차 금색 */
+.pnode{background:color-mix(in srgb, var(--rb) 42%, #fff);color:var(--rb-d);box-shadow:0 7px 0 color-mix(in srgb, var(--rb) 62%, #fff)}
+.pnode:active{box-shadow:0 2px 0 color-mix(in srgb, var(--rb) 62%, #fff)}
+.pnode.done.r1{background:var(--rb);color:var(--rb-on);box-shadow:0 7px 0 var(--rb-d);outline:0}
+.pnode.done.r2{background:linear-gradient(160deg,#EEF1F4,#B9C2CB);color:#46515C;box-shadow:0 7px 0 #8E99A4;outline:0}
+.pnode.done.r3{background:linear-gradient(160deg,#FFE58A,#F2B90F);color:#5C4300;box-shadow:0 7px 0 #B8860B;outline:0}
+.pnode.locked,.pnode.soon{background:#E5E5E5;color:#9E9E9E;box-shadow:0 7px 0 #B8B8B8}

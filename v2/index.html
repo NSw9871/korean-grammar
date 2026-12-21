@@ -421,7 +421,7 @@ function renderMap(){
         var meta = soon ? "준비 중" :
           (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done && num(K.best(m.id, 1)) ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
         var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>';
-        if(isNow || (done && tno < 3)) btn = '<span class="pring" style="--deg:' + Math.round(tno / 3 * 360) + 'deg">' + btn + '</span>';
+        if(isNow) btn = '<span class="pring" style="--deg:0deg">' + btn + '</span>';
         html += '<div class="pcell" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' +
           (isNow ? '<span class="pbubble">시작</span>' : '') + btn +
           '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
@@ -439,7 +439,7 @@ function renderMap(){
     '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
     '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더" : "기록 지우기") + '</button>' +
   '</div>';
-  html += '<p class="footnote">길은 기본 품사에서 최고급 스페셜까지 한 줄로 이어지고, 구간이 바뀔 때마다 색이 <b>빨 주 노 초 파 남 보</b> 순서로 바뀌어요. 동그라미 둘레 링은 3회차 중 몇 회차를 마쳤는지 보여 주고, 3회차까지 마치면 👑이 떠요.</p>';
+  html += '<p class="footnote">길은 기본 품사에서 최고급 스페셜까지 한 줄로 이어지고, 구간이 바뀔 때마다 색이 <b>빨 주 노 초 파 남 보</b> 순서로 바뀌어요. 버튼은 처음엔 옅은 파스텔색이고, 1회차를 마치면 진한 색, 2회차를 마치면 은색, 3회차까지 마치면 금색(👑)이 돼요.</p>';
   html += '</div>';
   return html;
 }
