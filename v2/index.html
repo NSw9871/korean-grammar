@@ -24,6 +24,8 @@
 .matchwrap .match-incorrect{color:#A53232}
 </style>
 <script src="dialog-stories.js?v=20261221-story1"></script>
+<script src="quiz-examples.js?v=20261221-order1"></script>
+<script src="quiz-order.js?v=20261221-order1"></script>
 </head>
 <body>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
@@ -252,7 +254,7 @@ function indexPack(key){
   (PACKS[key] || []).forEach(function(st){
     STAGE_FULL[st.id] = st;
     [st.items, st.silver, st.gold].forEach(function(arr){
-      (arr || []).forEach(function(it){ var story = it.type === "dialog" && window.KGV2_DIALOG_STORIES && window.KGV2_DIALOG_STORIES[it.id]; if(story) Object.assign(it, story); ITEM_BY_ID[it.id] = it; it._sid = st.id; });
+      (arr || []).forEach(function(it){ var story = it.type === "dialog" && window.KGV2_DIALOG_STORIES && window.KGV2_DIALOG_STORIES[it.id]; if(story) Object.assign(it, story); var example = window.KGV2_QUIZ_EXAMPLES && window.KGV2_QUIZ_EXAMPLES[it.id]; if(example) Object.assign(it, example); ITEM_BY_ID[it.id] = it; it._sid = st.id; });
     });
   });
 }
@@ -301,7 +303,8 @@ var state = {
 var run = null, last = null;
 var keepScroll = false;
 
-function currentItem(){ return (run && ITEM_BY_ID[run.ids[run.i]]) ? ITEM_BY_ID[run.ids[run.i]] : null; }
+function currentItem(){ return run ? (run.items[run.ids[run.i]] || ITEM_BY_ID[run.ids[run.i]] || null) : null; }
+function quizChoiceLabel(it, i){ return it._quizSourceLabels ? String.fromCharCode(65 + i) : circleNum(i); }
 function themeCtx(){
   if((state.view === "quiz" || state.view === "result") && state.resultCtx) return state.resultCtx;
   return { level: state.level, topic: state.topic };
@@ -552,13 +555,13 @@ var TYPE_LABEL = { mc: "4지선다", ox: "O / X", blank: "빈칸 채우기", ord
 function newDraft(it){
   if(!it) return null;
   if(it.type === "blank"){
-    return { slots: new Array(it.a.length).fill(-1), pool: shuffleCopy(it.chips.map(function(_, i){ return i; })) };
+    return { slots: new Array(it.a.length).fill(-1), pool: it._quizOrder ? it._quizOrder.slice() : shuffleCopy(it.chips.map(function(_, i){ return i; })) };
   }
   if(it.type === "order"){
-    return { placed: [], pool: shuffleCopy(it.cards.map(function(_, i){ return i; })) };
+    return { placed: [], pool: it._quizOrder ? it._quizOrder.slice() : shuffleCopy(it.cards.map(function(_, i){ return i; })) };
   }
   if(it.type === "match"){
-    return { sel: null, map: {}, right: seededShuffle(it.pairs.length, it.id + "r") };
+    return { sel: null, map: {}, right: it._quizOrder ? it._quizOrder.slice() : seededShuffle(it.pairs.length, it.id + "r") };
   }
   if(it.type === "stack"){
     return { idx: 0, results: [], correct: 0, cards: shuffleCopy(it.cards) };
@@ -651,7 +654,7 @@ function renderMC(it, answered){
     }
     var mark = answered ? (i === it.a ? '<span class="mk">정답</span>' : (i === picked ? '<span class="mk">내 답</span>' : '')) : '';
     return '<button class="' + cls + '" data-act="answer" data-v="' + i + '"' + (answered ? ' disabled' : '') + '>' +
-      '<span class="n">' + circleNum(i) + '</span><span class="ot">' + rich(op) + '</span>' + mark + '</button>';
+      '<span class="n">' + quizChoiceLabel(it, i) + '</span><span class="ot">' + rich(op) + '</span>' + mark + '</button>';
   }).join("") + '</div>';
 }
 function renderOX(it, answered){
@@ -986,7 +989,7 @@ function checkItem(it, resp){
   return false;
 }
 function answerText(it){
-  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return circleNum(it.a) + " " + plain(it.options[it.a]);
+  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return quizChoiceLabel(it, it.a) + " " + plain(it.options[it.a]);
   if(it.type === "ox") return it.a ? "O (맞다)" : "X (아니다)";
   if(it.type === "blank") return it.a.join(" · ");
   if(it.type === "order") return it.answer.map(function(i){ return plain(it.cards[i]); }).join(" → ");
@@ -997,7 +1000,7 @@ function answerText(it){
 }
 function givenTextOf(it){
   if(!last) return "";
-  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return (typeof last.picked === "number" && it.options[last.picked] !== undefined) ? circleNum(last.picked) + " " + plain(it.options[last.picked]) : "";
+  if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return (typeof last.picked === "number" && it.options[last.picked] !== undefined) ? quizChoiceLabel(it, last.picked) + " " + plain(it.options[last.picked]) : "";
   if(it.type === "ox") return last.picked ? "O" : "X";
   if(it.type === "blank") return (run.draft && run.draft.slots || []).map(function(ci){ return ci >= 0 ? it.chips[ci] : ""; }).join(" · ");
   if(it.type === "order") return (run.draft && run.draft.placed || []).map(function(ci){ return it.cards[ci]; }).join(" → ");
@@ -1046,7 +1049,13 @@ function startRun(stageId, round){
     if(!arr || !arr.length){ toast("이 회차는 아직 준비 중이에요"); return; }
     var hs = heartsSync();
     if(hs.hearts <= 0){ toast("하트가 모두 떨어졌어요. " + fmtMMSS(heartRemainMs()) + " 뒤에 1개가 채워져요"); return; }
-    run = { stageId: stageId, round: round, ids: arr.slice().map(function(x){ return x.id; }), len: arr.length, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(arr[0]), reason: null };
+    var historyKey = "kg_v2.v1.quizOrder." + stageId + "." + round;
+    var prior = null;
+    try{ prior = JSON.parse(store.get(historyKey, "null")); }catch(e){}
+    var planned = window.KGV2_QUIZ_ORDER ? window.KGV2_QUIZ_ORDER.prepare(arr, stageId, prior) : { rows: arr, items: {}, skipped: 0 };
+    if(planned.history) store.set(historyKey, JSON.stringify(planned.history));
+    run = { stageId: stageId, round: round, ids: planned.rows.map(function(x){ return x.id; }), items: planned.items, len: planned.rows.length, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(planned.rows[0]), reason: null };
+    if(planned.skipped) toast("같은 학습 대상이 너무 자주 반복되는 문항은 이번 회차에서 제외했어요.");
     last = null;
     state.sheet = null;
     state.view = "quiz";
@@ -1834,7 +1843,7 @@ function doAction(act, t){
   if(act === "answer"){
     var it = currentItem(); if(!it || last) return;
     var v = parseInt(t.getAttribute("data-v"), 10);
-    var resp = v; var given = circleNum(v) + " " + plain(it.options[v]);
+    var resp = v; var given = quizChoiceLabel(it, v) + " " + plain(it.options[v]);
     gradeItem(it, checkItem(it, resp), resp, given);
     if(it.type === "dialog") run.picks[run.i] = v;
     return;
