@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>문법 앱 v2 · 스페셜 자리 연결과 어휘 난이도 시안</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#22303c;--muted:#6b7682;--line:#e6e9ee;--paper:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;background:#eef1f5;color:var(--ink);font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.wrap{max-width:460px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:20px;margin:6px 0 4px}
+.lead{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 14px}
+.tabs{display:flex;gap:8px;margin:0 0 14px;position:sticky;top:0;z-index:5;background:#eef1f5;padding:8px 0}
+.tabs a{flex:1;text-align:center;padding:10px 6px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+h2{font-size:17px;margin:26px 0 8px}
+.note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.6;margin:10px 0}
+.note b{color:#000}
+.note ul{margin:6px 0 0;padding-left:18px}
+/* 지도 */
+.band{border-radius:20px;padding:14px 10px 18px;margin:12px 0;background:var(--rb-s);border:2px solid var(--rb)}
+.bhead{display:flex;flex-direction:column;gap:2px;padding:0 6px 10px}
+.bhead .k{font-size:12px;color:var(--rb-d);font-weight:700}
+.bhead b{font-size:17px}
+.bhead .s{font-size:12px;color:var(--muted)}
+.cell{display:flex;align-items:center;gap:12px;margin:10px 0;transform:translateX(var(--px,0px))}
+.node{flex:0 0 auto;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:#fff;border:3px solid var(--rb);color:var(--rb-d);box-shadow:0 4px 0 var(--rb-d)}
+.node.done{background:var(--rb);color:#fff}
+.node.now{outline:4px solid #ffd24a;outline-offset:3px}
+.node.lock{background:#f1f2f4;border-color:#c9ced6;color:#9aa3ad;box-shadow:0 4px 0 #c9ced6}
+.node.sp{border-radius:18px;width:62px;height:62px}
+.node.sp.dialog{border-color:#784D9B;color:#784D9B;box-shadow:0 4px 0 #5b3878}
+.node.sp.radio{border-color:#276B8C;color:#276B8C;box-shadow:0 4px 0 #1b4f68}
+.node.sp.book{border-color:#31715B;color:#31715B;box-shadow:0 4px 0 #225443}
+.node.sp.write{border-color:#99501E;color:#99501E;box-shadow:0 4px 0 #723a14}
+.node.sp.open{background:#fff}
+.node.sp.lock{background:#f1f2f4;border-style:solid;color:#9aa3ad;border-color:#c9ced6;box-shadow:0 4px 0 #c9ced6}
+.node.slot{border-style:dashed;box-shadow:none;background:#fff8;color:#8a7a99;border-color:#9b8bb0}
+.cap{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cap .t{font-size:14px;font-weight:700;line-height:1.3}
+.cap .m{font-size:12px;color:var(--muted)}
+.cap .tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;margin-right:4px;vertical-align:1px}
+.tag.dialog{background:#F3E9FB;color:#784D9B}.tag.radio{background:#E7F6FD;color:#276B8C}.tag.book{background:#E5F5EB;color:#31715B}.tag.write{background:#FFF1DE;color:#99501E}
+.gone{border:2px dashed #c9ced6;border-radius:20px;padding:14px;text-align:center;color:#8a929c;font-size:14px;background:repeating-linear-gradient(135deg,#f6f7f9 0 10px,#eef0f3 10px 20px)}
+.gone s{color:#9aa3ad}
+/* 어휘 시트 */
+.sheet{background:#fff;border-radius:20px;border:1px solid var(--line);padding:14px;margin:12px 0;box-shadow:0 6px 18px #1f2a3a14}
+.sheet .st{font-size:12px;font-weight:800;color:#99501E;letter-spacing:.02em}
+.sheet h3{margin:4px 0 2px;font-size:17px}
+.sheet .sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.state{display:inline-block;font-size:12px;font-weight:800;background:#22303c;color:#fff;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.tier{display:flex;align-items:center;gap:10px;width:100%;border-radius:14px;padding:12px;margin:8px 0;border:2px solid #e4d2bd;background:#fffaf3;font:inherit;color:inherit;text-align:left}
+.tier .orb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+.tier .tl{flex:1;display:flex;flex-direction:column;gap:2px}
+.tier .tl b{font-size:15px}
+.tier .tl span{font-size:12px;color:var(--muted)}
+.tier .ts{font-size:13px;font-weight:800}
+.tier.t1 .orb{background:#FFE7C7;color:#99501E}
+.tier.t2{border-color:#b8c0ca;background:linear-gradient(135deg,#f7f8fa,#e3e7ec)}
+.tier.t2 .orb{background:linear-gradient(135deg,#fdfdfd,#b9c1cb);color:#4b5561;box-shadow:inset 0 0 0 2px #9aa4b0}
+.tier.t3{border-color:#d9b44a;background:linear-gradient(135deg,#fff9e3,#f6e1a0)}
+.tier.t3 .orb{background:linear-gradient(135deg,#fff3c4,#d8a923);color:#6b4d00;box-shadow:inset 0 0 0 2px #b88a10}
+.tier.done .ts{color:#3f9a12}
+.hiddenrow{border:2px dashed #d6dbe1;border-radius:14px;padding:11px 12px;margin:8px 0;color:#8a929c;font-size:13px;background:#fafbfc}
+.score{font-size:13px;background:#e9f8df;color:#2f7a0d;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700}
+.score.bad{background:#fdeceb;color:#b5303a}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>스페셜 자리 연결 · 어휘 난이도 시안</h1>
+<p class="lead">앱과 따로 만든 시안 화면이에요. 실제 앱은 아직 바뀌지 않았어요. 단계 번호와 제목은 지금 앱에 있는 것을 그대로 썼어요.</p>
+<div class="tabs"><a href="#map">① 지도</a><a href="#vocab">② 어휘 난이도</a></div>
+
+<h2 id="map">① 지도: 일반 단계 사이에 스페셜이 들어가요</h2>
+<div class="note">
+<ul>
+<li>일반 <b>2·4·6·8단계 뒤</b>에 대화 → 라디오 → 책 읽기 → 어휘 스페셜이 하나씩 놓여요. 한 구간이 <b>14단계</b>가 돼요.</li>
+<li>스페셜은 <b>바로 앞 일반 단계의 1회차를 마치면</b> 열려요.</li>
+<li>스페셜을 안 풀어도 <b>다음 일반 단계는 지금처럼</b> 열려요. 다음 수준이 열리는 기준(일반 30단계 중 24단계)도 그대로예요.</li>
+<li>아직 문항이 없는 자리는 지금처럼 <b>점선</b>으로 남아요.</li>
+</ul>
+</div>
+
+<section class="band" style="--rb:#E5484D;--rb-d:#B5303A;--rb-s:#FDECEC">
+  <div class="bhead"><span class="k">● 기본 · 1번째 구간</span><b>품사 기본</b><span class="s">예시 상태: 1·2단계 완료, 3단계 차례</span></div>
+  <div class="cell" style="--px:0px"><span class="node done">✓</span><span class="cap"><span class="t">품사 분류의 3대 기준</span><span class="m">1101 · 1/3회차</span></span></div>
+  <div class="cell" style="--px:30px"><span class="node done">✓</span><span class="cap"><span class="t">체언과 수식언의 함정</span><span class="m">1102 · 1/3회차</span></span></div>
+  <div class="cell" style="--px:50px"><span class="node sp dialog open">💬</span><span class="cap"><span class="t"><span class="tag dialog">대화</span>첫 대화 — 수다 속 품사 찾기</span><span class="m">1901 · 열림 (앞 단계 1회차 완료)</span></span></div>
+  <div class="cell" style="--px:30px"><span class="node now">3</span><span class="cap"><span class="t">관계언(조사)과 독립언</span><span class="m">1103 · 지금 차례 (스페셜을 건너뛰어도 열림)</span></span></div>
+  <div class="cell" style="--px:0px"><span class="node lock">🔒</span><span class="cap"><span class="t">용언 판별과 품사 통용</span><span class="m">1104</span></span></div>
+  <div class="cell" style="--px:-30px"><span class="node sp radio lock">📻</span><span class="cap"><span class="t"><span class="tag radio">라디오</span>라디오 문법 산책 ① — 품사의 첫걸음</span><span class="m">1902 · 1104 1회차를 마치면 열림</span></span></div>
+  <div class="cell" style="--px:-50px"><span class="node lock">🔒</span><span class="cap"><span class="t">체언 심화 — 의존 명사·대명사·수사</span><span class="m">1105</span></span></div>
+  <div class="cell" style="--px:-30px"><span class="node lock">🔒</span><span class="cap"><span class="t">용언 판별 — 동사인가 형용사인가</span><span class="m">1106</span></span></div>
+  <div class="cell" style="--px:0px"><span class="node sp book lock">📖</span><span class="cap"><span class="t"><span class="tag book">책 읽기</span>수능 문학 독서 ① — 명작 단편 속 품사</span><span class="m">1903</span></span></div>
+  <div class="cell" style="--px:30px"><span class="node lock">🔒</span><span class="cap"><span class="t">수식언 심화 — 관형사와 부사의 결</span><span class="m">1107</span></span></div>
+  <div class="cell" style="--px:50px"><span class="node lock">🔒</span><span class="cap"><span class="t">관계언 심화 — 조사와 서술격 '이다'</span><span class="m">1108</span></span></div>
+  <div class="cell" style="--px:30px"><span class="node sp write lock">✍️</span><span class="cap"><span class="t"><span class="tag write">어휘</span>어휘 ① (고사성어·한자어·순우리말)</span><span class="m">1904 · 어휘 문항으로 고쳐서 옮김</span></span></div>
+  <div class="cell" style="--px:0px"><span class="node lock">🔒</span><span class="cap"><span class="t">품사 통용 총정리 — 한 말, 여러 품사</span><span class="m">1109</span></span></div>
+  <div class="cell" style="--px:-30px"><span class="node lock">🔒</span><span class="cap"><span class="t">품사 종합 실전 — 문장 해부</span><span class="m">1110</span></span></div>
+</section>
+
+<section class="band" style="--rb:#F08A24;--rb-d:#BF6510;--rb-s:#FEF1E4">
+  <div class="bhead"><span class="k">● 기본 · 2번째 구간</span><b>형태소 기본</b><span class="s">아직 문항이 없는 스페셜 자리는 점선으로 남아요</span></div>
+  <div class="cell" style="--px:0px"><span class="node lock">🔒</span><span class="cap"><span class="t">형태소의 뜻</span><span class="m">1201</span></span></div>
+  <div class="cell" style="--px:30px"><span class="node lock">🔒</span><span class="cap"><span class="t">어절 · 단어 · 형태소</span><span class="m">1202</span></span></div>
+  <div class="cell" style="--px:50px"><span class="node slot">💬</span><span class="cap"><span class="t"><span class="tag dialog">대화형</span>문항 추가 예정</span><span class="m">새 문항이 들어가면 버튼으로 바뀌어요</span></span></div>
+  <div class="cell" style="--px:30px"><span class="node lock">🔒</span><span class="cap"><span class="t">자립 형태소와 의존 형태소</span><span class="m">1203</span></span></div>
+  <div class="cell" style="--px:0px"><span class="node lock">🔒</span><span class="cap"><span class="t">실질 형태소와 형식 형태소</span><span class="m">1204</span></span></div>
+  <div class="cell" style="--px:-30px"><span class="node slot">📻</span><span class="cap"><span class="t"><span class="tag radio">라디오형</span>문항 추가 예정</span><span class="m">…</span></span></div>
+</section>
+
+<div class="gone">지금 맨 끝에 있는 <s>스페셜 구간(1901~1904)</s>은 없어져요.<br>기본 수준은 <b>품사 → 형태소 → 문장성분</b> 세 구간이 돼요.</div>
+
+<div class="note">
+<b>기존 스페셜 16단계가 갈 자리</b>
+<ul>
+<li>기본 1901~1904 → 기본 품사 구간</li>
+<li>중급 2901~2904 → 중급 품사 구간</li>
+<li>고급 3901~3904 → 고급 품사 구간</li>
+<li>최고급 4901~4904 → 최고급 문장성분 구간</li>
+</ul>
+단계 번호, 문항 번호, 학습 기록은 그대로예요. 옮기면서 새 규칙에 맞게 문항을 고쳐요(이름표 없는 대화, 1929년 이전 원문, 어휘 자리에는 어휘 문항). 나머지 32자리는 새 문항으로 채워요.
+</div>
+
+<h2 id="vocab">② 어휘 난이도: 80점을 넘어야 다음 난이도가 나타나요</h2>
+<div class="note">
+<ul>
+<li>어휘 단계의 1·2·3회차가 <b>초급 · 중급 · 고급</b>이 돼요.</li>
+<li>난이도마다 <b>15문항 묶음</b>에서 <b>10문항을 무작위로</b> 뽑아요. 다시 풀면 다른 문항이 섞여 나와요.</li>
+<li>처음에는 초급 버튼만 보여요. <b>80점 이상</b>이면 다음 난이도 버튼이 나타나요. 중급은 <b>은색</b>, 고급은 <b>금색</b>이에요.</li>
+<li>점수 계산, 타이머, XP·하트, 학습 기록은 지금과 같아요.</li>
+</ul>
+</div>
+
+<div class="sheet">
+  <span class="state">상태 1 · 처음 들어왔을 때</span>
+  <div class="st">✍️ 어휘 스페셜 · 1904</div>
+  <h3>어휘 ① — 고사성어·한자어·순우리말</h3>
+  <p class="sub">문맥에 맞는 말을 골라 쓰기</p>
+  <button class="tier t1"><span class="orb">●</span><span class="tl"><b>1회차 · 초급</b><span>15문항 중 무작위 10문항</span></span><span class="ts">도전 →</span></button>
+  <div class="hiddenrow">중급은 초급에서 80점 이상을 받으면 나타나요</div>
+</div>
+
+<div class="sheet">
+  <span class="state">상태 2 · 초급 85점을 받은 뒤</span>
+  <div class="st">✍️ 어휘 스페셜 · 1904</div>
+  <h3>어휘 ① — 고사성어·한자어·순우리말</h3>
+  <div class="score">초급 85점! 중급이 열렸어요.</div>
+  <button class="tier t1 done"><span class="orb">●</span><span class="tl"><b>1회차 · 초급</b><span>15문항 중 무작위 10문항 · 최고 85%</span></span><span class="ts">완료</span></button>
+  <button class="tier t2"><span class="orb">◐</span><span class="tl"><b>2회차 · 중급</b><span>15문항 중 무작위 10문항</span></span><span class="ts">도전 →</span></button>
+  <div class="hiddenrow">고급은 중급에서 80점 이상을 받으면 나타나요</div>
+</div>
+
+<div class="sheet">
+  <span class="state">상태 2-1 · 초급 70점일 때</span>
+  <div class="score bad">초급 70점. 80점 이상이면 중급이 열려요. 다시 풀면 다른 문항이 섞여 나와요.</div>
+  <button class="tier t1"><span class="orb">●</span><span class="tl"><b>1회차 · 초급</b><span>15문항 중 무작위 10문항 · 최고 70%</span></span><span class="ts">다시 →</span></button>
+  <div class="hiddenrow">중급은 초급에서 80점 이상을 받으면 나타나요</div>
+</div>
+
+<div class="sheet">
+  <span class="state">상태 3 · 중급까지 80점을 넘은 뒤</span>
+  <div class="st">✍️ 어휘 스페셜 · 1904</div>
+  <h3>어휘 ① — 고사성어·한자어·순우리말</h3>
+  <button class="tier t1 done"><span class="orb">●</span><span class="tl"><b>1회차 · 초급</b><span>최고 85%</span></span><span class="ts">완료</span></button>
+  <button class="tier t2 done"><span class="orb">◐</span><span class="tl"><b>2회차 · 중급</b><span>최고 90%</span></span><span class="ts">완료</span></button>
+  <button class="tier t3"><span class="orb">◑</span><span class="tl"><b>3회차 · 고급</b><span>15문항 중 무작위 10문항</span></span><span class="ts">도전 →</span></button>
+</div>
+
+<p class="foot">문법 앱 v2 시안 · 2026-12-22 · 실제 앱 화면은 승인 뒤에 바꿔요</p>
+</div>
+</body>
+</html>
