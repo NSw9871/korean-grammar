@@ -206,7 +206,9 @@ var RAINBOW = [
   { n: "보", c: "#9B5DE5", d: "#7440B8", s: "#F3ECFC", on: "#FFFFFF" }
 ];
 var TOPIC_IDX = { pos: 0, morph: 1, syn: 2, special: 3 };
-function rbOf(level, topic){ return RAINBOW[((level - 1) + (TOPIC_IDX[topic] || 0)) % RAINBOW.length]; }
+/* 길 위의 구간 번호: 기본 품사 0 → 기본 형태소 1 → … → 최고급 스페셜 15. 구간이 바뀔 때마다 다음 무지개 색 */
+function secIdx(level, topic){ return (level - 1) * 4 + (TOPIC_IDX[topic] || 0); }
+function rbOf(level, topic){ return RAINBOW[secIdx(level, topic) % RAINBOW.length]; }
 function rbStyle(level, topic){ var r = rbOf(level, topic); return '--rb:' + r.c + ';--rb-d:' + r.d + ';--rb-s:' + r.s + ';--rb-on:' + r.on + ';'; }
 var PATH_X = [0, 44, 70, 44, 0, -44, -70, -44]; /* 길이 굽이치는 모양(px) */
 function tl(level, topic){ /* 테마 속성 문자열 */ return ' data-level="' + level + '" data-topic="' + topic + '"'; }
@@ -293,7 +295,10 @@ function render(){
   document.getElementById("sheetroot").innerHTML = sh;
   if(state.view === "quiz"){ afterQuizRender(); }
   if(keepScroll){ try{ window.scrollTo(0, keepY); }catch(e){} }
-  else { try{ window.scrollTo(0, 0); }catch(e){} }
+  else {
+    var sec = state.view === "map" && !(state.level === 1 && state.topic === "pos") ? document.getElementById("sec-" + state.level + "-" + state.topic) : null;
+    try{ if(sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }catch(e){ try{ window.scrollTo(0, 0); }catch(e2){} }
+  }
   keepScroll = false;
 }
 
@@ -328,7 +333,7 @@ function renderHome(){
     var pct = Math.round(done / Math.max(1, stages.length) * 100);
     var unlocked = levelUnlocked(lv.id);
     var cls = "levelcard" + (unlocked ? "" : " locked") + (lv.id === 4 ? " lv4-glow" : "");
-    html += '<button class="' + cls + ' rbcard" style="' + rbStyle(lv.id, "pos") + '" data-act="enter-level" data-lv="' + lv.id + '"' + tl(lv.id, "pos") + ' aria-label=""' + esc(lv.name + " " + (unlocked ? "열기" : "잠김")) + '">' +
+    html += '<button class="' + cls + ' rbcard" style="' + rbStyle(lv.id, "pos") + '" data-act="enter-level" data-lv="' + lv.id + '"' + tl(lv.id, "pos") + ' aria-label="' + esc(lv.name + " " + (unlocked ? "열기" : "잠김")) + '">' +
       '<span class="ribbon">' + esc(lv.ribbon) + '</span>' +
       '<span class="lchead">' +
         '<span class="medal" aria-hidden="true">' + lv.medal + '</span>' +
@@ -372,106 +377,69 @@ function nodeStatusHTML(m, open){
   return '<span class="st">열림</span>';
 }
 function renderMap(){
-  var lv = levelInfo(state.level);
-  var lvStages = levelStages(state.level);
-  var doneLv = lvStages.filter(function(s){ return tierOf(s.id) >= 1; }).length;
-  var tp = topicInfo(state.topic);
-  var seq = topicOrder(state.level);
+  var all = [];
+  MF.levels.forEach(function(L){ topicOrder(L.id).forEach(function(m){ all.push(m); }); });
   var firstOpen = null;
-  for(var i = 0; i < seq.length; i++){ if(seq[i].status === "ready" && isStageOpen(seq[i]) && !isDone(seq[i].id)){ firstOpen = seq[i].id; break; } }
+  for(var i = 0; i < all.length; i++){ if(all[i].status === "ready" && isStageOpen(all[i]) && !isDone(all[i].id)){ firstOpen = all[i].id; break; } }
+  var doneAll = all.filter(function(s){ return tierOf(s.id) >= 1; }).length;
 
   var html = '<div class="wrap">';
-  html += topbarHTML(lv.name + " " + lv.medal + " · " + tp.name, "품사 10 → 형태소 10 → 문장성분 10 → 스페셜 4", "go-home");
+  html += topbarHTML("학습 길", "기본 → 중급 → 고급 → 최고급 · 품사 → 형태소 → 문장성분 → 스페셜", "go-home");
+  html += '<div class="progrow"><span>전체 진행</span><div class="progbar"><i style="width:' + Math.round(doneAll / Math.max(1, all.length) * 100) + '%"></i></div><b>' + doneAll + '/' + all.length + '</b></div>';
 
-  /* 수준 배너 */
-  html += '<div class="hero2' + (state.level === 3 ? " goldring" : state.level === 4 ? " glow" : "") + '" id="mapHero">' +
-    '<div class="medal" aria-hidden="true">' + lv.medal + '</div>' +
-    '<div class="hm"><span class="ribbon">' + esc(lv.ribbon) + '</span>' +
-      '<h1>' + esc(lv.name) + '<em>' + lv.code + '</em></h1>' +
-      '<p>' + esc(lv.sub) + '</p></div>' +
-    '<div class="hp"><b>' + doneLv + '/' + lvStages.length + '</b>단계 완료</div>' +
-  '</div>';
-
-  /* 수준 전환 탭 */
-  html += '<div class="lvtabs" role="tablist" aria-label="수준 선택">';
-  MF.levels.forEach(function(x){
-    var locked = !levelUnlocked(x.id);
-    html += '<button class="lvtab' + (x.id === state.level ? " on" : "") + (locked ? " locked" : "") + '" data-act="pick-level" data-lv="' + x.id + '" role="tab" aria-selected="' + (x.id === state.level) + '">' +
-      '<span class="sh" aria-hidden="true">' + x.medal + '</span>' + esc(x.name) + '</button>';
-  });
-  html += '</div>';
-
-  /* 주제 탭 — 누르면 지도 전체 색이 주제 색으로 바뀐다 */
-  html += '<div class="tptabs" role="tablist" aria-label="주제 선택">';
-  ["pos", "morph", "syn", "special"].forEach(function(t){
-    var ts = stagesOf(state.level, t);
-    var dn = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
-    var readyN = ts.filter(function(s){ return s.status === "ready"; }).length;
-    html += '<button class="tptab' + (t === state.topic ? " on" : "") + '" data-act="pick-topic" data-tp="' + t + '" role="tab" aria-selected="' + (t === state.topic) + '">' +
-      '<span><i class="dot rbdot" style="' + rbStyle(state.level, t) + '"></i>' + esc(topicInfo(t).name) + '</span>' +
-      '<span class="cnt">' + dn + '/' + readyN + '</span></button>';
-  });
-  html += '</div>';
-
-  /* 진행 바 */
-  var curStages = stagesOf(state.level, state.topic);
-  var curReady = curStages.filter(function(s){ return s.status === "ready"; });
-  var curDone = curStages.filter(function(s){ return tierOf(s.id) >= 1; }).length;
-  var pct = curReady.length ? Math.round(curDone / curReady.length * 100) : 0;
-  html += '<div class="progrow"><span>' + esc(lv.name + " · " + tp.name) + ' 진행</span>' +
-    '<div class="progbar" id="topicProg"><i style="width:' + pct + '%"></i></div><b>' + curDone + '/' + curReady.length + '</b></div>';
-
-  /* 주제별 밴드 — 굽이치는 길(주제마다 무지개 색) */
+  /* 한 줄로 이어지는 길 — 수준·주제 구간이 바뀔 때마다 배경색과 아이콘 색이 바뀐다 */
   html += '<div class="pathwrap rbpath" id="pathwrap">';
-  ["pos", "morph", "syn", "special"].forEach(function(t, bi){
-    var ts = stagesOf(state.level, t);
-    var ti = topicInfo(t);
-    var d = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
-    var rdy = ts.filter(function(s){ return s.status === "ready"; }).length;
-    html += '<section class="topicband rbband' + (t === state.topic ? " cur" : "") + '" data-tp-band="' + t + '" style="' + rbStyle(state.level, t) + '">';
-    html += '<div class="rbhead">' +
-      '<span class="rbk">' + esc(lv.name) + ' · ' + (bi + 1) + '번째 길</span>' +
-      '<b>' + esc(ti.name) + '</b><span class="rbsub">' + esc(ti.sub) + '</span>' +
-      '<span class="rbdone">' + d + '/' + rdy + '</span></div>';
-    html += '<div class="rbnodes">';
-    ts.forEach(function(m, idx){
-      var open = isStageOpen(m);
-      var done = isDone(m.id);
-      var soon = m.status === "soon";
-      var locked = !open && !done && !soon;
-      var tno = tierOf(m.id);
-      var isNow = !done && m.id === firstOpen;
-      var cls = "pnode" + (done ? " done r" + tno : "") + (isNow ? " now" : "") + (locked ? " locked" : "") + (soon ? " soon" : "");
-      var label;
-      if(soon) label = "·";
-      else if(locked) label = "🔒";
-      else if(done) label = tno >= 3 ? "👑" : "✓";
-      else if(m.sp) label = spIcon(m.sp);
-      else label = String(m.order);
-      var meta = soon ? "준비 중" :
-        (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
-      html += '<div class="pcell" style="--px:' + PATH_X[idx % PATH_X.length] + 'px">' +
-        (isNow ? '<span class="pbubble">시작</span>' : '') +
-        (function(){
-          var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>';
-          if(!isNow && !(done && tno < 3)) return btn;
-          var deg = Math.round(tno / 3 * 360);
-          return '<span class="pring" style="--deg:' + deg + 'deg">' + btn + '</span>';
-        })() +
-        '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
-      '</div>';
+  var cell = 0;
+  MF.levels.forEach(function(L){
+    var lvOpen = levelUnlocked(L.id);
+    ["pos", "morph", "syn", "special"].forEach(function(t){
+      var ts = stagesOf(L.id, t);
+      if(!ts.length) return;
+      var ti = topicInfo(t);
+      var d = ts.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+      var rdy = ts.filter(function(s){ return s.status === "ready"; }).length;
+      html += '<section class="topicband rbband' + (L.id === state.level && t === state.topic ? " cur" : "") + '" id="sec-' + L.id + '-' + t + '" data-tp-band="' + t + '" style="' + rbStyle(L.id, t) + '">';
+      html += '<div class="rbhead">' +
+        '<span class="rbk">' + L.medal + ' ' + esc(L.name) + ' · ' + (secIdx(L.id, t) + 1) + '번째 구간' + (lvOpen ? '' : ' · 🔒 잠김') + '</span>' +
+        '<b>' + esc(ti.name) + ' ' + esc(L.name) + '</b><span class="rbsub">' + esc(ti.sub) + '</span>' +
+        '<span class="rbdone">' + d + '/' + rdy + '</span></div>';
+      html += '<div class="rbnodes">';
+      ts.forEach(function(m){
+        var open = isStageOpen(m);
+        var done = isDone(m.id);
+        var soon = m.status === "soon";
+        var locked = !open && !done && !soon;
+        var tno = tierOf(m.id);
+        var isNow = !done && m.id === firstOpen;
+        var cls = "pnode" + (done ? " done r" + tno : "") + (isNow ? " now" : "") + (locked ? " locked" : "") + (soon ? " soon" : "");
+        var label;
+        if(soon) label = "·";
+        else if(locked) label = "🔒";
+        else if(done) label = tno >= 3 ? "👑" : "✓";
+        else if(m.sp) label = spIcon(m.sp);
+        else label = String(m.order);
+        var meta = soon ? "준비 중" :
+          (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done && num(K.best(m.id, 1)) ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
+        var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>';
+        if(isNow || (done && tno < 3)) btn = '<span class="pring" style="--deg:' + Math.round(tno / 3 * 360) + 'deg">' + btn + '</span>';
+        html += '<div class="pcell" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' +
+          (isNow ? '<span class="pbubble">시작</span>' : '') + btn +
+          '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
+        '</div>';
+        cell++;
+      });
+      html += '</div></section>';
     });
-    html += '</div></section>';
   });
   html += '</div>';
 
   html += '<div class="mapfoot">' +
     '<button class="btn ghost" data-act="go-home">🏠 수준 선택으로</button>' +
-    '<button class="btn primary" data-act="open-mg" data-game="">🎮 미니게임 (' + esc(lv.name) + ' · ' + esc(tp.name) + ')</button>' +
+    '<button class="btn primary" data-act="open-mg" data-game="">🎮 미니게임</button>' +
     '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
     '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더" : "기록 지우기") + '</button>' +
   '</div>';
-  html += '<p class="footnote">길의 색은 수준과 주제마다 <b>빨 주 노 초 파 남 보</b> 순서로 바뀌어요. 동그라미 둘레 링은 회차 메달(1회차 에메랄드 · 2회차 은색 · 3회차 금색)을 나타내요.</p>';
+  html += '<p class="footnote">길은 기본 품사에서 최고급 스페셜까지 한 줄로 이어지고, 구간이 바뀔 때마다 색이 <b>빨 주 노 초 파 남 보</b> 순서로 바뀌어요. 동그라미 둘레 링은 3회차 중 몇 회차를 마쳤는지 보여 주고, 3회차까지 마치면 👑이 떠요.</p>';
   html += '</div>';
   return html;
 }

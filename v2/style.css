@@ -485,3 +485,8 @@ html[data-wide] .wrap{max-width:560px}
   background:rgba(255,255,255,.35);transform:rotate(-25deg);pointer-events:none}
 .pnode.locked:after,.pnode.soon:after{background:rgba(255,255,255,.5)}
 .pring + .pcap{margin-top:-2px}
+/* 한 줄 길: 구간마다 배경색 */
+.rbpath{gap:0}
+.rbband{background:var(--rb-s);border-radius:0;padding:18px 12px 30px;margin:0 -12px}
+.rbband + .rbband{border-top:0}
+.rbband .pring:before{background:var(--rb-s)}
