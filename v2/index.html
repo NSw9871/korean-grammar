@@ -6,10 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
 <title>국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
-<link rel="stylesheet" href="palette.css?v=20261221b">
-<link rel="stylesheet" href="style.css?v=20261221b">
-<script src="data/manifest.js?v=20261221b"></script>
-<script src="data/mgpool.js?v=20261221b"></script>
+<link rel="stylesheet" href="palette.css?v=20261221c">
+<link rel="stylesheet" href="style.css?v=20261221c">
+<script src="data/manifest.js?v=20261221c"></script>
+<script src="data/mgpool.js?v=20261221c"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="mg2.css?v=20261221c">
+<script src="mg2.js?v=20261221c"></script>
 </head>
 <body>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
@@ -389,7 +392,7 @@ function renderMap(){
 
   /* 한 줄로 이어지는 길 — 수준·주제 구간이 바뀔 때마다 배경색과 아이콘 색이 바뀐다 */
   html += '<div class="pathwrap rbpath" id="pathwrap">';
-  var cell = 0;
+  var cell = 0, chIdx = 0;
   MF.levels.forEach(function(L){
     var lvOpen = levelUnlocked(L.id);
     ["pos", "morph", "syn", "special"].forEach(function(t){
@@ -404,7 +407,7 @@ function renderMap(){
         '<b>' + esc(ti.name) + ' ' + esc(L.name) + '</b><span class="rbsub">' + esc(ti.sub) + '</span>' +
         '<span class="rbdone">' + d + '/' + rdy + '</span></div>';
       html += '<div class="rbnodes">';
-      ts.forEach(function(m){
+      ts.forEach(function(m, idx){
         var open = isStageOpen(m);
         var done = isDone(m.id);
         var soon = m.status === "soon";
@@ -422,7 +425,12 @@ function renderMap(){
           (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done && num(K.best(m.id, 1)) ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
         var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>';
         if(isNow) btn = '<span class="pring" style="--deg:0deg">' + btn + '</span>';
-        html += '<div class="pcell" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' +
+        var side = "";
+        if(window.MG2 && (idx === 2 || (idx === 6 && ts.length >= 8))){
+          side = MG2.sideHTML(MG2.order[chIdx % MG2.order.length], L.id, t, PATH_X[cell % PATH_X.length] >= 0 ? "l" : "r");
+          chIdx++;
+        }
+        html += '<div class="pcell' + (side ? " haschar" : "") + '" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' + side +
           (isNow ? '<span class="pbubble">시작</span>' : '') + btn +
           '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
         '</div>';
@@ -1885,7 +1893,8 @@ function doAction(act, t){
   }
 
   /* --- 미니게임 --- */
-  if(act === "open-mg"){ mgOpen(t.getAttribute("data-game") || ""); return; }
+  if(act === "open-mg"){ if(window.MG2){ MG2.open(t.getAttribute("data-game") || "", { level: state.level, topic: state.topic }, false); } else { mgOpen(t.getAttribute("data-game") || ""); } return; }
+  if(act === "mg2-open"){ if(window.MG2) MG2.open(t.getAttribute("data-game"), { level: parseInt(t.getAttribute("data-lv"), 10) || 1, topic: t.getAttribute("data-tp") || "pos" }, true); return; }
   if(act === "mg-close"){ mgClose(); return; }
   if(act === "mg-open"){ mgClearTimers(); radioStopAudio(); mg.game = t.getAttribute("data-game"); mg.phase = "start"; mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null; mg.fb = ""; keepScroll = true; render(); return; }
   if(act === "mg-ctx-level"){ mg.ctx.level = parseInt(t.getAttribute("data-lv"), 10); mgClearTimers(); mg.mole = null; mg.mem = null; mg.relay = null; mg.pet = null; mg.claw = null; mg.phase = mg.game ? "start" : "hub"; keepScroll = true; render(); return; }
