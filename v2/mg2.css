@@ -220,3 +220,6 @@
 #mg2 .m2-diff:disabled{opacity:.55;cursor:default}
 #mg2 .m2-clearmsg{font-weight:900;font-size:15px;color:#5b6b78;margin:6px 0 4px}
 #mg2 .m2-clearmsg.m2-ok{color:#259a3f}
+#mg2 .m2-mole{bottom:16px}
+#mg2 .m2-mole svg{width:72px;height:64px;flex:none}
+#mg2 .m2-app > div{min-height:100dvh}
