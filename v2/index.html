@@ -15,6 +15,14 @@
 <script src="mg2.js?v=20261221i"></script>
 <link rel="stylesheet" href="extras.css?v=20261221g">
 <script src="extras.js?v=20261221g"></script>
+<style>
+.matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
+.matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
+.matchwrap .mleft[aria-pressed="true"][data-pair]{background:linear-gradient(#19203410,#19203410),var(--pair-fill)}
+.matchwrap .match-mark{font-weight:900;white-space:nowrap}
+.matchwrap .match-correct{color:#206743}
+.matchwrap .match-incorrect{color:#A53232}
+</style>
 </head>
 <body>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
@@ -711,30 +719,37 @@ function renderOrder(it, answered){
   }
   return body;
 }
+var MATCH_PASTELS = ["#DFF3E7", "#DEEFFF", "#EEE4FA", "#FCE7EA", "#FFF1CC", "#FCE9D8"];
+function matchAttrs(i){
+  return ' data-pair="' + i + '" style="--pair-fill:' + MATCH_PASTELS[i % MATCH_PASTELS.length] + '" title="연결 ' + (i + 1) + '"';
+}
+function matchMark(ok){
+  return ' <span class="match-mark ' + (ok ? 'match-correct' : 'match-incorrect') + '" role="img" aria-label="' + (ok ? '정답">✓' : '오답">×') + '</span>';
+}
 function renderMatch(it, answered){
   var d = run.draft;
   var leftHTML = "", rightHTML = "";
-  var usedBy = {}; /* 오른쪽 라벨 번호 j → 왼쪽 번호 */
+  var usedBy = {};
   Object.keys(d.map).forEach(function(k){ if(d.map[k] !== undefined) usedBy[d.map[k]] = parseInt(k, 10); });
   it.pairs.forEach(function(p, i){
     var paired = d.map[i] !== undefined;
-    var plabel = paired ? it.pairs[d.map[i]][1] : "";
-    var cls = "mleft" + (d.sel === i ? " sel" : "") + (paired ? " paired" : "");
-    if(answered) cls += (plabel === p[1]) ? " right" : " wrong";
-    leftHTML += '<button class="' + cls + '" data-act="mleft" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' + rich(p[0]) +
-      (paired ? '<span class="pa">→ ' + esc(plabel) + '</span>' : '') + '</button>';
+    var active = d.sel === i && !answered;
+    leftHTML += '<button class="mleft" data-act="mleft" data-i="' + i + '" aria-pressed="' + active + '"' +
+      (paired ? matchAttrs(i) : '') + (answered ? ' disabled' : '') + '>' + rich(p[0]) +
+      (answered && paired ? matchMark(it.pairs[d.map[i]][1] === p[1]) : '') + '</button>';
   });
   d.right.forEach(function(j){
     var label = it.pairs[j][1];
-    var used = usedBy[j] !== undefined;
-    var cls = "mright" + (used ? " used" : "");
-    if(answered && used) cls += (it.pairs[usedBy[j]][1] === label) ? " right" : " wrong";
-    rightHTML += '<button class="' + cls + '" data-act="mright" data-j="' + j + '" data-v="' + esc(label) + '"' + (answered ? ' disabled' : '') + '>' + esc(label) + '</button>';
+    var left = usedBy[j];
+    var used = left !== undefined;
+    rightHTML += '<button class="mright" data-act="mright" data-j="' + j + '" data-v="' + esc(label) + '"' +
+      (used ? matchAttrs(left) : '') + (answered ? ' disabled' : '') + '>' + esc(label) +
+      (answered && used ? matchMark(it.pairs[left][1] === label) : '') + '</button>';
   });
   var allPaired = it.pairs.every(function(_, i){ return d.map[i] !== undefined; });
   return '<div class="matchwrap"><div class="mcol">' + leftHTML + '</div><div class="mcol">' + rightHTML + '</div></div>' +
     (!answered ? '<div style="margin-top:12px"><button class="btn primary" data-act="match-check"' + (allPaired ? '' : ' disabled') + '>확인</button></div>' +
-      '<div class="hint">왼쪽을 누른 뒤 오른쪽에서 짝을 고르세요.</div>' : '');
+      '<div class="hint">왼쪽을 누른 뒤 오른쪽에서 짝을 고르세요. 연결된 두 항목은 같은 색으로 표시돼요.</div>' : '');
 }
 function renderStack(it, answered){
   var d = run.draft;
