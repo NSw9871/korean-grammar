@@ -11,8 +11,10 @@
 <script src="data/manifest.js?v=20261221c"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="mg2.css?v=20261221e">
-<script src="mg2.js?v=20261221e"></script>
+<link rel="stylesheet" href="mg2.css?v=20261221g">
+<script src="mg2.js?v=20261221g"></script>
+<link rel="stylesheet" href="extras.css?v=20261221g">
+<script src="extras.js?v=20261221g"></script>
 </head>
 <body>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
@@ -34,7 +36,7 @@ var K = {
   best: function(n, r){ return "kg_v2.v1.stage." + n + ".t" + r + ".best"; },
   seen: function(id){ return "kg_v2.v1.item." + id + ".seen"; },
   wrong: function(id){ return "kg_v2.v1.item." + id + ".wrong"; },
-  hearts: "kg_v2.v1.hearts", heartTs: "kg_v2.v1.heartTs",
+  hearts: "kg_v2.v1.hearts", heartTs: "kg_v2.v1.heartTs", freeUntil: "kg_v2.v1.freeUntil", bestStreak: "kg_v2.v1.bestStreak",
   mg: function(g, n){ return "kg_v2.v1.mg." + g + "." + n; }
 };
 var store = {
@@ -51,9 +53,27 @@ function tierOf(id){ var v = parseInt(store.get(K.tier(id), "0"), 10); return is
 function setTier(id, t){ if(t > tierOf(id)) store.set(K.tier(id), String(t)); }
 function isDone(id){ return tierOf(id) >= 1; }
 
-/* ---------- 하트 (3개 · 10분에 1개) ---------- */
-var HEART_MAX = 3, HEART_MS = 10 * 60 * 1000;
+/* ---------- 하트 (5개 · 10분에 1개) ---------- */
+var HEART_MAX = 5, HEART_MS = 10 * 60 * 1000;
+/* 무한 하트 링크: ?free=<만료 분>.<서명> — 링크를 만든 때부터 1시간 동안 하트가 줄지 않는다 */
+function freeSig(m){ var s = "kg2-free:" + m, h = 0x811c9dc5; for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16).slice(-6); }
+function makeFreeLink(){ var m = Math.floor((Date.now() + 60 * 60 * 1000) / 60000); return location.origin + location.pathname + "?free=" + m + "." + freeSig(m); }
+function freeLeftMs(now){ var u = parseInt(store.get(K.freeUntil, "0"), 10) || 0; var d = u - (now || Date.now()); return d > 0 ? d : 0; }
+(function readFreeParam(){
+  try{
+    var f = new URLSearchParams(location.search).get("free");
+    if(!f) return;
+    var p = f.split("."), m = parseInt(p[0], 10);
+    if(!m || p[1] !== freeSig(m)) return;
+    var until = m * 60000;
+    if(until > Date.now() && until - Date.now() <= 61 * 60 * 1000 && until > (parseInt(store.get(K.freeUntil, "0"), 10) || 0)){
+      store.set(K.freeUntil, String(until));
+      window.__kgFreeJustOn = true;
+    }
+  }catch(e){}
+})();
 function heartsSync(now){
+  if(freeLeftMs(now)) return { hearts: HEART_MAX, ts: 0, free: true };
   now = now || Date.now();
   var h = parseInt(store.get(K.hearts, String(HEART_MAX)), 10); if(isNaN(h)) h = HEART_MAX;
   h = Math.max(0, Math.min(HEART_MAX, h));
@@ -72,6 +92,7 @@ function heartsSync(now){
 }
 function heartsSpend(){
   var now = Date.now(); var st = heartsSync(now);
+  if(st.free) return;
   if(st.hearts <= 0) return;
   var wasFull = st.hearts >= HEART_MAX;
   store.set(K.hearts, st.hearts - 1);
@@ -85,6 +106,7 @@ function heartRemainMs(now){
 function fmtMMSS(ms){ var s = Math.ceil(ms / 1000); var m = Math.floor(s / 60); s = s % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
 function heartsChipHTML(){
   var st = heartsSync(Date.now());
+  if(st.free) return '<span class="chip plain" id="heartChip" title="무한 하트 시간">♥∞ <span style="font-size:10px">' + fmtMMSS(freeLeftMs()) + '</span></span>';
   var h = ""; for(var i = 0; i < HEART_MAX; i++){ h += '<b style="opacity:' + (i < st.hearts ? 1 : .28) + '">♥</b>'; }
   var t = st.hearts < HEART_MAX ? '<span style="font-size:10px">' + fmtMMSS(heartRemainMs()) + '</span>' : '';
   return '<span class="chip plain" id="heartChip" title="하트는 10분마다 1개 충전">' + h + t + '</span>';
@@ -279,8 +301,12 @@ function themeCtx(){
 /* ============================================================
    렌더 루트
    ============================================================ */
+var lastView = null, mapScrollY = null;
 function render(){
   var keepY = keepScroll ? (window.scrollY || 0) : 0;
+  var prevView = lastView;
+  if(prevView === "map" && state.view !== "map") mapScrollY = window.scrollY || 0;
+  lastView = state.view;
   var ctx = themeCtx();
   var app = document.getElementById("app");
   app.setAttribute("data-level", String(ctx.level));
@@ -298,6 +324,9 @@ function render(){
   document.getElementById("sheetroot").innerHTML = sh;
   if(state.view === "quiz"){ afterQuizRender(); }
   if(keepScroll){ try{ window.scrollTo(0, keepY); }catch(e){} }
+  else if(state.view === "map" && (prevView === "quiz" || prevView === "result") && mapScrollY !== null){
+    try{ window.scrollTo(0, mapScrollY); }catch(e){}
+  }
   else {
     var sec = state.view === "map" && !(state.level === 1 && state.topic === "pos") ? document.getElementById("sec-" + state.level + "-" + state.topic) : null;
     try{ if(sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }catch(e){ try{ window.scrollTo(0, 0); }catch(e2){} }
@@ -312,6 +341,7 @@ function topbarHTML(title, sub, backAct){
     '<div class="brand"><b>' + esc(title) + '</b><small>' + esc(sub || "") + '</small></div>' +
     '<span class="chip plain">⚡ ' + xp() + '</span>' +
     heartsChipHTML() +
+    '<button class="iconbtn" data-x="rank" aria-label="순위표">🏆</button>' +
     '<button class="iconbtn ' + (soundOn() ? "on" : "") + '" data-act="toggle-sound" aria-label="효과음">' + (soundOn() ? "🔊" : "🔇") + '</button>' +
   '</div>';
 }
@@ -322,6 +352,7 @@ function topbarHTML(title, sub, backAct){
 function renderHome(){
   var totalDone = (MF.stages || []).filter(function(s){ return tierOf(s.id) >= 1; }).length;
   var html = '<div class="wrap">';
+  if(window.KGX) html += window.KGX.homeBar();
   html += '<div class="home-hero">' +
     '<div class="k">고등 국어 문법 · v2</div>' +
     '<h1>국어 문법 학습 앱 v2</h1>' +
@@ -1024,6 +1055,7 @@ function gradeItem(it, ok, picked, given){
   run.hits[run.i] = ok;
   if(ok){
     run.correct++; run.streak++; run.gain += 10; last.gain = 10; addXP(10);
+    if(run.streak > num(K.bestStreak)) store.set(K.bestStreak, String(run.streak));
     store.set(K.seen(it.id), "1");
     if(store.get(K.wrong(it.id), "0") === "1") store.del(K.wrong(it.id));
     soundRight();
@@ -1062,6 +1094,7 @@ function finishRun(reason){
   state.sheet = null;
   radioStopAudio();
   render();
+  try{ if(window.KGX) window.KGX.onResult(); }catch(e){}
 }
 
 /* ============================================================
@@ -1948,6 +1981,7 @@ document.addEventListener("input", function(e){
   }catch(e){}
   heartsSync();
   render();
+  if(window.__kgFreeJustOn){ toast("지금부터 " + Math.ceil(freeLeftMs() / 60000) + "분 동안 하트가 줄지 않아요 ♥∞"); }
 })();
 
 /* ---------- 검증·테스트용 훅 ---------- */

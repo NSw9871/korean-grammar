@@ -1,0 +1,50 @@
+/* v2 덧붙임 — 순위표 · 의견 남기기 · 무한 하트 링크 */
+.kgx-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:0 0 10px}
+.kgx-chip{display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:7px 14px;border-radius:999px;
+  border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.kgx-chip.rank{background:#FFF4CC;border-color:#F2C94C;color:#7A5300}
+.kgx-chip.gift{background:#FFE3EA;border-color:#F59AB0;color:#A0294A}
+.kgx-chip:active{transform:scale(.96)}
+html.kgx-lock,html.kgx-lock body{overflow:hidden}
+#kgx[hidden]{display:none}
+.kgx-bg{position:fixed;inset:0;z-index:90;background:rgba(15,20,25,.5);display:flex;align-items:flex-end;justify-content:center}
+.kgx-sheet{position:relative;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:var(--bg);color:var(--ink);
+  border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
+@media (min-width:720px){.kgx-bg{align-items:center}.kgx-sheet{border-radius:22px}}
+.kgx-sheet h3{margin:0 40px 6px 0;font-size:18px}
+.kgx-close{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--wash);color:var(--muted);font-size:16px;cursor:pointer}
+.kgx-sub{margin:0 0 10px;font-size:13px;line-height:1.55;color:var(--muted)}
+.kgx-sub b{color:var(--ink)}
+.kgx-frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;height:58vh;background:#fff}
+.kgx-frame iframe{width:100%;height:100%;border:0;display:block}
+.kgx-link{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:var(--accent)}
+.kgx-input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px}
+.kgx-form{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--wash)}
+.kgx-form[hidden]{display:none}
+.kgx-form label{display:block;font-size:12px;font-weight:800;margin:6px 0 3px}
+.kgx-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kgx-btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-on);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.kgx-btn.ghost{background:var(--paper);color:var(--accent)}
+.kgx-btn.small{min-height:36px;padding:5px 12px;font-size:12.5px;border-radius:999px}
+.kgx-btn.wide{width:100%;margin-top:10px}
+.kgx-btn:disabled{opacity:.6}
+.kgx-note,.kgx-foot{margin:8px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+.kgx-foot{text-align:center}
+.kgx-err{margin:8px 0 0;font-size:12.5px;font-weight:700;color:#D14343}
+.kgx-err[hidden]{display:none}
+.kgx-hint{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--wash);font-size:12.5px;line-height:1.55;color:var(--muted)}
+.kgx-mecard{margin-bottom:10px;padding:12px;border-radius:14px;background:var(--accent-soft);font-size:13px;line-height:1.5}
+.kgx-mecard .pos{font-size:18px;color:var(--accent)}
+.kgx-mestat{font-weight:700;margin-top:2px}
+.kgx-list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper)}
+.kgx-r{display:grid;grid-template-columns:44px minmax(0,1fr) 72px 54px;gap:4px;align-items:center;padding:8px 10px;font-size:13px;border-top:1px solid var(--line)}
+.kgx-r:first-child{border-top:0}
+.kgx-r.head{background:var(--wash);font-size:11px;font-weight:800;color:var(--muted)}
+.kgx-r.me{background:var(--accent-soft)}
+.kgx-r .pos{text-align:center;font-weight:900}
+.kgx-r .nk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.kgx-r .nk em{font-style:normal;font-size:10px;border:1px solid var(--accent);color:var(--accent);border-radius:5px;padding:0 3px}
+.kgx-r .xp{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.kgx-r .st{text-align:center;font-size:12px;color:var(--muted)}
+.kgx-msg{margin:0;padding:18px 12px;text-align:center;font-size:13px;color:var(--muted)}
+.kgx-msg.err{color:#D14343}

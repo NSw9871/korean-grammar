@@ -519,7 +519,7 @@ function open(game, ctx, fromMap){
 function close(){
   clearAll(); if(root) root.hidden = true; document.documentElement.style.overflow = "";
   S.screen = "hub"; S.g = null; S.modal = null;
-  try{ render(); }catch(err){}
+  try{ keepScroll = true; render(); }catch(err){}
 }
 /* 길 옆 캐릭터 — 누르면 그 게임이 열린다 */
 var SIDE = {
