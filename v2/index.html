@@ -28,6 +28,13 @@
 <script src="quiz-order.js?v=20261221-fmt1"></script>
 <style id="kg-winter-art">
 .dlg-thread .dlg-row{align-items:flex-start;gap:9px}
+#dlgThread.dlg-single{height:auto;max-height:none;overflow:visible;padding:12px;margin-bottom:8px}
+.dlg-single .dlg-speaker{display:block;font-weight:800;font-size:.82rem;margin-bottom:4px}
+.dlg-single .dlg-row.me .dlg-speaker{color:#713f82}
+.dlg-single .dlg-row.other .dlg-speaker{color:#256048}
+.dlg-step-nav{display:flex;align-items:center;gap:8px;margin:10px 0}
+.dlg-step-nav button:last-child{margin-left:auto}
+.rd-story-line .rd-blank{display:inline-block;min-width:2.3em;border-bottom:2px solid currentColor;text-align:center;font-weight:800}
 .dlg-thread .dlg-row.me{flex-direction:row-reverse;justify-content:flex-start}
 .dlg-thread .dlg-row .dlg-bub{position:relative;max-width:calc(100% - 57px);min-width:0;overflow-wrap:anywhere}
 .dlg-thread .dlg-row.me .dlg-bub{background:#FBF5FC;border-color:#E4D2EB;color:var(--ink)}
@@ -590,7 +597,7 @@ var WINTER_MAP_FORMATS = [
   ['dialog', '대화형', '<path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-5l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M7 9h10m-10 3h6"/>'],
   ['radio', '라디오형', '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="12" width="5" height="7" rx="2"/><rect x="16" y="12" width="5" height="7" rx="2"/>'],
   ['book', '책 읽기형', '<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zm0 0v14"/>'],
-  ['write', '글쓰기형', '<path d="m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4M4 16l4 4"/>']
+  ['write', '어휘형', '<path d="m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4M4 16l4 4"/>']
 ];
 function winterMapSlotHTML(idx, offset){
   var s = WINTER_MAP_FORMATS[idx];
@@ -649,7 +656,7 @@ function renderMap(){
         else label = String(m.order);
         var meta = soon ? "준비 중" :
           (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done && num(K.best(m.id, 1)) ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
-        var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(m.title) + '"><span class="pface">' + label + '</span></button>';
+        var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(specialTitle(m)) + '"><span class="pface">' + label + '</span></button>';
         if(isNow) btn = '<span class="pring" style="--deg:0deg">' + btn + '</span>';
         var side = "";
         if(window.MG2 && (idx === 2 || (idx === 6 && ts.length >= 8))){
@@ -658,7 +665,7 @@ function renderMap(){
         }
         html += '<div class="pcell' + (side ? " haschar" : "") + '" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' + side +
           (isNow ? '<span class="pbubble">시작</span>' : '') + btn +
-          '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(m.title) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
+          '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(specialTitle(m)) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
         '</div>';
         cell++;
         if(t !== 'special' && idx < 8 && idx % 2 === 1){
@@ -682,7 +689,11 @@ function renderMap(){
   return html;
 }
 function spIcon(sp){ return sp === "dialog" ? "💬" : sp === "radio" ? "📻" : sp === "book" ? "📖" : sp === "write" ? "✍️" : "★"; }
-function spLabel(sp){ return sp === "dialog" ? "대화" : sp === "radio" ? "라디오" : sp === "book" ? "독서" : sp === "write" ? "글쓰기" : "스페셜"; }
+function specialTitle(st){
+  var title = st.title || "";
+  return st.sp === "write" ? title.replace(/글쓰기/g, "어휘") : title;
+}
+function spLabel(sp){ return sp === "dialog" ? "대화" : sp === "radio" ? "라디오" : sp === "book" ? "독서" : sp === "write" ? "어휘" : "스페셜"; }
 
 /* ============================================================
    단계 시트 (개념 카드 + 1·2·3회차)
@@ -691,15 +702,18 @@ function renderStageSheet(st){
   if(!st) return "";
   var lv = levelInfo(st.level), ti = topicInfo(st.topic);
   var open = isStageOpen(st);
-  var html = '<div class="sheetbg" data-act="close-sheet-bg"><div class="sheet stage-sheet" id="stageSheet" data-stage-id="' + st.id + '"' + tl(st.level, st.topic) + ' role="dialog" aria-modal="true" aria-label="' + esc(st.title) + '">';
+  var html = '<div class="sheetbg" data-act="close-sheet-bg"><div class="sheet stage-sheet" id="stageSheet" data-stage-id="' + st.id + '"' + tl(st.level, st.topic) + ' role="dialog" aria-modal="true" aria-label="' + esc(specialTitle(st)) + '">';
   html += '<div class="sheethead">' +
     '<button class="iconbtn" data-act="close-sheet" aria-label="닫기">✕</button>' +
     '<div class="sh-info"><b>' + lv.medal + ' ' + esc(lv.name) + ' · ' + esc(ti.name) + ' · ' + st.id + '</b>' +
       '<small>' + esc(lv.ribbon) + (st.sp ? " · " + spIcon(st.sp) + " " + spLabel(st.sp) + " 스페셜" : "") + '</small></div>' +
     '</div>';
-  html += '<h2>' + esc(st.title) + '</h2><p class="sub">' + esc(st.sub || "") + '</p>';
+  html += '<h2>' + esc(specialTitle(st)) + '</h2><p class="sub">' + esc(st.sub || "") + '</p>';
 
   var c = st.concept || {};
+  if(st.sp === "write" && !(st.items || []).some(function(it){ return it.vocabKind; })){
+    html += '<p class="hint">현재는 기존 문법 연습이에요. 고사성어·격언·한자어·순우리말 퀴즈는 준비 중이에요.</p>';
+  }
   html += '<div class="ccard"><div class="k">30초 개념 카드</div><h3>' + esc(c.head || "") + '</h3>' +
     (c.blocks || []).map(function(b){ return '<div class="blk"><b>' + esc(b.b) + '</b><p>' + esc(b.p) + '</p></div>'; }).join("") +
     (c.foot ? '<div class="foot">' + esc(c.foot) + '</div>' : '') + '</div>';
@@ -738,7 +752,7 @@ function renderStageSheet(st){
 /* ============================================================
    퀴즈 — 10가지 문항 유형
    ============================================================ */
-var TYPE_LABEL = { mc: "4지선다", ox: "O / X", blank: "빈칸 채우기", order: "카드 배열", match: "짝짓기", stack: "카드 더미", dialog: "💬 대화", radio: "📻 라디오", book: "📖 독서", write: "✍️ 글쓰기" };
+var TYPE_LABEL = { mc: "4지선다", ox: "O / X", blank: "빈칸 채우기", order: "카드 배열", match: "짝짓기", stack: "카드 더미", dialog: "💬 대화", radio: "📻 라디오", book: "📖 독서", write: "✍️ 어휘" };
 function newDraft(it){
   if(!it) return null;
   if(it.type === "blank"){
@@ -769,7 +783,7 @@ function renderQuiz(){
 
   html += '<div class="qhead">' +
     '<button class="iconbtn" data-act="quit" aria-label="그만두기">←</button>' +
-    '<div class="meta"><b>' + esc(m.title) + '</b><span>' + lv.medal + ' ' + esc(lv.name) + ' · ' + esc(ti.name) + ' · ' + (run.i + 1) + ' / ' + run.len + ' 문항</span></div>' +
+    '<div class="meta"><b>' + esc(specialTitle(m)) + '</b><span>' + lv.medal + ' ' + esc(lv.name) + ' · ' + esc(ti.name) + ' · ' + (run.i + 1) + ' / ' + run.len + ' 문항</span></div>' +
     '<span class="chip plain">🔥 ' + run.streak + '</span>' +
     heartsChipHTML() +
   '</div>';
@@ -809,6 +823,7 @@ function renderCumPart(it, answered){
   return "";
 }
 function renderAskPart(it, answered){
+  if(it.type === "dialog" && !dialogReady(it)) return "";
   if(it.type === "dialog" || it.type === "radio"){
     return '<p class="qtext dlg-q">' + rich(it.q) + '</p>' + renderMC(it, answered);
   }
@@ -976,33 +991,42 @@ function winterPhoto(which, cls, width, height){
   return '<img class="' + cls + '" src="' + WINTER_ART[which] + '" alt="" width="' + width + '" height="' + height + '">';
 }
 /* ---- 누적형: 대화 ---- */
+function dialogCursor(it){
+  return Math.min(run.lineStep || 0, (it.lines || []).length);
+}
+function dialogReady(it){ return dialogCursor(it) >= (it.lines || []).length; }
 function dialogThreadHTML(it, answered){
-  var rows = "", lastScene = null;
-  for(var k = 0; k <= run.i; k++){
-    var di = ITEM_BY_ID[run.ids[k]];
-    if(!di || di.type !== "dialog") continue;
-    var isCur = (k === run.i);
-    var scn = di.scene || "메신저";
-    if(scn !== lastScene){ rows += '<div class="dlg-nar dlg-scene-sep">— ' + esc(scn) + ' —</div>'; lastScene = scn; }
-    rows += '<div class="dlg-turn' + (isCur ? " cur" : " prev") + '">';
-    (di.lines || []).forEach(function(l){
-      if(l.who === "nar") rows += '<div class="dlg-nar">' + rich(isCur ? l.text : plain(l.text)) + '</div>';
-      else {
-        var self = l.who === "me";
-        rows += '<div class="dlg-row ' + (self ? "me" : "other") + '">' +
-          winterPhoto(self ? "student" : "hajun", "winter-face", 48, 56) +
-          '<div class="dlg-bub">' + rich(isCur ? l.text : plain(l.text)) + '</div></div>';
-      }
-    });
-    rows += '</div>';
+  var lines = it.lines || [], step = dialogCursor(it), ready = dialogReady(it);
+  // Keep the last speaker when answering. Revisit earlier lines without stacking bubbles.
+  var l = lines[Math.min(step, lines.length - 1)], body = "";
+  if(l){
+    if(l.who === "nar") body = '<div class="dlg-nar"><b>상황</b> ' + rich(l.text) + '</div>';
+    else {
+      var self = l.who === "me";
+      var raw = String(l.text || "");
+      var prefix = /^([가-힣a-zA-Z ]{1,14})[：:]\s*/.exec(raw);
+      var speaker = l.speaker || (prefix && prefix[1].trim()) || (self ? "나" : "상대");
+      body = '<div class="dlg-row ' + (self ? "me" : "other") + '">' +
+        winterPhoto(self ? "student" : "hajun", "winter-face", 48, 56) +
+        '<div class="dlg-bub"><span class="dlg-speaker">' + esc(speaker) + '</span>' + rich(prefix ? raw.slice(prefix[0].length) : raw) + '</div></div>';
+    }
   }
-  return '<div class="dlg-head"><span>💬 ' + esc(it.scene || "대화") + '</span><span class="tag plain">대화</span><span class="tag plain">' + (run.i + 1) + ' / ' + run.len + '</span></div>' +
-    '<div class="dlg-thread" id="dlgThread">' + rows + '</div>';
+  var nav = !answered && lines.length ? '<div class="dlg-step-nav">' +
+    (step > 0 ? '<button class="btn ghost sm" data-act="dialog-prev">' + (ready ? "대사 다시 보기" : "이전 대사") + '</button>' : '') +
+    (ready ? '' : '<button class="btn primary" data-act="dialog-next">다음</button>') + '</div>' : '';
+  return '<div class="dlg-head"><span>💬 ' + esc(it.scene || "대화") + '</span><span class="tag plain">' +
+    (ready ? "문제" : "대사 " + (step + 1) + " / " + lines.length) + '</span></div>' +
+    '<div class="dlg-thread dlg-single" id="dlgThread" role="region" aria-label="현재 대사" aria-live="polite">' + body + '</div>' + nav;
 }
 
 /* ---- 누적형: 라디오 ---- */
 var radio = { playing: false, rate: 1, showScript: true, audio: null, timer: null };
 function radioStopAudio(){
+  if(radio.utterance && window.speechSynthesis){
+    var u = radio.utterance; radio.utterance = null;
+    u.onend = u.onerror = null;
+    window.speechSynthesis.cancel();
+  }
   try{ if(radio.audio){ radio.audio.pause(); radio.audio = null; } }catch(e){}
   radio.playing = false;
   if(radio.timer){ clearTimeout(radio.timer); radio.timer = null; }
@@ -1014,7 +1038,11 @@ function radioBoxHTML(it, answered){
     return '<button class="rd-btn' + (Math.abs(radio.rate - r) < 0.01 ? " on" : "") + '" data-act="radio-rate" data-r="' + r + '">' + r + 'x</button>';
   }).join("");
   var segs = "";
-  for(var k = 0; k <= run.i; k++){
+  if(it.radioFormat === "story"){
+    var sentence = String((it.script || [])[0] || "");
+    var lineHTML = sentence.split("___").map(rich).join('<span class="rd-blank" aria-label="빈칸">___</span>');
+    segs = '<div class="rd-seg cur rd-story-line"><p>' + lineHTML + '</p></div>';
+  } else for(var k = 0; k <= run.i; k++){
     var ri = ITEM_BY_ID[run.ids[k]];
     if(!ri || ri.type !== "radio") continue;
     var lines = (ri.script || []).map(function(l, idx){ return '<p><b>' + pad2(idx + 1) + '</b>' + rich(l) + '</p>'; }).join("");
@@ -1037,7 +1065,8 @@ function radioPlay(){
   var it = currentItem(); if(!it || it.type !== "radio") return;
   if(radio.playing){ radioStopAudio(); keepScroll = true; render(); return; }
   unlockAudio();
-  var b64 = AUDIO[it.id];
+  var isStory = it.radioFormat === "story";
+  var b64 = isStory ? null : AUDIO[it.id];
   if(b64){
     try{
       radioStopAudio();
@@ -1049,7 +1078,7 @@ function radioPlay(){
     }catch(e){}
   }
   /* 파일 음성(4902 라디오 ④): audio/4902q*.mp3 를 직접 재생 */
-  if(it._sid === 4902){
+  if(!isStory && it._sid === 4902){
     try{
       radioStopAudio();
       var fa = new Audio("audio/" + it.id + ".mp3"); fa.playbackRate = radio.rate;
@@ -1064,10 +1093,15 @@ function radioPlay(){
   try{
     if(window.speechSynthesis){
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance((it.title || "") + ". " + (it.script || []).join(" "));
+      var spoken = plain((it.script || []).join(" ")).replace(/___/g, " 빈칸 ");
+      var u = new SpeechSynthesisUtterance((isStory ? "" : (it.title || "") + ". ") + spoken);
       u.lang = "ko-KR"; u.rate = radio.rate;
-      u.onend = function(){ radio.playing = false; keepScroll = true; render(); };
-      radio.playing = true; window.speechSynthesis.speak(u);
+      u.onend = u.onerror = function(){
+        if(radio.utterance !== u) return;
+        radio.utterance = null; radio.playing = false;
+        if(state.view === "quiz" && currentItem() === it){ keepScroll = true; render(); }
+      };
+      radio.utterance = u; radio.playing = true; window.speechSynthesis.speak(u);
       keepScroll = true; render(); return;
     }
   }catch(e){}
@@ -1076,11 +1110,11 @@ function radioPlay(){
 
 /* ---- 책 읽기 ---- */
 function renderBookHTML(it){
-  return '<div class="book"><div class="bk-top"><span>' + esc(it.genre || "글") + '</span><span>수능·모의고사 빈출 명작 · 원문 발췌</span></div>' +
+  return '<div class="book"><div class="bk-top"><span>' + esc(it.genre || "글") + '</span><span>' + (it.storyId ? '이어 읽기 ' + (run.i + 1) + ' / ' + run.len : '수능·모의고사 빈출 명작 · 원문 발췌') + '</span></div>' +
     '<h4 class="bk-title">' + esc(it.bookTitle || "") + '</h4>' +
     (it.author ? '<div class="bk-author">' + esc(it.author) + '</div>' : '') +
     '<div class="bk-body">' + (it.passage || []).map(function(p){ return '<p>' + rich(p) + '</p>'; }).join("") + '</div>' +
-    '<div class="bk-foot">— 「' + esc(it.bookTitle || "") + '」' + (it.author ? ' · ' + esc(it.author) : '') + ' 중에서</div></div>';
+    '<div class="bk-foot">— 「' + esc(it.bookTitle || "") + '」' + (it.author ? ' · ' + esc(it.author) : '') + (it.storyId ? (it.sourceLabel ? ' · ' + esc(it.sourceLabel) : '') : ' 중에서') + '</div></div>';
 }
 
 /* ---- 글쓰기 ---- */
@@ -1101,6 +1135,10 @@ function wordAcceptOk(kind, key){ var arr = WRITE_ACCEPT[kind] || []; for(var i 
 function posOfWordKey(key){ var ks = ["관형사", "부사", "감탄사", "의존명사", "조사", "수사", "대명사", "형용사", "동사"]; for(var i = 0; i < ks.length; i++){ if(wordAcceptOk(ks[i], key)) return ks[i]; } return ""; }
 function checkWrite(it, text){
   var t = normWrite(text), key = wrKey(t);
+  if(it.vocabKind){
+    var hit = !!key && (it.answer || []).some(function(a){ return wrKey(a) === key; });
+    return { ok: hit, flags: [], lenOk: true, text: t };
+  }
   if(it.mode === "word" || it.mode === "cloze"){
     var ok = false;
     (it.answer || []).forEach(function(a){ if(key && key === String(a).replace(/\s+/g, "").toLowerCase()) ok = true; });
@@ -1128,6 +1166,12 @@ function checkWrite(it, text){
 }
 function wrCompose(frame, word){ return String(frame || "").replace("___", word || "___"); }
 function writeNoteHTML(it, answered){
+  if(it.vocabKind){
+    var current = String(it.frame || "");
+    var term = answered ? (it.answer || [])[0] : "";
+    var word = term ? '<b class="wr-filled">' + esc(term) + '</b>' : '<span class="wr-blank">___</span>';
+    return current ? '<div class="wr-note"><p class="wr-note-line cur">' + current.split("___").map(rich).join(word) + '</p></div>' : '';
+  }
   var lines = "";
   for(var k = 0; k <= run.i; k++){
     var wi = ITEM_BY_ID[run.ids[k]];
@@ -1146,16 +1190,23 @@ function writeNoteHTML(it, answered){
     }
   }
   var st = STAGE_BY_ID[run.stageId];
-  return '<div class="wr-note" id="wrNote"><div class="wr-notehead"><span>✍️ ' + esc(st ? st.title : "글쓰기 노트") + '</span><span>' + (run.i + 1) + ' / ' + run.len + '</span></div>' + lines + '</div>';
+  return '<div class="wr-note" id="wrNote"><div class="wr-notehead"><span>✍️ ' + esc(st ? specialTitle(st) : "어휘 노트") + '</span><span>' + (run.i + 1) + ' / ' + run.len + '</span></div>' + lines + '</div>';
 }
 function writeAskInnerHTML(it, answered){
   var text = (run.draft && run.draft.text) ? run.draft.text : "";
+  if(it.vocabKind){
+    return (it.hint ? '<p class="wr-hintrow"><b class="wr-hint">의미 힌트</b> ' + rich(it.hint) + '</p>' : '') +
+      '<textarea class="wr-in" data-write-input rows="2" aria-label="어휘 답 입력" placeholder="정답을 쓰세요"' + (answered ? ' disabled' : '') + '>' + esc(text) + '</textarea>' +
+      (answered ? '' : '<button class="btn primary" data-act="write-check"' + (normWrite(text) ? '' : ' disabled') + '>확인</button>');
+  }
   var res = checkWrite(it, text);
   var conds = (it.cond || []).map(function(c, i){
+    if(it.mode === "cloze" && it.hint && (plain(c).trim() === plain(it.hint).trim() ||
+       (it.pos && plain(c).replace(/\s/g,"") === "품사:" + String(it.pos).replace(/\s/g,"")))) return "";
     var ok = !!(res && res.flags && res.flags[i]);
     return '<li class="wr-cond' + (ok ? " ok" : "") + '"><span>' + (ok ? "✓" : "○") + '</span><span>' + esc(c) + '</span></li>';
   }).join("");
-  var hintRow = it.mode === "cloze" ? '<div class="wr-hintrow"><span class="wr-hint">의미 힌트</span> ' + rich(it.hint || "") + ' <span class="wr-pos">품사 · ' + esc(it.pos || "") + '</span></div>' : '';
+  var hintRow = it.mode === "cloze" && it.hint ? '<div class="wr-hintrow"><span class="wr-hint">의미 힌트</span> ' + rich(it.hint || "") + ' <span class="wr-pos">품사 · ' + esc(it.pos || "") + '</span></div>' : '';
   return hintRow + '<ul class="wr-conds">' + conds + '</ul>' +
     '<textarea class="wr-in" data-write-input rows="' + (it.mode === "sentence" ? 3 : 2) + '" placeholder="' + esc(it.placeholder || (it.mode === "word" || it.mode === "cloze" ? "빈칸에 들어갈 낱말을 쓰세요" : "여기에 쓰세요")) + '"' + (answered ? ' disabled' : '') + '>' + esc(text) + '</textarea>' +
     (!answered ? '<div style="margin-top:10px"><button class="btn primary" data-act="write-check"' + (normWrite(text) ? '' : ' disabled') + '>확인</button></div>' : '') +
@@ -1220,7 +1271,8 @@ function renderFeedback(it){
       '<p class="exp">' + (it.base ? '<span class="base">' + esc(it.base) + '</span>' : '') + rich(it.exp) + '</p>' +
       '<button class="btn ghost sm expbtn" data-act="hide-exp">해설 접기</button>'
       : '<button class="btn ghost sm expbtn" data-act="show-exp">💡 해설 보기</button>') +
-    '<button class="btn ' + (ok ? "primary" : "coral") + '" data-act="continue">' + ((run.i + 1 >= run.len || noMore) ? "결과 보기" : "계속하기 →") + '</button>' +
+    (!last.showExp && !last.expOpened && !noMore && run.i + 1 < run.len && (it.type === "dialog" || it.type === "radio") ? '<span class="hint">잠시 후 다음으로 넘어가요.</span>' : '') +
+    '<button class="btn ' + (ok ? "primary" : "coral") + '" data-act="continue">'  + ((run.i + 1 >= run.len || noMore) ? "결과 보기" : (it.type === "dialog" || it.type === "radio" ? "다음" : "계속하기 →")) + '</button>' +
   '</div></div>';
 }
 function afterQuizRender(){
@@ -1283,17 +1335,33 @@ function gradeItem(it, ok, picked, given){
   keepScroll = true;
   render();
 }
+function stopSpecialAdvance(){
+  if(run && run.autoNext){ clearTimeout(run.autoNext); run.autoNext = null; }
+}
+function queueSpecialAdvance(it){
+  if(!last || run.i + 1 >= run.len || heartsSync().hearts <= 0) return;
+  var expectedRun = run, at = run.i, graded = last;
+  run.autoNext = setTimeout(function(){
+    if(state.view !== "quiz" || run !== expectedRun || run.i !== at || last !== graded || currentItem() !== it) return;
+    advance();
+  }, last.correct ? 2500 : 4500);
+}
 function advance(){
   if(!run) return;
+  stopSpecialAdvance();
   if(run.i + 1 >= run.len || heartsSync().hearts <= 0){ finishRun(heartsSync().hearts <= 0 && run.i + 1 < run.len ? "hearts" : "done"); return; }
+  var prev = currentItem();
+  if(prev && prev.type === "radio") radioStopAudio();
   run.i++;
+  run.lineStep = 0;
   last = null;
   run.draft = newDraft(currentItem());
-  keepScroll = true;
+  keepScroll = !(prev && (prev.type === "dialog" || prev.type === "radio"));
   render();
 }
 function finishRun(reason){
   if(!run) return;
+  stopSpecialAdvance();
   run.reason = reason;
   run.endedAt = Date.now();
   var m = STAGE_BY_ID[run.stageId];
@@ -1348,7 +1416,7 @@ function renderResult(){
     (stopped ? '<div class="rm" aria-hidden="true">' + rd.shape + '</div>' : winterPhoto("result", "winter-result-art", 165, 202)) +
     '<h2>' + esc(title) + '</h2>' +
     '<div class="rpct winter-sr-only">' + pct + '%</div>' +
-    '<div class="rline">' + esc(m.title) + '</div>' +
+    '<div class="rline">' + esc(specialTitle(m)) + '</div>' +
     '<div class="winter-stats">' +
       '<div class="winter-stat" style="--wstat:#9D6700"><small>얻은 XP</small><strong>' + (baseEarned + questEarned) + '</strong></div>' +
       '<div class="winter-stat" style="--wstat:#176992"><small>정답률</small><strong>' + pct + '%</strong></div>' +
@@ -2057,17 +2125,43 @@ function doAction(act, t){
   if(act === "quit"){
     if(run) finishRun("quit"); return;
   }
-  if(act === "continue"){ advance(); return; }
-  if(act === "show-exp"){ if(last){ last.showExp = true; keepScroll = true; render(); } return; }
+  if(act === "dialog-next" || act === "dialog-prev"){
+    var lineIt = currentItem();
+    if(state.view !== "quiz" || !lineIt || lineIt.type !== "dialog" || last) return;
+    var step = dialogCursor(lineIt), len = (lineIt.lines || []).length;
+    run.lineStep = act === "dialog-next" ? Math.min(len, step + 1) :
+      Math.max(0, step - 1);
+    keepScroll = true; render();
+    var changed = document.querySelector('[data-act="dialog-next"], #qAsk [data-act="answer"]');
+    if(changed) changed.focus({ preventScroll: true });
+    return;
+  }
+  if(act === "continue" && last){
+    var prev = currentItem();
+    advance();
+    if(prev && prev.type === "dialog"){
+      var nextLine = document.querySelector('[data-act="dialog-next"]');
+      if(nextLine) nextLine.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if(act === "show-exp"){ if(last){ stopSpecialAdvance(); last.showExp = true; last.expOpened = true; keepScroll = true; render(); } return; }
   if(act === "hide-exp"){ if(last){ last.showExp = false; keepScroll = true; render(); } return; }
 
   /* --- 문항 상호작용 --- */
   if(act === "answer"){
-    var it = currentItem(); if(!it || last) return;
+    var it = currentItem(); if(!it || last || (it.type === "dialog" && !dialogReady(it))) return;
     var v = parseInt(t.getAttribute("data-v"), 10);
+    if(!Number.isInteger(v) || v < 0 || v >= it.options.length) return;
+    if(it.type === "radio") radioStopAudio();
     var resp = v; var given = quizChoiceLabel(it, v) + " " + plain(it.options[v]);
     gradeItem(it, checkItem(it, resp), resp, given);
     if(it.type === "dialog") run.picks[run.i] = v;
+    if(it.type === "dialog" || it.type === "radio"){
+      var feedback = document.querySelector(".fb");
+      if(feedback){ feedback.tabIndex = -1; feedback.setAttribute("role", "status"); feedback.focus({ preventScroll: true }); }
+      queueSpecialAdvance(it);
+    }
     return;
   }
   if(act === "ox"){
