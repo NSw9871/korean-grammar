@@ -14,6 +14,27 @@
 <link rel="stylesheet" href="mg2.css?v=20261221h">
 <script src="mg2.js?v=20261221i"></script>
 <link rel="stylesheet" href="extras.css?v=20261221g">
+<link rel="stylesheet" href="avatar-custom.css?v=20261222a">
+<style id="kgav-page-css">
+/* 내 캐릭터 꾸미기 — 홈 카드 / 지도 칩 (avatar-custom.css 위에 덧붙임) */
+.kgav-homecard{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:10px 14px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.kgav-homecard:active{transform:scale(.99)}
+.kgav-homecard:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
+.kgav-homemini{flex:0 0 62px;width:62px;height:72px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 55%,#fffaf1,#e8efe4 72%,#e4ebdf);border:1px solid #d6e0d3}
+.kgav-homemini .score-portrait{width:100%;height:100%;margin:0}
+.kgav-homemini .pose-art{width:100%;height:100%;object-fit:contain;display:block}
+.kgav-homemini.kgav-empty{font-size:28px;background:var(--wash);border-color:var(--line)}
+.kgav-hometxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kgav-hometxt b{font-size:14.5px}
+.kgav-hometxt small{font-size:11.5px;color:var(--muted);line-height:1.4}
+.kgav-homego{flex:none;font-size:12px;font-weight:800;color:var(--u-main);white-space:nowrap}
+.kgav-maprow{display:flex;margin:0 0 8px}
+.kgav-maprow:empty{display:none}
+.kgav-mapchip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.kgav-mapchip.kgav-empty{padding:7px 14px}
+.kgav-mapchip .kgav-homemini{flex:0 0 38px;width:38px;height:44px}
+.kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
+</style>
 <script src="extras.js?v=20261221g"></script>
 <style>
 .matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
@@ -121,6 +142,7 @@
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
 <div id="sheetroot"></div>
 <div id="toastroot"></div>
+<script src="avatar-custom.js?v=20261222a"></script>
 <script>
 /* ============================================================
    국어 문법 학습 앱 v2
@@ -569,6 +591,31 @@ function topbarHTML(title, sub, backAct){
   '</div>';
 }
 
+/* ---------- 내 캐릭터 꾸미기 (avatar-custom.js 연동) ---------- */
+function avatarMiniHTML(pose){
+  if(!(window.V2Avatar && V2Avatar.hasSaved())) return '';
+  return V2Avatar.renderResult(pose == null ? 100 : pose);
+}
+function avatarHomeCardHTML(){
+  if(!(window.V2Avatar && V2Avatar.hasSaved())){
+    return '<button type="button" class="kgav-homecard kgav-empty" data-act="avatar-open">' +
+      '<span class="kgav-homemini kgav-empty" aria-hidden="true">🎨</span>' +
+      '<span class="kgav-hometxt"><b>내 캐릭터 꾸미기</b><small>나만의 학습 캐릭터를 만들어요. 결과 화면에 표시돼요</small></span>' +
+      '<span class="kgav-homego">꾸미기 →</span></button>';
+  }
+  return '<button type="button" class="kgav-homecard" data-act="avatar-open" aria-label="내 캐릭터 꾸미기 열기">' +
+    '<span class="kgav-homemini">' + avatarMiniHTML(100) + '</span>' +
+    '<span class="kgav-hometxt"><b>내 캐릭터</b><small>학습을 마치면 결과 화면에 이 캐릭터가 나와요</small></span>' +
+    '<span class="kgav-homego">꾸미기 →</span></button>';
+}
+function avatarMapChipHTML(){
+  if(!(window.V2Avatar && V2Avatar.hasSaved())){
+    return '<button type="button" class="kgav-mapchip kgav-empty" data-act="avatar-open">🎨 내 캐릭터 꾸미기</button>';
+  }
+  return '<button type="button" class="kgav-mapchip" data-act="avatar-open" aria-label="내 캐릭터 꾸미기 열기">' +
+    '<span class="kgav-homemini">' + avatarMiniHTML(100) + '</span><span>내 캐릭터</span></button>';
+}
+
 /* ============================================================
    홈 — 수준 허브
    ============================================================ */
@@ -584,6 +631,7 @@ function renderHome(){
     '<div class="tally"><span>⚡ XP ' + xp() + '</span><span>📘 완료 ' + totalDone + '/' + (MF.stages || []).length + '단계</span><span>✏️ 문항 ' + (MF.counts ? MF.counts.items : 0) + '개</span><span>🎮 미니게임 5종</span></div>' +
   '</div>';
 
+  html += avatarHomeCardHTML();
   html += '<div class="levelgrid">';
   MF.levels.forEach(function(lv){
     var stages = levelStages(lv.id);
@@ -670,6 +718,7 @@ function renderMap(){
   var html = '<div class="wrap">';
   html += topbarHTML("학습 길", "기본 → 중급 → 고급 → 최고급 · 품사 → 형태소 → 문장성분 (특수형은 구간 내 배치)", "go-home");
   html += '<div class="kq-launch">' + kqEntryHTML() + '<p>각 단계 아래에 남은 문항 수가 표시돼요. 특수형 단계는 바로 앞 일반 단계 완료 시 열립니다.</p></div>';
+  html += '<div class="kgav-maprow">' + avatarMapChipHTML() + '</div>';
   html += '<div class="progrow"><span>전체 진행</span><div class="progbar"><i style="width:' + Math.round(doneAll / Math.max(1, all.length) * 100) + '%"></i></div><b>' + doneAll + '/' + all.length + '</b></div>';
 
   /* 한 줄로 이어지는 길 — 수준·주제 구간이 바뀔 때마다 배경색과 아이콘 색이 바뀐다 */
@@ -1594,7 +1643,7 @@ function renderResult(){
   var baseEarned = (run.gain || 0) + (run.bonus || 0);
   var questEarned = run.questExtra || 0;
   html += '<div class="resultcard">' +
-    (run.reason === "quit" ? '<div class="rm" aria-hidden="true">' + rd.shape + '</div>' : scoreResultHTML(pct, run.resultActor)) +
+    (run.reason === "quit" ? '<div class="rm" aria-hidden="true">' + rd.shape + '</div>' : (window.V2Avatar && V2Avatar.hasSaved() ? V2Avatar.renderResult(pct) : scoreResultHTML(pct, run.resultActor))) +
     '<h2>' + esc(title) + '</h2>' +
     '<div class="rpct winter-sr-only">' + pct + '%</div>' +
     '<div class="rline">' + esc(specialTitle(m)) + '</div>' +
@@ -2229,6 +2278,11 @@ function mgClawHTML(){
 function closeSheet(){ state.sheet = null; keepScroll = true; render(); }
 function doAction(act, t){
   unlockAudio();
+  if(act === "avatar-open" && window.V2Avatar){
+    V2Avatar.open(function(){ keepScroll = true; render(); });
+    return;
+  }
+  if(window.V2Avatar && V2Avatar.handleAction(act, t)) return;
   if(act === "winter-quest-open"){
     kqFrom = state.view; kqMapY = window.scrollY || 0;
     state.view = "quest"; state.sheet = null; keepScroll = false; render();
