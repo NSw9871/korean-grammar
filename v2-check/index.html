@@ -925,7 +925,16 @@ function renderStageSheet(st){
   html += '<h2>' + esc(specialTitle(st)) + '</h2><p class="sub">' + esc(st.sub || "") + '</p>';
 
   var c = st.concept || {};
-  if(st.sp === "write" && !(st.items || []).some(function(it){ return it.vocabKind; })){
+  var vpOn = window.VP_STAGES && VP_STAGES[st.id];
+  if(vpOn){
+    c = { head: "뜻을 보고 알맞은 낱말 쓰기", blocks: [
+      { b: "뜻풀이와 예문", p: "위에 나온 뜻풀이를 읽고, 아래 예문의 빈칸에 들어갈 낱말을 직접 써요." },
+      { b: "첫 글자 힌트", p: "Q를 누르거나 빈칸에서 엔터를 누르면 첫 글자가 보여요. 힌트를 쓰면 그 문항은 0점이에요." },
+      { b: "한 번 더 기회", p: "자음·모음 하나를 틀렸거나 끝 글자 '다'를 틀리면 한 번 다시 쓸 수 있어요." },
+      { b: "회차", p: "1회차 초급, 2회차 중급, 3회차 고급 낱말이 15개 중 10개씩 무작위로 나와요. 80점 이상이면 다음 회차가 열려요." }
+    ], foot: "" };
+  }
+  else if(st.sp === "write" && !(st.items || []).some(function(it){ return it.vocabKind; })){
     html += '<p class="hint">현재는 기존 문법 연습이에요. 고사성어·격언·한자어·순우리말 퀴즈는 준비 중이에요.</p>';
   }
   html += '<div class="ccard"><div class="k">30초 개념 카드</div><h3>' + esc(c.head || "") + '</h3>' +
@@ -2756,5 +2765,9 @@ window.__kg2 = {
   manifest: MF
 };
 </script>
+<link rel="stylesheet" href="pilot.css?v=1223a">
+<script src="vocab-pilot.js?v=1223a"></script>
+<script src="data/vocab-pilot.js?v=1223a"></script>
+<script src="vocab-integration.js?v=1223a"></script>
 </body>
 </html>
