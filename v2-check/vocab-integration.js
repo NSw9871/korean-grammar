@@ -1,4 +1,5 @@
-/* 점검용: 지피티 어휘 시안(인수인계 1223)의 화면·채점을 앱의 어휘형 단계에 붙인다.
+/* 첫 글자 힌트 키: Q → 1 (한글 자판에서 Q가 ㅂ이라 ㅂ으로 시작하는 낱말에 걸림, 남님 12-23 요청)
+   점검용: 지피티 어휘 시안(인수인계 1223)의 화면·채점을 앱의 어휘형 단계에 붙인다.
    채점 규칙은 vocab-pilot.js(지피티 원본 그대로), 화면은 vocab-integration.js 원본에서 단계 번호만 일반화.
    지금 붙인 단계: 1194(품사 기본 어휘형) — 1회차 초급, 2회차 중급, 3회차 고급 문항 묶음(각 15문항 중 무작위 10). */
 var VP_STAGES={1194:{pools:[0,1,2]}};
@@ -115,16 +116,16 @@ function vpQuiz(){
   lastView='quiz';
   const app=vpEl('app'),vm=STAGE_BY_ID[run.stageId]||{};app.setAttribute('data-level',String(vm.level||1));app.setAttribute('data-topic','special');
   if(newRun){
-    screen.innerHTML='<div class="wrap" id="quizScreen" data-stage="'+run.stageId+'"><div class="qhead" id="vpHead"></div><div class="bar" id="vpBar"></div><div class="qcard vp-card" id="vpCard" data-itype="write"><div class="qtop" id="vpTags"></div><p class="qtext" id="vpPrompt"></p><p class="vp-example" id="vpExample"></p><div class="vp-hint"><button type="button" class="btn ghost" id="vpHint" aria-controls="vpFirst" aria-expanded="false">첫 글자 힌트(Q) - 오답 처리</button><strong id="vpFirst" class="vp-first" aria-live="polite"></strong></div><form class="vp-form" id="vpForm"><label class="vp-field">내 답<input id="vpInput" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-describedby="vpPrompt vpExample vpHelp vpCorrect" placeholder="정답을 쓰세요"></label><button type="submit" class="btn primary" id="vpCheck">확인</button></form><p id="vpEnding" class="vp-ending" role="status" hidden></p><p class="vp-canonical" id="vpCorrect" aria-live="polite" aria-atomic="true" hidden></p><p class="vp-help" id="vpHelp">Q / 빈칸 엔터: 첫 글자 힌트 · 확인: 정답 보기</p><div id="vpFeedback" class="vp-feedback" aria-live="polite" aria-atomic="true"></div></div></div>';
+    screen.innerHTML='<div class="wrap" id="quizScreen" data-stage="'+run.stageId+'"><div class="qhead" id="vpHead"></div><div class="bar" id="vpBar"></div><div class="qcard vp-card" id="vpCard" data-itype="write"><div class="qtop" id="vpTags"></div><p class="qtext" id="vpPrompt"></p><p class="vp-example" id="vpExample"></p><div class="vp-hint"><button type="button" class="btn ghost" id="vpHint" aria-controls="vpFirst" aria-expanded="false">첫 글자 힌트(1) - 오답 처리</button><strong id="vpFirst" class="vp-first" aria-live="polite"></strong></div><form class="vp-form" id="vpForm"><label class="vp-field">내 답<input id="vpInput" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-describedby="vpPrompt vpExample vpHelp vpCorrect" placeholder="정답을 쓰세요"></label><button type="submit" class="btn primary" id="vpCheck">확인</button></form><p id="vpEnding" class="vp-ending" role="status" hidden></p><p class="vp-canonical" id="vpCorrect" aria-live="polite" aria-atomic="true" hidden></p><p class="vp-help" id="vpHelp">1 / 빈칸 엔터: 첫 글자 힌트 · 확인: 정답 보기</p><div id="vpFeedback" class="vp-feedback" aria-live="polite" aria-atomic="true"></div></div></div>';
     let input=vpEl('vpInput'),composing=false;
     input.addEventListener('focus',vpScheduleFit);
     input.oncompositionstart=()=>{composing=true;};input.oncompositionend=()=>{composing=false;};
-    input.oninput=()=>{if(last){input.value=run.draft.text;}else run.draft.text=input.value;};
+    input.oninput=()=>{if(last){input.value=run.draft.text;return;}if(/[1１]/.test(input.value)){input.value=input.value.replace(/[1１]/g,'');run.draft.text=input.value;vpAct('hint');return;}run.draft.text=input.value;}; /* 휴대폰 키보드처럼 키 이름이 안 오는 경우에도 1을 힌트로 */
     input.onbeforeinput=e=>{if(last)e.preventDefault();};
     input.onkeydown=e=>{
       if(composing||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
       if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)vpAct('enter');}
-      else if(!last&&/^[qQ]$/.test(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)vpAct('hint');}
+      else if(!last&&e.key==='1'){e.preventDefault();e.stopPropagation();if(!e.repeat)vpAct('hint');}
     };
     vpEl('vpForm').onsubmit=e=>{e.preventDefault();if(!composing)vpAct('confirm');};
     vpEl('vpHint').onclick=()=>vpAct('hint');
@@ -171,7 +172,7 @@ doAction=function(act,t){
   return vpOriginalAction(act,t);
 };
 document.addEventListener('keydown',function(e){
-  if(!isVocabPilot()||state.view!=='quiz'||last||e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.repeat||! /^[qQ]$/.test(e.key))return;
+  if(!isVocabPilot()||state.view!=='quiz'||last||e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.key!=='1')return;
   if(e.target&&/^(TEXTAREA|INPUT)$/.test(e.target.tagName))return;
   e.preventDefault();vpAct('hint');
 });
