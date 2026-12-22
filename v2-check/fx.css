@@ -123,3 +123,8 @@ body .stk-cex u{text-decoration:none;font-weight:900;box-shadow:inset 0 -3px 0 #
 @keyframes fxjump{0%{transform:none}35%{transform:translateY(-16px) scale(1.12) rotate(-4deg)}60%{transform:translateY(0) scale(.96,1.04)}80%{transform:translateY(-4px) scale(1.02)}100%{transform:none}}
 .tray.fx-cleared{box-shadow:0 0 0 3px rgba(88,195,34,.35);border-color:#58c322;transition:box-shadow .3s}
 @media(prefers-reduced-motion:reduce){#quizScreen .placed.fx-jump{animation:none}}
+
+/* ===== 짝짓기: 고른 카드와 연결된 짝이 버튼 통일 규칙에 가려지지 않게 (12-23 고침) ===== */
+#quizScreen .matchwrap button[data-pair]{background:var(--pair-fill);border-color:#9aa7b4}
+#quizScreen .matchwrap .mleft[aria-pressed="true"],#quizScreen .matchwrap .mright[aria-pressed="true"]{background:#FFF1C9;border-color:#E0A21B;box-shadow:0 2px 0 #E0A21B;transform:translateY(2px)}
+#quizScreen .matchwrap .mleft[aria-pressed="true"][data-pair],#quizScreen .matchwrap .mright[aria-pressed="true"][data-pair]{background:linear-gradient(#ffd56a55,#ffd56a55),var(--pair-fill)}
