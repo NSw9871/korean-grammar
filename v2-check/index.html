@@ -8,7 +8,7 @@
 <title>[점검용] 국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261221c">
-<script src="data/manifest.js?v=20261223-sent7"></script>
+<script src="data/manifest.js?v=20261223-sent8"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261221h">
@@ -592,7 +592,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261223-sent7";
+  s.src = "data/" + key + ".js?v=20261223-sent8";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
