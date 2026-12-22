@@ -36,8 +36,8 @@
 .kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
 </style>
 <script src="extras.js?v=20261221g"></script>
-<link rel="stylesheet" href="fx.css?v=5">
-<script src="fx.js?v=5"></script>
+<link rel="stylesheet" href="fx.css?v=6">
+<script src="fx.js?v=6"></script>
 <style>
 .matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
 .matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
@@ -447,6 +447,82 @@ function nextInLevel(id){
   for(var j = idx + 1; j < seq.length; j++){ if(seq[j].status === "ready") return seq[j]; }
   return null;
 }
+/* ===== 점검용: 품사·형태소·문장성분을 과목으로 나누고, 과목마다 기본→최고급 한 길 ===== */
+var COURSES = [
+  { id: "pos", name: "품사", icon: "품", c: "#E5484D", d: "#B33438" },
+  { id: "morph", name: "형태소", icon: "형", c: "#F08A24", d: "#C26A12" },
+  { id: "syn", name: "문장성분", icon: "문", c: "#1CA7EC", d: "#127FB5" }
+];
+function courseNow(){ var c = store.get("kgchk_v2.v1.course", "pos"); return (c === "morph" || c === "syn") ? c : "pos"; }
+function courseInfo(id){ for(var i = 0; i < COURSES.length; i++) if(COURSES[i].id === id) return COURSES[i]; return COURSES[0]; }
+function courseSeq(topic){ var out = []; MF.levels.forEach(function(L){ stagesOf(L.id, topic).forEach(function(s){ if(s.status === "ready") out.push(s); }); }); return out; }
+function prevInCourse(m){
+  var seq = courseSeq(m.topic);
+  for(var i = 0; i < seq.length; i++) if(seq[i].id === m.id) return i > 0 ? seq[i - 1] : null;
+  return null;
+}
+function nextInCourse(id){
+  var m = STAGE_BY_ID[id]; if(!m) return null;
+  if(m.topic === "special" && m.afterStageId){
+    var a = STAGE_BY_ID[m.afterStageId]; if(!a) return null;
+    var sq = courseSeq(a.topic);
+    for(var k = 0; k < sq.length; k++) if(sq[k].id === a.id) return sq[k + 1] || null;
+    return null;
+  }
+  var seq = courseSeq(m.topic);
+  for(var i = 0; i < seq.length; i++) if(seq[i].id === id){
+    /* 바로 뒤에 스페셜 자리가 있으면 그 스페셜로 */
+    var sp = (MF.stages || []).filter(function(x){ return x.topic === "special" && x.afterStageId === id; })[0];
+    if(sp && (sp.items || (sp.counts && sp.counts.items))) return sp;
+    return seq[i + 1] || null;
+  }
+  return null;
+}
+/* 연속 학습 일수 */
+function dayKey(t){ var d = new Date(t); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function markPlayDay(){
+  var today = dayKey(Date.now()), y = dayKey(Date.now() - 86400000);
+  var last = store.get("kgchk_v2.v1.streak.last", ""), n = num("kgchk_v2.v1.streak.n");
+  if(last === today) return;
+  n = last === y ? n + 1 : 1;
+  store.set("kgchk_v2.v1.streak.last", today); store.set("kgchk_v2.v1.streak.n", String(n));
+}
+function streakDays(){
+  var last = store.get("kgchk_v2.v1.streak.last", "");
+  if(last !== dayKey(Date.now()) && last !== dayKey(Date.now() - 86400000)) return 0;
+  return num("kgchk_v2.v1.streak.n");
+}
+function courseBarHTML(){
+  var c = courseInfo(courseNow()), seq = courseSeq(c.id);
+  var done = seq.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+  var ava = (window.V2Avatar && V2Avatar.hasSaved()) ? '<span class="cb-ava">' + avatarMiniHTML(100) + '</span>' : '<span class="cb-ava cb-empty">🎨</span>';
+  var days = streakDays();
+  var html = '<div class="cbar">' +
+    '<button class="cb-btn" data-act="avatar-open" aria-label="내 캐릭터 꾸미기">' + ava + '</button>' +
+    '<button class="cb-btn cb-course" data-act="course-panel" aria-expanded="' + (!!state.coursePanel) + '"><span class="cb-ic" style="--cc:' + c.c + ';--cd:' + c.d + '">' + c.icon + '</span><b>' + c.name + '</b><small>' + done + '/' + seq.length + '</small></button>' +
+    '<span class="cb-streak' + (days ? "" : " off") + '" title="연속 학습 일수">🔥 <b>' + days + '</b>일</span>' +
+    '<span class="chip plain">⚡ ' + xp() + '</span>' + heartsChipHTML() +
+    '<button class="iconbtn" data-x="rank" aria-label="순위표">🏆</button>' +
+    '<button class="iconbtn ' + (soundOn() ? "on" : "") + '" data-act="toggle-sound" aria-label="효과음">' + (soundOn() ? "🔊" : "🔇") + '</button>' +
+  '</div>';
+  if(state.coursePanel){
+    html += '<div class="cpanel"><div class="cp-tiles">' + COURSES.map(function(k){
+      var sq = courseSeq(k.id), dn = sq.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+      return '<button class="cp-tile' + (k.id === c.id ? " on" : "") + '" data-act="course-pick" data-c="' + k.id + '"><span class="cp-ic" style="--cc:' + k.c + ';--cd:' + k.d + '">' + k.icon + '</span><b>' + k.name + '</b><small>' + dn + '/' + sq.length + '</small></button>';
+    }).join("") + '</div>';
+    /* 지금 수준에서 다음 수준까지 */
+    var curL = null, coreDone = 0, coreN = 0;
+    for(var i = 0; i < MF.levels.length; i++){
+      var L = MF.levels[i], core = stagesOf(L.id, c.id).filter(function(s){ return s.status === "ready"; });
+      var dn2 = core.filter(function(s){ return tierOf(s.id) >= 1; }).length;
+      if(dn2 < core.length || i === MF.levels.length - 1){ curL = L; coreDone = dn2; coreN = core.length; break; }
+    }
+    var nxL = curL ? MF.levels[MF.levels.indexOf(curL) + 1] : null;
+    html += '<div class="cp-prog"><span>' + (curL ? curL.name : "") + '</span><div class="cp-bar"><i style="width:' + Math.round(coreDone / Math.max(1, coreN) * 100) + '%;--cc:' + c.c + '"></i></div><span>' + (nxL ? nxL.name : "완주") + '</span></div>' +
+      '<p class="cp-note">' + c.name + ' ' + (curL ? curL.name : "") + ' ' + coreDone + '/' + coreN + '단계 통과 · 단계마다 초급을 80% 이상 맞히면 다음 칸이 열려요</p></div>';
+  }
+  return html;
+}
 function levelCoreDone(level){
   return levelStages(level).filter(function(s){ return s.topic !== "special" && tierOf(s.id) >= 1; }).length;
 }
@@ -458,14 +534,12 @@ function levelUnlocked(level){
 function isStageOpen(m){
   if(!m) return false;
   if(allOpen()) return true;
-  if(!levelUnlocked(m.level)) return false;
   if(m.afterStageId){
     var anchor = STAGE_BY_ID[m.afterStageId];
     return anchor ? tierOf(anchor.id) >= 1 : true;
   }
-  var prev = prevInLevel(m.id);
+  var prev = prevInCourse(m);
   if(!prev) return true;
-  if(prev.status === "soon") return false;
   return tierOf(prev.id) >= 1;
 }
 function isRoundOpen(m, round){
@@ -730,23 +804,23 @@ function stageCountMeta(m){
 }
 function renderMap(){
   var all = [];
-  MF.levels.forEach(function(L){ topicOrder(L.id).forEach(function(m){ all.push(m); }); });
+  var COURSE = courseNow();
+  MF.levels.forEach(function(L){ stagesOf(L.id, COURSE).forEach(function(m){ all.push(m); }); });
   var firstOpen = null;
   for(var i = 0; i < all.length; i++){ if(all[i].status === "ready" && isStageOpen(all[i]) && !isDone(all[i].id)){ firstOpen = all[i].id; break; } }
   var doneAll = all.filter(function(s){ return tierOf(s.id) >= 1; }).length;
 
   var html = '<div class="wrap">';
-  html += topbarHTML("학습 길", "기본 → 중급 → 고급 → 최고급 · 품사 → 형태소 → 문장성분 (특수형은 구간 내 배치)", "go-home");
-  html += '<div class="kq-launch">' + kqEntryHTML() + '<p>각 단계 아래에 남은 문항 수가 표시돼요. 특수형 단계는 바로 앞 일반 단계 완료 시 열립니다.</p></div>';
-  html += '<div class="kgav-maprow">' + avatarMapChipHTML() + '</div>';
-  html += '<div class="progrow"><span>전체 진행</span><div class="progbar"><i style="width:' + Math.round(doneAll / Math.max(1, all.length) * 100) + '%"></i></div><b>' + doneAll + '/' + all.length + '</b></div>';
+  html += courseBarHTML();
+  html += '<div class="kq-launch">' + kqEntryHTML() + '<p>' + courseInfo(COURSE).name + ' 과목 길이에요. 기본에서 최고급까지 한 길로 이어지고, 위에서 과목을 바꿀 수 있어요.</p></div>';
+  html += '<div class="progrow"><span>' + courseInfo(COURSE).name + ' 진행</span><div class="progbar"><i style="width:' + Math.round(doneAll / Math.max(1, all.length) * 100) + '%"></i></div><b>' + doneAll + '/' + all.length + '</b></div>';
 
   /* 한 줄로 이어지는 길 — 수준·주제 구간이 바뀔 때마다 배경색과 아이콘 색이 바뀐다 */
   html += '<div class="pathwrap rbpath" id="pathwrap">';
   var cell = 0, chIdx = 0;
   MF.levels.forEach(function(L){
-    var lvOpen = levelUnlocked(L.id);
-    ["pos", "morph", "syn"].forEach(function(t){
+    var lvOpen = true;
+    [COURSE].forEach(function(t){
       var ts = stagesOf(L.id, t);
       if(!ts.length) return;
       var ti = topicInfo(t);
@@ -754,7 +828,7 @@ function renderMap(){
       var rdy = ts.filter(function(s){ return s.status === "ready"; }).length;
       html += '<section class="topicband rbband' + (L.id === state.level && t === state.topic ? " cur" : "") + '" id="sec-' + L.id + '-' + t + '" data-tp-band="' + t + '" style="' + rbStyle(L.id, t) + '">';
       html += '<div class="rbhead">' +
-        '<span class="rbk">' + L.medal + ' ' + esc(L.name) + ' · ' + (secIdx(L.id, t) + 1) + '번째 구간' + (lvOpen ? '' : ' · 🔒 잠김') + '</span>' +
+        '<span class="rbk">' + L.medal + ' ' + esc(L.name) + ' · ' + L.id + '번째 구간</span>' +
         '<b>' + esc(ti.name) + ' ' + esc(L.name) + '</b><span class="rbsub">' + esc(ti.sub) + '</span>' +
         '<span class="rbdone">' + d + '/' + rdy + '</span></div>';
       html += '<div class="rbnodes">';
@@ -1591,6 +1665,7 @@ function finishRun(reason){
     store.set(actorKey,run.resultActor==="student"?"hajun":"student");
   }
   var m = STAGE_BY_ID[run.stageId];
+  if(reason !== "quit") markPlayDay();
   if(reason === "done"){
     var pct = Math.round(run.correct / Math.max(1, run.len) * 100);
     run.passed = pct >= 80; /* 점검용: 80% 이상일 때만 통과(다음 칸·다음 회차가 열림) */
@@ -1661,7 +1736,7 @@ function renderResult(){
   else if(pct === 100) title = "완벽해요";
   else if(pct >= 80) title = "아주 좋아요";
   else if(pct >= 60) title = "조금 더 다듬어 봐요";
-  var nx = nextInLevel(run.stageId);
+  var nx = nextInCourse(run.stageId);
   var html = '<div class="wrap">';
   html += topbarHTML(lv.name + " · " + ti.name, m.id + " · " + rd.name + " " + rd.medal, "go-map-keep");
   var secs = Math.max(0, Math.floor(((run.endedAt || Date.now()) - (run.startedAt || Date.now())) / 1000));
@@ -2353,6 +2428,11 @@ function doAction(act, t){
     keys.forEach(function(k){ store.del(k); });
     state.confirmReset = false; last = null; run = null;
     toast("학습 기록을 지웠어요"); keepScroll = true; render(); return;
+  }
+  if(act === "course-panel"){ state.coursePanel = !state.coursePanel; keepScroll = true; render(); return; }
+  if(act === "course-pick"){
+    var cc = t.getAttribute("data-c"); store.set("kgchk_v2.v1.course", cc); state.topic = cc; state.coursePanel = false;
+    keepScroll = false; render(); try{ window.scrollTo(0, 0); }catch(e){} return;
   }
   if(act === "open-stage"){
     var id = parseInt(t.getAttribute("data-id"), 10);

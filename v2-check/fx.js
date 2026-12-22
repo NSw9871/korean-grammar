@@ -154,6 +154,15 @@
       if(!reduce){ var f = row.querySelector(".fx-ask-face"); f.classList.remove("fx-hop"); void f.offsetWidth; if(ok) f.classList.add("fx-hop"); else f.classList.add("fx-shake"); }
     }
     if(ok && host && !reduce) burst(host);
+    /* 카드 배열을 맞히면 놓인 카드가 하나씩 짜잔 점프 */
+    if(ok && !reduce){
+      var tray = document.querySelector("#quizScreen .tray"), cards = tray ? tray.querySelectorAll(".placed") : [];
+      if(cards.length){
+        tray.classList.add("fx-cleared");
+        Array.prototype.forEach.call(cards, function(cd, i){ setTimeout(function(){ cd.classList.add("fx-jump"); }, 120 + i * 110); });
+        setTimeout(function(){ burst(tray); }, 120 + cards.length * 110);
+      }
+    }
   }
   function burst(host){
     var cols = ["#E5484D","#F08A24","#F5C518","#58C322","#1CA7EC","#3F51C8","#9B5DE5"];
