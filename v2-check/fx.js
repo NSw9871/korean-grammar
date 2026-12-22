@@ -41,19 +41,9 @@
     setTimeout(function(){
       if(!row.isConnected) return;
       row.classList.remove("fx-later");
-      if(!row.classList.contains("dlg-row")){ row.classList.add("fx-show"); scrollEnd(row); return; }
-      row.classList.add("fx-wait");
-      var dots = document.createElement("span");
-      dots.className = "dlg-typing"; dots.setAttribute("aria-hidden", "true");
-      dots.innerHTML = "<i></i><i></i><i></i>";
-      var bub = row.querySelector(".dlg-bub");
-      if(bub) bub.parentNode.insertBefore(dots, bub);
+      row.classList.add("fx-in");
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ row.classList.add("fx-on"); }); });
       scrollEnd(row);
-      setTimeout(function(){
-        if(dots.parentNode) dots.parentNode.removeChild(dots);
-        row.classList.remove("fx-wait"); row.classList.add("fx-show");
-        scrollEnd(row);
-      }, TYPING_MS);
     }, after);
   }
   function scrollEnd(row){ var box = row.closest(".dlg-thread"); if(box) box.scrollTop = box.scrollHeight; }
@@ -68,7 +58,7 @@
     var fresh = rows.filter(function(r){ return !seen[rowKey(r)]; });
     fresh.forEach(function(r){ seen[rowKey(r)] = 1; });
     if(reduce) return;
-    fresh.forEach(function(r, k){ if(k > 0) r.classList.add("fx-later"); reveal(r, k * (TYPING_MS + 450)); });
+    fresh.forEach(function(r, k){ r.classList.add("fx-later"); reveal(r, 120 + k * 650); });
   }
 
   /* 일반형: 캐릭터가 말풍선으로 질문하기 (문항 내용은 그대로, 화면 모양만) */
@@ -102,12 +92,62 @@
     q.classList.add("fx-ask-bub");
   }
 
-  function scan(node){ doStats(node); doDialog(node); doAsker(node); }
+  /* 카드 배열: 누른 낱말 카드가 날아가서 놓이기 */
+  var pendingFly = null;
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest('[data-act="ocard"],[data-act="oplace"]');
+    if(!b || reduce) return;
+    var w = b.querySelector(".w"); var text = (w || b).textContent.trim();
+    pendingFly = { text: text, rect: b.getBoundingClientRect(), toTray: b.getAttribute("data-act") === "ocard", at: Date.now() };
+  }, true);
+  function doFly(root){
+    if(!pendingFly || Date.now() - pendingFly.at > 800) return;
+    if(!document.querySelector(".tray")) return;
+    var pf = pendingFly; pendingFly = null;
+    var list = pf.toTray ? document.querySelectorAll(".tray .placed") : document.querySelectorAll(".chips .chipbtn");
+    var target = null;
+    Array.prototype.forEach.call(list, function(el){ var w = el.querySelector(".w"); if(((w || el).textContent.trim()) === pf.text) target = el; });
+    if(!target || !target.animate) return;
+    var r = target.getBoundingClientRect();
+    var dx = pf.rect.left - r.left, dy = pf.rect.top - r.top;
+    target.animate([
+      { transform: "translate(" + dx + "px," + dy + "px) scale(1.05)", boxShadow: "0 8px 18px rgba(0,0,0,.18)" },
+      { transform: "translate(" + (dx * .35) + "px," + (dy * .35 - 18) + "px) scale(1.08)", offset: .55 },
+      { transform: "none", boxShadow: "none" }
+    ], { duration: 420, easing: "cubic-bezier(.3,.9,.4,1.05)" });
+  }
+
+  /* 채점 뒤: 아래에서 올라오는 판, 해설 보기 · 계속하기 */
+  var lastFbKey = null;
+  function doSheet(root){
+    var fb = root.classList && root.classList.contains("fb") ? root : (root.querySelector ? root.querySelector(".fb:not([data-fx])") : null);
+    if(!fb || fb.getAttribute("data-fx")) return;
+    fb.setAttribute("data-fx", "1");
+    fb.classList.add("fx-sheet");
+    var inner = fb.querySelector(".inner") || fb;
+    var next = inner.querySelector(".fb-next"), expb = inner.querySelector(".expbtn");
+    if(next && next.textContent.trim() === "다음") next.textContent = "계속하기";
+    if(next){
+      var row = document.createElement("div"); row.className = "fx-sheet-row";
+      if(expb) row.appendChild(expb);
+      row.appendChild(next);
+      inner.appendChild(row);
+    }
+    var q = document.querySelector("#quizScreen .qhead .meta span");
+    var key = (q ? q.textContent : "") + "|" + (fb.classList.contains("wrong") ? "w" : "c");
+    if(key !== lastFbKey && !reduce){ fb.classList.add("fx-sheet-in"); }
+    lastFbKey = key;
+    document.body.classList.add("fx-has-sheet");
+  }
+  function sheetGone(){ if(!document.querySelector(".fb.fx-sheet")) document.body.classList.remove("fx-has-sheet"); }
+
+  function scan(node){ doStats(node); doDialog(node); doAsker(node); doFly(node); doSheet(node); }
   new MutationObserver(function(muts){
     for(var i = 0; i < muts.length; i++){
       var add = muts[i].addedNodes;
       for(var j = 0; j < add.length; j++) if(add[j].nodeType === 1) scan(add[j]);
     }
+    sheetGone();
   }).observe(document.documentElement, { childList: true, subtree: true });
   if(document.readyState !== "loading") scan(document); else document.addEventListener("DOMContentLoaded", function(){ scan(document); });
 })();

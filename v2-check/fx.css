@@ -5,9 +5,6 @@
 .dlg-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;animation:fxdot 1s infinite ease-in-out}
 .dlg-typing i:nth-child(2){animation-delay:.15s}.dlg-typing i:nth-child(3){animation-delay:.3s}
 @keyframes fxdot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:.85;transform:translateY(-3px)}}
-.dlg-thread .dlg-row.fx-show .dlg-bub{animation:fxbub .55s ease-out both}
-.dlg-thread .dlg-row.fx-show .winter-face{animation:fxface .35s ease-out both}
-.dlg-thread .dlg-nar.fx-show{animation:fxbub .6s ease-out both}
 @keyframes fxbub{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes fxface{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 .winter-stat.fx-pop strong{animation:fxpop .35s ease-out}
@@ -23,3 +20,20 @@
 .fx-ask-new .fx-ask-face{animation:fxface .35s ease-out both}
 .fx-ask-new p.qtext.fx-ask-bub{animation:fxbub .5s .2s ease-out both}
 @media(prefers-reduced-motion:reduce){.fx-ask-new .fx-ask-face,.fx-ask-new p.qtext.fx-ask-bub{animation:none}}
+
+/* 대화: 얼굴과 말풍선이 함께 살짝 튀어 오르며 나타나기 (겨울 시안 방식) */
+.dlg-thread .dlg-entry.fx-in{opacity:0;transform:translateY(10px) scale(.96);transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.dlg-thread .dlg-entry.fx-in.fx-on{opacity:1;transform:none}
+/* 채점 뒤 아래 판 */
+.fb.fx-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,560px);margin:0;border-radius:20px 20px 0 0;border-width:2px 2px 0;z-index:40;max-height:62vh;overflow-y:auto;box-shadow:0 -8px 24px rgba(0,0,0,.12);padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+.fb.fx-sheet.correct{background:#EAF7E1;border-color:#58c322}
+.fb.fx-sheet.wrong{background:#FDECEA;border-color:#e5534b}
+.fb.fx-sheet-in{animation:fxsheet .34s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes fxsheet{from{transform:translate(-50%,105%)}to{transform:translate(-50%,0)}}
+.fx-sheet-row{display:flex;gap:8px;margin-top:8px}
+.fx-sheet-row .btn{flex:1;margin:0}
+.fx-sheet-row .expbtn{flex:0 0 auto;min-width:96px}
+.fb.fx-sheet.correct .fb-next{background:#58c322;border-color:#58c322;color:#fff;box-shadow:0 4px 0 #3f9a12}
+.fb.fx-sheet.wrong .fb-next{background:#e5534b;border-color:#e5534b;color:#fff;box-shadow:0 4px 0 #b5303a}
+body.fx-has-sheet #quizScreen{padding-bottom:46vh}
+@media(prefers-reduced-motion:reduce){.dlg-thread .dlg-entry.fx-in{transition:none}.fb.fx-sheet-in{animation:none}}
