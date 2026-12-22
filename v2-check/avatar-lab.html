@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[점검용] 정면 캐릭터 꾸미기 시안</title>
+<link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="style.css">
+<style>
+body{background:#faf6ee}
+.lab{max-width:760px;margin:0 auto;padding:14px}
+.lab h1{font-size:20px;margin:6px 0 2px}.lab .sub{color:#6b7280;font-size:13px;margin:0 0 12px}
+.lab-top{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;align-items:start}
+@media(max-width:640px){.lab-top{grid-template-columns:1fr}}
+.lab-stage{background:linear-gradient(#eef6f1,#e3efe7);border:2px solid #d6e3da;border-radius:24px;display:grid;place-items:center;padding:10px;position:sticky;top:8px}
+.lab-poses{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.lab-poses figure{margin:0;text-align:center;font-size:11px;color:#6b7280;font-weight:800}
+.lab-poses .lab-svg{background:#fff;border-radius:14px;border:1.5px solid #e3e7ea}
+.lab-panel{background:#fff;border:2px solid #e3e7ea;border-radius:20px;padding:10px 12px}
+.lab-row{margin:8px 0}.lab-row b{display:block;font-size:13px;margin-bottom:5px}
+.lab-opts{display:flex;flex-wrap:wrap;gap:6px}
+.lab-opts button{min-height:36px;padding:4px 11px;border-radius:12px;background:#fff;border:2px solid #dbe4ea;box-shadow:0 3px 0 #c4d3df;font-weight:800;font-size:13px}
+.lab-opts button[aria-pressed="true"]{border-color:#2f6b4f;background:#e4efe7;box-shadow:0 3px 0 #2f6b4f}
+.lab-opts .sw{width:34px;height:34px;padding:0;border-radius:50%}
+.lab-acts{display:flex;gap:8px;margin-top:10px}
+.lab-acts button{flex:1;min-height:46px;border-radius:16px;font-weight:900;border:2px solid #dbe4ea;background:#fff;box-shadow:0 4px 0 #c4d3df}
+.lab-acts .go{background:#58c322;border-color:#58c322;color:#fff;box-shadow:0 4px 0 #3f9a12}
+.lab-tear{animation:labdrop 1.8s ease-in infinite}.lab-late{animation-delay:.9s}
+.lab-sweat{animation:labdrop 2.4s ease-in infinite}
+@keyframes labdrop{0%{opacity:0;transform:translate(var(--x,0),0)}15%{opacity:1}100%{opacity:0;transform:translateY(16px)}}
+</style></head><body>
+<div class="lab">
+  <h1>🎨 정면 캐릭터 꾸미기 시안</h1>
+  <p class="sub">점검용 시안이에요. 여기서 고른 모습은 앱 기록에 저장되지 않아요. 아래에서 결과 화면 표정 다섯 가지도 함께 볼 수 있어요.</p>
+  <div class="lab-top">
+    <div><div class="lab-stage" id="labBig"></div>
+      <div class="lab-poses" id="labPoses"></div></div>
+    <div class="lab-panel"><div id="labForm"></div>
+      <div class="lab-acts"><button id="labRand">🎲 무작위</button><button class="go" id="labReset">처음 모습</button></div></div>
+  </div>
+</div>
+<script src="avatar-lab.js?v=1"></script>
+<script>
+(function(){
+  var L = window.LabAvatar, O = L.OPTS;
+  var GIRL = {body:0,skin:0,hair:0,hairColor:1,bangs:0,eyes:0,brows:0,mouth:0,cheek:0,hat:0,hatColor:4,glasses:0,outfit:0,outfitColor:6,extra:1};
+  var BOY = {body:1,skin:0,hair:4,hairColor:1,bangs:0,eyes:0,brows:0,mouth:0,cheek:0,hat:0,hatColor:4,glasses:0,outfit:0,outfitColor:4,extra:0};
+  var a = JSON.parse(JSON.stringify(GIRL));
+  var POSES = [["joy","100%"],["glad","80%~"],["plain","50%~"],["down","30%~ 땀"],["sad","30% 미만 눈물"]];
+  function draw(){
+    document.getElementById("labBig").innerHTML = L.svg(a, "glad", 250);
+    document.getElementById("labPoses").innerHTML = POSES.map(function(p){ return '<figure>' + L.svg(a, p[0], 92) + '<figcaption>' + p[1] + '</figcaption></figure>'; }).join("");
+    var h = "";
+    Object.keys(O).forEach(function(k){
+      h += '<div class="lab-row"><b>' + L.LABEL[k] + '</b><div class="lab-opts">';
+      O[k].forEach(function(n, i){
+        var col = L.COLOR_KEYS[k];
+        h += col ? '<button class="sw" data-k="' + k + '" data-i="' + i + '" aria-pressed="' + (a[k] === i) + '" aria-label="' + n + '" style="background:' + col[i] + '"></button>'
+                 : '<button data-k="' + k + '" data-i="' + i + '" aria-pressed="' + (a[k] === i) + '">' + n + '</button>';
+      });
+      h += '</div></div>';
+    });
+    document.getElementById("labForm").innerHTML = h;
+  }
+  document.getElementById("labForm").onclick = function(e){
+    var b = e.target.closest("button[data-k]"); if(!b) return;
+    var k = b.getAttribute("data-k"), i = +b.getAttribute("data-i");
+    if(k === "body"){ a = JSON.parse(JSON.stringify(i ? BOY : GIRL)); } else a[k] = i;
+    draw();
+  };
+  document.getElementById("labRand").onclick = function(){ Object.keys(O).forEach(function(k){ if(k !== "body") a[k] = Math.floor(Math.random() * O[k].length); }); if(Math.random() < .5) a.hat = 0; if(Math.random() < .5) a.glasses = 0; draw(); };
+  document.getElementById("labReset").onclick = function(){ a = JSON.parse(JSON.stringify(a.body ? BOY : GIRL)); draw(); };
+  draw();
+})();
+</script>
+</body></html>
