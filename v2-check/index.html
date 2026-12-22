@@ -8,7 +8,7 @@
 <title>[점검용] 국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261221c">
-<script src="data/manifest.js?v=20261223-dlg4"></script>
+<script src="data/manifest.js?v=20261223-phon2"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261221h">
@@ -451,9 +451,10 @@ function nextInLevel(id){
 var COURSES = [
   { id: "pos", name: "품사", icon: "품", c: "#E5484D", d: "#B33438" },
   { id: "morph", name: "형태소", icon: "형", c: "#F08A24", d: "#C26A12" },
-  { id: "syn", name: "문장성분", icon: "문", c: "#1CA7EC", d: "#127FB5" }
+  { id: "syn", name: "문장성분", icon: "문", c: "#1CA7EC", d: "#127FB5" },
+  { id: "phon", name: "음운", icon: "음", c: "#9B5DE5", d: "#7440B8" }
 ];
-function courseNow(){ var c = store.get("kgchk_v2.v1.course", "pos"); return (c === "morph" || c === "syn") ? c : "pos"; }
+function courseNow(){ var c = store.get("kgchk_v2.v1.course", "pos"); for(var i = 0; i < COURSES.length; i++) if(COURSES[i].id === c && (c === "pos" || courseSeq(c).length)) return c; return "pos"; }
 function courseInfo(id){ for(var i = 0; i < COURSES.length; i++) if(COURSES[i].id === id) return COURSES[i]; return COURSES[0]; }
 function courseSeq(topic){ var out = []; MF.levels.forEach(function(L){ stagesOf(L.id, topic).forEach(function(s){ if(s.status === "ready") out.push(s); }); }); return out; }
 function prevInCourse(m){
@@ -506,7 +507,7 @@ function courseBarHTML(){
     '<button class="iconbtn ' + (soundOn() ? "on" : "") + '" data-act="toggle-sound" aria-label="효과음">' + (soundOn() ? "🔊" : "🔇") + '</button>' +
   '</div>';
   if(state.coursePanel){
-    html += '<div class="cpanel"><div class="cp-tiles">' + COURSES.map(function(k){
+    html += '<div class="cpanel"><div class="cp-tiles">' + COURSES.filter(function(k){ return courseSeq(k.id).length; }).map(function(k){
       var sq = courseSeq(k.id), dn = sq.filter(function(s){ return tierOf(s.id) >= 1; }).length;
       return '<button class="cp-tile' + (k.id === c.id ? " on" : "") + '" data-act="course-pick" data-c="' + k.id + '"><span class="cp-ic" style="--cc:' + k.c + ';--cd:' + k.d + '">' + k.icon + '</span><b>' + k.name + '</b><small>' + dn + '/' + sq.length + '</small></button>';
     }).join("") + '</div>';
@@ -523,12 +524,13 @@ function courseBarHTML(){
   }
   return html;
 }
+var CORE3 = { pos: 1, morph: 1, syn: 1 }; /* 수준 열림은 처음 세 과목 기준 그대로 */
 function levelCoreDone(level){
-  return levelStages(level).filter(function(s){ return s.topic !== "special" && tierOf(s.id) >= 1; }).length;
+  return levelStages(level).filter(function(s){ return CORE3[s.topic] && tierOf(s.id) >= 1; }).length;
 }
 function levelUnlocked(level){
   if(level <= 1 || allOpen()) return true;
-  var prev = level - 1; var core = levelStages(prev).filter(function(s){ return s.topic !== "special"; });
+  var prev = level - 1; var core = levelStages(prev).filter(function(s){ return CORE3[s.topic]; });
   return levelCoreDone(prev) >= Math.ceil(core.length * 0.8);
 }
 function isStageOpen(m){
@@ -565,7 +567,7 @@ var RAINBOW = [
   { n: "남", c: "#3F51C8", d: "#2C3A99", s: "#E8EAF9", on: "#FFFFFF" },
   { n: "보", c: "#9B5DE5", d: "#7440B8", s: "#F3ECFC", on: "#FFFFFF" }
 ];
-var TOPIC_IDX = { pos: 0, morph: 1, syn: 2, special: 3 };
+var TOPIC_IDX = { pos: 0, morph: 1, syn: 2, special: 3, phon: 4 };
 /* 길 위의 구간 번호: 기본 품사 0 → 기본 형태소 1 → … → 최고급 스페셜 15. 구간이 바뀔 때마다 다음 무지개 색 */
 function secIdx(level, topic){ return (level - 1) * 4 + (TOPIC_IDX[topic] || 0); }
 function rbOf(level, topic){ return RAINBOW[secIdx(level, topic) % RAINBOW.length]; }
@@ -588,7 +590,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261223-dlg4";
+  s.src = "data/" + key + ".js?v=20261223-phon2";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
