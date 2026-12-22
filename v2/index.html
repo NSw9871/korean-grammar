@@ -389,7 +389,7 @@ function levelInfo(lv){ for(var i = 0; i < MF.levels.length; i++) if(MF.levels[i
 function topicInfo(tp){ for(var i = 0; i < MF.topics.length; i++) if(MF.topics[i].id === tp) return MF.topics[i]; return MF.topics[0]; }
 function topicOrder(level){
   var out = [];
-  ["pos", "morph", "syn", "special"].forEach(function(tp){ stagesOf(level, tp).forEach(function(s){ out.push(s); }); });
+  ["pos", "morph", "syn"].forEach(function(tp){ stagesOf(level, tp).forEach(function(s){ out.push(s); }); });
   return out;
 }
 function prevInLevel(id){
@@ -417,6 +417,10 @@ function isStageOpen(m){
   if(!m) return false;
   if(allOpen()) return true;
   if(!levelUnlocked(m.level)) return false;
+  if(m.afterStageId){
+    var anchor = STAGE_BY_ID[m.afterStageId];
+    return anchor ? tierOf(anchor.id) >= 1 : true;
+  }
   var prev = prevInLevel(m.id);
   if(!prev) return true;
   if(prev.status === "soon") return false;
@@ -488,10 +492,12 @@ function ensureStage(id, cb){
   });
 }
 var AUDIO = window.KGV2_AUDIO || {}, AUDIO_LOADED = {};
+var AUDIO_STAGE_MAP = { 1902: 1902, 2902: 2902, 3902: 3902, 1192: 1902, 2192: 2902, 3192: 3902 };
 function loadAudioPack(stageId, cb){
-  if(AUDIO_LOADED[stageId] || !(stageId === 1902 || stageId === 2902 || stageId === 3902)){ if(cb) cb(); return; }
+  var srcId = AUDIO_STAGE_MAP[stageId];
+  if(AUDIO_LOADED[stageId] || !srcId){ if(cb) cb(); return; }
   var s = document.createElement("script");
-  s.src = "data/audio_" + stageId + ".js";
+  s.src = "data/audio_" + srcId + ".js";
   s.onload = function(){ AUDIO = window.KGV2_AUDIO || {}; AUDIO_LOADED[stageId] = true; if(cb) cb(); };
   s.onerror = function(){ AUDIO_LOADED[stageId] = true; if(cb) cb(); };
   document.head.appendChild(s);
@@ -575,7 +581,7 @@ function renderHome(){
     '<div class="k">고등 국어 문법 · v2</div>' +
     '<h1>국어 문법 학습 앱 v2</h1>' +
     '<p>기본 → 중급 → 고급 → 최고급 4수준 × 품사·형태소·문장성분 3주제</p>' +
-    '<div class="tally"><span>⚡ XP ' + xp() + '</span><span>📘 완료 ' + totalDone + '/136단계</span><span>✏️ 문항 ' + (MF.counts ? MF.counts.items : 0) + '개</span><span>🎮 미니게임 5종</span></div>' +
+    '<div class="tally"><span>⚡ XP ' + xp() + '</span><span>📘 완료 ' + totalDone + '/' + (MF.stages || []).length + '단계</span><span>✏️ 문항 ' + (MF.counts ? MF.counts.items : 0) + '개</span><span>🎮 미니게임 5종</span></div>' +
   '</div>';
 
   html += '<div class="levelgrid">';
@@ -611,7 +617,7 @@ function renderHome(){
     '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더 누르기" : "기록 지우기") + '</button>' +
   '</div>';
 
-  html += '<p class="home-note">수준마다 <b>품사 10 → 형태소 10 → 문장성분 10 → 스페셜 4</b> 순서로 놓여 있어요. ' +
+  html += '<p class="home-note">수준마다 <b>핵심 30단계(품사·형태소·문장성분 각 10)</b>와 각 구간의 <b>특수형 12단계</b>가 배치되어 있어요. 핵심 24단계(80%) 완료 시 다음 수준이 열립니다. ' +
     '기본(L1)의 품사·형태소·문장성분 30단계는 바로 풀 수 있고, 중급·고급·최고급의 품사와 스페셜도 이관되어 있어요. ' +
     '중급 이상 형태소·문장성분은 2차 업데이트에서 채워집니다.<br>' +
     '상단 <b>전체 열림</b>을 켜면 잠긴 단계·수준도 바로 열려서 테스트하기 편해요.</p>';
@@ -641,6 +647,19 @@ function nodeStatusHTML(m, open){
   if(!open) return '<span class="st lock">잠김</span>';
   return '<span class="st">열림</span>';
 }
+function slotStageFor(level, slotTopic, fmt){
+  var sp = stagesOf(level, "special");
+  for(var i = 0; i < sp.length; i++){
+    if(sp[i].slotTopic === slotTopic && sp[i].sp === fmt) return sp[i];
+  }
+  return null;
+}
+function stageCountMeta(m){
+  var c = m.counts || {};
+  var total = (c.items || 0) + (c.silver || 0) + (c.gold || 0);
+  var rMax = [c.items || 0, c.silver || 0, c.gold || 0].filter(function(x){ return x > 0; }).length || 1;
+  return { total: total, rMax: rMax };
+}
 function renderMap(){
   var all = [];
   MF.levels.forEach(function(L){ topicOrder(L.id).forEach(function(m){ all.push(m); }); });
@@ -649,8 +668,8 @@ function renderMap(){
   var doneAll = all.filter(function(s){ return tierOf(s.id) >= 1; }).length;
 
   var html = '<div class="wrap">';
-  html += topbarHTML("학습 길", "기본 → 중급 → 고급 → 최고급 · 품사 → 형태소 → 문장성분 → 스페셜", "go-home");
-  html += '<div class="kq-launch">' + kqEntryHTML() + '<p>점선으로 표시된 형식은 문항 추가 예정이에요.</p></div>';
+  html += topbarHTML("학습 길", "기본 → 중급 → 고급 → 최고급 · 품사 → 형태소 → 문장성분 (특수형은 구간 내 배치)", "go-home");
+  html += '<div class="kq-launch">' + kqEntryHTML() + '<p>각 단계 아래에 남은 문항 수가 표시돼요. 특수형 단계는 바로 앞 일반 단계 완료 시 열립니다.</p></div>';
   html += '<div class="progrow"><span>전체 진행</span><div class="progbar"><i style="width:' + Math.round(doneAll / Math.max(1, all.length) * 100) + '%"></i></div><b>' + doneAll + '/' + all.length + '</b></div>';
 
   /* 한 줄로 이어지는 길 — 수준·주제 구간이 바뀔 때마다 배경색과 아이콘 색이 바뀐다 */
@@ -658,7 +677,7 @@ function renderMap(){
   var cell = 0, chIdx = 0;
   MF.levels.forEach(function(L){
     var lvOpen = levelUnlocked(L.id);
-    ["pos", "morph", "syn", "special"].forEach(function(t){
+    ["pos", "morph", "syn"].forEach(function(t){
       var ts = stagesOf(L.id, t);
       if(!ts.length) return;
       var ti = topicInfo(t);
@@ -684,8 +703,9 @@ function renderMap(){
         else if(done) label = tno >= 3 ? "👑" : "✓";
         else if(m.sp) label = spIcon(m.sp);
         else label = String(m.order);
+        var cm = stageCountMeta(m);
         var meta = soon ? "준비 중" :
-          (tno + "/3회차" + (m.sp ? " · " + spLabel(m.sp) : "") + (done && num(K.best(m.id, 1)) ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
+          (tno + "/" + cm.rMax + "회차 · " + cm.total + "문항" + (m.sp ? " · " + spLabel(m.sp) : "") + (done && num(K.best(m.id, 1)) ? " · 최고 " + num(K.best(m.id, 1)) + "%" : ""));
         var btn = '<button class="' + cls + '" data-act="open-stage" data-id="' + m.id + '" aria-label="' + esc(specialTitle(m)) + '"><span class="pface">' + label + '</span></button>';
         if(isNow) btn = '<span class="pring" style="--deg:0deg">' + btn + '</span>';
         var side = "";
@@ -699,7 +719,25 @@ function renderMap(){
         '</div>';
         cell++;
         if(t !== 'special' && idx < 8 && idx % 2 === 1){
-          html += winterMapSlotHTML((idx - 1) / 2, PATH_X[cell % PATH_X.length]);
+          var sIdx = (idx - 1) / 2;
+          var sFmt = WINTER_MAP_FORMATS[sIdx][0];
+          var sm = slotStageFor(L.id, t, sFmt);
+          var scm = sm ? stageCountMeta(sm) : null;
+          if(sm && scm.total > 0){
+            var sOpen = isStageOpen(sm);
+            var sDone = isDone(sm.id);
+            var sLocked = !sOpen && !sDone;
+            var sTno = tierOf(sm.id);
+            var sCls = "pnode" + (sDone ? " done r" + sTno : "") + (sLocked ? " locked" : "");
+            var sLabel = sLocked ? "🔒" : (sDone ? (sTno >= scm.rMax ? "👑" : "✓") : spIcon(sm.sp));
+            var sMeta = sTno + "/" + scm.rMax + "회차 · " + scm.total + "문항 · " + spLabel(sm.sp) + (sDone && num(K.best(sm.id, 1)) ? " · 최고 " + num(K.best(sm.id, 1)) + "%" : "");
+            html += '<div class="pcell" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' +
+              '<button class="' + sCls + '" data-act="open-stage" data-id="' + sm.id + '" aria-label="' + esc(specialTitle(sm)) + '"><span class="pface">' + sLabel + '</span></button>' +
+              '<button class="pcap" data-act="open-stage" data-id="' + sm.id + '"><span class="t">' + esc(specialTitle(sm)) + '</span><span class="m">' + sm.id + ' · ' + esc(sMeta) + '</span></button>' +
+            '</div>';
+          } else {
+            html += winterMapSlotHTML(sIdx, PATH_X[cell % PATH_X.length]);
+          }
           cell++;
         }
       });
@@ -1165,7 +1203,7 @@ function radioPlay(){
     keepScroll=true;render();return;
   }
   /* 파일 음성(4902 라디오 ④): audio/4902q*.mp3 를 직접 재생 */
-  if(!isStory && it._sid === 4902){
+  if(!isStory && (it._sid === 4902 || /^4902q\d+$/.test(it.id || ""))){
     try{
       radioStopAudio();
       var fa = new Audio("audio/" + it.id + ".mp3"); fa.playbackRate = radio.rate;
