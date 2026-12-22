@@ -8,7 +8,7 @@
 <title>국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261221c">
-<script src="data/manifest.js?v=20261222-pos2"></script>
+<script src="data/manifest.js?v=20261223-noradio"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261221h">
@@ -422,6 +422,13 @@ function prevInLevel(id){
 }
 function nextInLevel(id){
   var m = STAGE_BY_ID[id]; if(!m) return null;
+  if(m.topic === "special" && m.afterStageId && STAGE_BY_ID[m.afterStageId]){
+    /* 스페셜을 마친 뒤에는 지도에서 그 스페셜 바로 다음 칸으로: 같은 칸에 붙은 다음 스페셜, 없으면 앵커 다음 단계 */
+    var sibs = (MF.stages || []).filter(function(x){ return x.topic === "special" && x.afterStageId === m.afterStageId && x.slotTopic === m.slotTopic && x.status === "ready" && stageCountMeta(x).total > 0; })
+      .sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+    for(var k = 0; k < sibs.length; k++){ if(sibs[k].id === id){ if(k + 1 < sibs.length) return sibs[k + 1]; break; } }
+    return nextInLevel(m.afterStageId);
+  }
   var seq = topicOrder(m.level); var idx = -1;
   for(var i = 0; i < seq.length; i++) if(seq[i].id === id){ idx = i; break; }
   for(var j = idx + 1; j < seq.length; j++){ if(seq[j].status === "ready") return seq[j]; }
@@ -494,7 +501,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261222-pos2";
+  s.src = "data/" + key + ".js?v=20261223-noradio";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -787,7 +794,7 @@ function renderMap(){
           '</div>';
           cell++;
         });
-        if(!sps.length && t !== 'special' && idx < 8 && idx % 2 === 1){
+        if(!sps.length && t !== 'special' && idx < 8 && idx % 2 === 1 && WINTER_MAP_FORMATS[(idx - 1) / 2][0] !== 'radio'){ /* 라디오형은 보관 중이라 빈 자리도 그리지 않음 */
           html += winterMapSlotHTML((idx - 1) / 2, PATH_X[cell % PATH_X.length]);
           cell++;
         }
