@@ -60,3 +60,6 @@
 /* Equal left and right insets, including the definition box border. */
 .vp-card .vp-example{padding:5px 10px;border:1px solid transparent}
 #quizScreen.vp-keyboard .vp-card .vp-example{padding:3px 7px}
+
+/* 첫 글자 힌트를 쓴 입력칸 표시(점검용) */
+#vpInput.vp-hinted{border-color:#f0a43b;background:#fff8ec}

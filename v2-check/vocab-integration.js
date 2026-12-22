@@ -91,7 +91,7 @@ function vpAct(action){
   if(last){if(action!=='hint'){advance();if(state.view==='quiz')vpFocus();}return;}
   const input=vpEl('vpInput'),it=currentItem(),d=run.draft,out=VocabPilot.decide(it,d,input.value,action);
   d.text=out.given;
-  if(out.kind==='hint'){d.hintUsed=true;vpEl('vpFirst').textContent=out.letter;vpEl('vpHint').setAttribute('aria-expanded','true');vpFocus();return;}
+  if(out.kind==='hint'){d.hintUsed=true;var cur=input.value.replace(/\s+/g,'');if(cur.indexOf(out.letter)!==0){input.value=out.letter;}d.text=input.value;vpEl('vpHint').setAttribute('aria-expanded','true');vpEl('vpHint').disabled=true;input.classList.add('vp-hinted');vpFocus();try{var L=input.value.length;input.setSelectionRange(L,L);}catch(_){}return;} /* 첫 글자는 정답 칸 안에 넣고, 이어서 다음 글자를 쓸 수 있게(남님 12-23) */
   if(out.kind==='ending'||out.kind==='typo'){
     d.endingRetry=true;
     const notice=vpEl('vpEnding');notice.hidden=false;notice.replaceChildren();
@@ -151,7 +151,7 @@ function vpQuiz(){
     opt.onpointerdown=holdFocus;opt.onmousedown=holdFocus;
     vpApplyWidth();
     vpEl('vpInput').value=run.draft.text||'';vpEl('vpInput').removeAttribute('aria-invalid');vpEl('vpInput').classList.remove('vp-ending-retry');vpEl('vpEnding').hidden=true;vpEl('vpEnding').textContent='';
-    vpEl('vpFirst').textContent='';vpEl('vpHint').setAttribute('aria-expanded','false');vpEl('vpHint').disabled=false;
+    vpEl('vpFirst').textContent='';vpEl('vpHint').setAttribute('aria-expanded','false');vpEl('vpHint').disabled=false;vpEl('vpInput').classList.remove('vp-hinted');
     vpEl('vpCorrect').hidden=true;vpEl('vpCorrect').textContent='';vpEl('vpFeedback').textContent='';
     vpEl('vpHelp').hidden=false;vpEl('vpCheck').className='btn primary';vpEl('vpCheck').textContent='확인';
   }
