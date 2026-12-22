@@ -2549,7 +2549,25 @@ document.addEventListener("keydown",function(e){
   if(next)next.focus({preventScroll:true});
 });
 /* ---------- 초기화 ---------- */
+/* v2.5 이전 스페셜 기록 잇기: 1901~4904(옛 스페셜) → x191~x194(구간 안 스페셜). 한 번만 실행하고, 새 기록이 더 높으면 그대로 둔다. */
+function migrateSpecialRecords(){
+  var flag = "kg_v2.v1.migrate.v25special";
+  if(store.get(flag) === "1") return;
+  [1, 2, 3, 4].forEach(function(lv){
+    [1, 2, 3, 4].forEach(function(k){
+      var oldId = lv * 1000 + 900 + k, newId = lv * 1000 + 190 + k;
+      var ot = num(K.tier(oldId)), nt = num(K.tier(newId));
+      if(ot > nt) store.set(K.tier(newId), String(ot));
+      [1, 2, 3].forEach(function(r){
+        var ob = num(K.best(oldId, r)), nb = num(K.best(newId, r));
+        if(ob > nb) store.set(K.best(newId, r), String(ob));
+      });
+    });
+  });
+  store.set(flag, "1");
+}
 (function init(){
+  try{ migrateSpecialRecords(); }catch(e){}
   try{
     var qs = new URLSearchParams(location.search);
     if(qs.get("allopen") === "1") store.set(K.allopen, "1");
