@@ -1,0 +1,130 @@
+/* 결과 숫자 올라가기 · 대화 천천히 나타나기 (채점·타이머·기록과 무관한 화면 효과만) */
+.dlg-thread .dlg-row.fx-wait .dlg-bub{display:none}
+.dlg-typing{display:inline-flex;align-items:center;gap:4px;padding:11px 13px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line)}
+.dlg-row.me .dlg-typing{background:var(--u-soft);border-color:var(--u-hi)}
+.dlg-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;animation:fxdot 1s infinite ease-in-out}
+.dlg-typing i:nth-child(2){animation-delay:.15s}.dlg-typing i:nth-child(3){animation-delay:.3s}
+@keyframes fxdot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:.85;transform:translateY(-3px)}}
+@keyframes fxbub{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fxface{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.winter-stat.fx-pop strong{animation:fxpop .35s ease-out}
+@keyframes fxpop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.dlg-thread .dlg-row.fx-show .dlg-bub,.dlg-thread .dlg-row.fx-show .winter-face,.dlg-thread .dlg-nar.fx-show,.winter-stat.fx-pop strong{animation:none}}
+.dlg-thread .dlg-entry.fx-later{display:none}
+/* 일반형 질문 캐릭터 */
+.fx-ask{display:flex;align-items:flex-start;gap:9px;margin:4px 0 10px}
+.fx-ask .fx-ask-face{flex:0 0 44px;width:44px;height:52px;object-fit:contain}
+.fx-ask p.qtext.fx-ask-bub{position:relative;flex:1;min-width:0;margin:0;padding:9px 12px;border-radius:14px;background:var(--paper,#fff);border:1.5px solid var(--line,#dde3e0);overflow-wrap:anywhere}
+.fx-ask.student{flex-direction:row-reverse}
+.fx-ask.student p.qtext.fx-ask-bub{background:var(--u-soft,#f3eefa);border-color:var(--u-hi,#d9c8ea)}
+.fx-ask-new .fx-ask-face{animation:fxface .35s ease-out both}
+.fx-ask-new p.qtext.fx-ask-bub{animation:fxbub .5s .2s ease-out both}
+@media(prefers-reduced-motion:reduce){.fx-ask-new .fx-ask-face,.fx-ask-new p.qtext.fx-ask-bub{animation:none}}
+
+/* 대화: 얼굴과 말풍선이 함께 살짝 튀어 오르며 나타나기 (겨울 시안 방식) */
+.dlg-thread .dlg-entry.fx-in{opacity:0;transform:translateY(10px) scale(.96);transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.dlg-thread .dlg-entry.fx-in.fx-on{opacity:1;transform:none}
+/* 채점 뒤 아래 판 */
+.fb.fx-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,560px);margin:0;border-radius:20px 20px 0 0;border-width:2px 2px 0;z-index:40;max-height:62vh;overflow-y:auto;box-shadow:0 -8px 24px rgba(0,0,0,.12);padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+.fb.fx-sheet.correct{background:#EAF7E1;border-color:#58c322}
+.fb.fx-sheet.wrong{background:#FDECEA;border-color:#e5534b}
+.fb.fx-sheet-in{animation:fxsheet .34s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes fxsheet{from{transform:translate(-50%,105%)}to{transform:translate(-50%,0)}}
+.fx-sheet-row{display:flex;gap:8px;margin-top:8px}
+.fx-sheet-row .btn{flex:1;margin:0}
+.fx-sheet-row .expbtn{flex:0 0 auto;min-width:96px}
+.fb.fx-sheet.correct .fb-next{background:#58c322;border-color:#58c322;color:#fff;box-shadow:0 4px 0 #3f9a12}
+.fb.fx-sheet.wrong .fb-next{background:#e5534b;border-color:#e5534b;color:#fff;box-shadow:0 4px 0 #b5303a}
+body.fx-has-sheet #quizScreen{padding-bottom:46vh}
+@media(prefers-reduced-motion:reduce){.dlg-thread .dlg-entry.fx-in{transition:none}.fb.fx-sheet-in{animation:none}}
+/* 겨울 시안: 질문 글자 하나씩, 말하는 동안 살짝 들썩 */
+.fx-caret{display:inline-block;width:2px;height:1em;background:currentColor;vertical-align:-2px;margin-left:1px;animation:fxblink .8s steps(1) infinite}
+@keyframes fxblink{50%{opacity:0}}
+.fx-ask.fx-talking .fx-ask-face{animation:fxtalk .6s ease-in-out infinite alternate}
+@keyframes fxtalk{to{transform:translateY(-2px)}}
+.fx-react{display:block;margin-top:6px;font-size:13px;font-weight:800}
+.fx-react.ok{color:#3f9a12}.fx-react.bad{color:#b5303a}
+.fx-hop{animation:fxhop .55s ease-out both}
+@keyframes fxhop{40%{transform:translateY(-8px)}}
+.fx-shake{animation:fxshake .5s ease-in-out both}
+@keyframes fxshake{15%{transform:translateX(-4px)}30%{transform:translateX(4px)}45%{transform:translateX(-2px)}60%{transform:none}}
+.fx-burst{position:fixed;width:0;height:0;pointer-events:none;z-index:60}
+.fx-burst i{position:absolute;width:10px;height:10px;border-radius:2px;animation:fxfly 1s ease-out forwards}
+@keyframes fxfly{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+/* 결과: 칸이 하나씩 튀어 오르기, 전신 그림 */
+.winter-stat.fx-tile{opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.winter-stat.fx-tile.fx-tile-in{opacity:1;transform:none}
+.score-portrait.fx-cheer{width:min(170px,52vw)}
+.score-portrait .fx-result-full{width:100%;height:auto;max-height:240px;object-fit:contain;display:block;margin:0 auto}
+@media(prefers-reduced-motion:reduce){.fx-ask.fx-talking .fx-ask-face,.fx-hop,.fx-shake,.fx-caret{animation:none}.winter-stat.fx-tile{opacity:1;transform:none;transition:none}}
+
+/* ===== 버튼 통일: 두더지 잡기 버튼처럼 둥글고 아래 그림자 ===== */
+#quizScreen .opt,#quizScreen .oxb,#quizScreen .chipbtn,#quizScreen .placed,#quizScreen .mleft,#quizScreen .mright,body .stk-choice,#quizScreen .slot:not(.empty),
+.resultbtns .btn.ghost,.stage-sheet .btn.ghost{border-radius:16px;border:2px solid #dbe4ea;background:#fff;box-shadow:0 4px 0 #c4d3df;font-weight:800;transition:transform .08s,box-shadow .08s}
+#quizScreen .opt:active:not([disabled]),#quizScreen .oxb:active:not([disabled]),#quizScreen .chipbtn:active,#quizScreen .placed:active,#quizScreen .mleft:active:not([disabled]),#quizScreen .mright:active:not([disabled]),body .stk-choice:active,
+.resultbtns .btn.ghost:active,.stage-sheet .btn.ghost:active{transform:translateY(3px);box-shadow:0 1px 0 #c4d3df}
+#quizScreen .btn.primary,.resultbtns .btn.primary,.stage-sheet .btn.primary{border-radius:16px;box-shadow:0 5px 0 var(--u-main-d,#1f5a3e);font-weight:900}
+#quizScreen .btn.primary:active:not([disabled]),.resultbtns .btn.primary:active{transform:translateY(4px);box-shadow:0 1px 0 var(--u-main-d,#1f5a3e)}
+#quizScreen .opt.right,#quizScreen .oxb.right,#quizScreen .mleft.right{background:#EAF7E1;border-color:#58c322;box-shadow:0 4px 0 #8fcf6a}
+#quizScreen .opt.wrong,#quizScreen .oxb.wrong,#quizScreen .mleft.wrong{background:#FDECEA;border-color:#e5534b;box-shadow:0 4px 0 #ef9a94}
+#quizScreen .chipbtn.used{opacity:.35;box-shadow:none}
+#quizScreen .placed{background:var(--u-soft);border-color:var(--u-main);box-shadow:0 4px 0 var(--u-hi)}
+body .stk-choice{min-height:48px;font-size:15px}
+.matchwrap .mright[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
+.matchwrap .mright[aria-pressed="true"][data-pair]{background:linear-gradient(#19203410,#19203410),var(--pair-fill)}
+.matchwrap .mleft[aria-pressed="true"],.matchwrap .mright[aria-pressed="true"]{border-color:#7a7494;transform:translateY(2px);box-shadow:0 2px 0 #b9b4c9}
+
+/* ===== 카드 더미 (보내 주신 그림 모양) ===== */
+body .stk-card{position:relative;background:#fff;border:1.5px solid #a9b8ae;border-radius:22px;padding:14px 16px 22px;margin:8px 0 26px;min-height:220px;display:flex;flex-direction:column;align-items:center;
+  box-shadow:0 6px 0 -2px #fff,0 6px 0 -.5px #cfd6cf,0 12px 0 -5px #fff,0 12px 0 -3.5px #d6dcd5,0 18px 0 -8px #fff,0 18px 0 -6.5px #dde2dc,0 24px 18px -14px rgba(0,0,0,.28)}
+body .stk-card>div:first-child{align-self:flex-start;display:flex;align-items:center;gap:8px}
+body .stk-cno{background:#2f6b4f;color:#fff;font-weight:900;font-size:12px;padding:3px 8px;border-radius:8px;box-shadow:0 2px 0 #1d4733}
+body .stk-cq{color:#5e6670;font-weight:800;font-size:13px}
+body .stk-cword{font-size:clamp(52px,16vw,72px);font-weight:900;line-height:1.05;color:#1d2125;margin:26px 0 18px;letter-spacing:-.02em}
+body .stk-cex{background:#e4efe7;border-left:3px solid #2f6b4f;border-radius:14px;padding:7px 16px;font-size:18px;color:#1d2125}
+body .stk-cex u{text-decoration:none;font-weight:900;box-shadow:inset 0 -3px 0 #b5492a}
+.stk-card.fx-stk-ghost{position:fixed;margin:0;z-index:45;pointer-events:none;transition:transform .5s cubic-bezier(.3,.62,.35,1),opacity .42s ease-in .06s;box-shadow:0 18px 30px -20px rgba(32,37,43,.42)}
+.stk-card.fx-stk-ghost.flying{opacity:0;transform:translate3d(118%,-20px,0) rotate(15deg) scale(1.03)}
+.stk-card.fx-stk-ghost.flying.left{transform:translate3d(-118%,-16px,0) rotate(-15deg) scale(1.03)}
+.stk-card.fx-stk-ghost.fb-ok{border-color:#58c322;box-shadow:0 0 0 4px rgba(88,195,34,.35)}
+.stk-card.fx-stk-ghost.fb-no{border-color:#e5534b;box-shadow:0 0 0 4px rgba(229,83,75,.3)}
+.stk-card.fx-stk-ghost.fb-no .stk-cword{animation:fxshake .36s ease}
+.stk-card.fx-stk-rise{animation:fxrise .36s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes fxrise{from{transform:translateY(12px) scale(.96)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.stk-card.fx-stk-rise{animation:none}}
+
+/* ===== 위쪽 막대: 내 캐릭터 · 과목 · 연속 학습 일수 ===== */
+.cbar{display:flex;align-items:center;gap:8px;padding:8px 2px 10px;border-bottom:2px solid var(--line,#e3e7ea);margin-bottom:10px;flex-wrap:wrap}
+.cb-btn{display:inline-flex;align-items:center;gap:7px;background:#fff;border:2px solid #dbe4ea;border-radius:16px;box-shadow:0 4px 0 #c4d3df;padding:4px 10px 4px 4px;min-height:48px}
+.cb-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c4d3df}
+.cb-ava{width:44px;height:44px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:#f3efe6;font-size:22px}
+.cb-ava .score-portrait{width:62px;margin:0}
+.cb-btn:first-child{padding:2px}
+.cb-course b{font-size:16px;font-weight:900}
+.cb-course small{font-size:12px;color:var(--muted,#6b7280);font-weight:800}
+.cb-ic,.cp-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--cc);color:#fff;font-weight:900;font-size:17px;box-shadow:0 3px 0 var(--cd)}
+.cb-streak{display:inline-flex;align-items:center;gap:3px;font-weight:900;color:#E8762B;font-size:15px;padding:0 4px}
+.cb-streak.off{color:#9aa3ab;filter:grayscale(1)}
+.cbar .chip,.cbar .iconbtn{margin-left:0}
+.cbar .cb-streak{margin-right:auto}
+.cpanel{background:#fff;border:2px solid #e3e7ea;border-radius:20px;padding:12px;margin:0 0 12px;animation:fxbub .25s ease-out}
+.cp-tiles{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px}
+.cp-tile{flex:1 0 96px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:18px;background:#fff;border:3px solid transparent}
+.cp-tile.on{border-color:#1CA7EC;background:#f2f9ff}
+.cp-tile .cp-ic{width:64px;height:56px;border-radius:16px;font-size:26px;box-shadow:0 5px 0 var(--cd)}
+.cp-tile b{font-size:16px;font-weight:900}.cp-tile small{font-size:12px;color:#6b7280;font-weight:800}
+.cp-prog{display:flex;align-items:center;gap:10px;margin:10px 4px 4px;font-weight:900;color:#6b7280;font-size:13px}
+.cp-bar{flex:1;height:16px;border-radius:999px;background:#e9edf0;overflow:hidden}
+.cp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#58c322,#c7e85a);min-width:8px}
+.cp-note{margin:6px 4px 0;font-size:12px;color:#6b7280;text-align:center}
+
+/* ===== 카드 배열 정답: 카드가 짜잔 점프 ===== */
+#quizScreen .placed.fx-jump{animation:fxjump .62s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes fxjump{0%{transform:none}35%{transform:translateY(-16px) scale(1.12) rotate(-4deg)}60%{transform:translateY(0) scale(.96,1.04)}80%{transform:translateY(-4px) scale(1.02)}100%{transform:none}}
+.tray.fx-cleared{box-shadow:0 0 0 3px rgba(88,195,34,.35);border-color:#58c322;transition:box-shadow .3s}
+@media(prefers-reduced-motion:reduce){#quizScreen .placed.fx-jump{animation:none}}
+
+/* ===== 짝짓기: 고른 카드와 연결된 짝이 버튼 통일 규칙에 가려지지 않게 (12-23 고침) ===== */
+#quizScreen .matchwrap button[data-pair]{background:var(--pair-fill);border-color:#9aa7b4}
+#quizScreen .matchwrap .mleft[aria-pressed="true"],#quizScreen .matchwrap .mright[aria-pressed="true"]{background:#FFF1C9;border-color:#E0A21B;box-shadow:0 2px 0 #E0A21B;transform:translateY(2px)}
+#quizScreen .matchwrap .mleft[aria-pressed="true"][data-pair],#quizScreen .matchwrap .mright[aria-pressed="true"][data-pair]{background:linear-gradient(#ffd56a55,#ffd56a55),var(--pair-fill)}
