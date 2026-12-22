@@ -1336,7 +1336,8 @@ function bestKoVoice(){
     if(/natural|neural|online/i.test(n)) sc += 6;
     if(/premium|enhanced|향상|고급/i.test(n)) sc += 5;
     if(/google/i.test(n)) sc += 4;
-    if(/yuna|sora|minsu|jian|sunhi|injoon|hyunsu/i.test(n)) sc += 2;
+    if(/injoon|hyunsu|minsu|bongjin|gookmin/i.test(n)) sc += 3; /* 녹음과 같은 남자 목소리를 먼저 */
+    if(/yuna|sora|jian|sunhi/i.test(n)) sc += 1;
     if(v.localService === false) sc += 1;
     if(/heami|compact|eloquence/i.test(n)) sc -= 3;
     return sc;
