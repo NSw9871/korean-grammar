@@ -8,7 +8,7 @@
 <title>국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261221c">
-<script src="data/manifest.js?v=20261221-label123"></script>
+<script src="data/manifest.js?v=20261222-pos2"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261221h">
@@ -494,7 +494,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261221-fmt1";
+  s.src = "data/" + key + ".js?v=20261222-pos2";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -767,26 +767,28 @@ function renderMap(){
           '<button class="pcap" data-act="open-stage" data-id="' + m.id + '"><span class="t">' + esc(specialTitle(m)) + '</span><span class="m">' + m.id + ' · ' + esc(meta) + '</span></button>' +
         '</div>';
         cell++;
-        if(t !== 'special' && idx < 8 && idx % 2 === 1){
-          var sIdx = (idx - 1) / 2;
-          var sFmt = WINTER_MAP_FORMATS[sIdx][0];
-          var sm = slotStageFor(L.id, t, sFmt);
-          var scm = sm ? stageCountMeta(sm) : null;
-          if(sm && scm.total > 0){
-            var sOpen = isStageOpen(sm);
-            var sDone = isDone(sm.id);
-            var sLocked = !sOpen && !sDone;
-            var sTno = tierOf(sm.id);
-            var sCls = "pnode" + (sDone ? " done r" + sTno : "") + (sLocked ? " locked" : "");
-            var sLabel = sLocked ? "🔒" : (sDone ? (sTno >= scm.rMax ? "👑" : "✓") : spIcon(sm.sp));
-            var sMeta = sTno + "/" + scm.rMax + "회차 · " + scm.total + "문항 · " + spLabel(sm.sp) + (sDone && num(K.best(sm.id, 1)) ? " · 최고 " + num(K.best(sm.id, 1)) + "%" : "");
-            html += '<div class="pcell" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' +
-              '<button class="' + sCls + '" data-act="open-stage" data-id="' + sm.id + '" aria-label="' + esc(specialTitle(sm)) + '"><span class="pface">' + sLabel + '</span></button>' +
-              '<button class="pcap" data-act="open-stage" data-id="' + sm.id + '"><span class="t">' + esc(specialTitle(sm)) + '</span><span class="m">' + sm.id + ' · ' + esc(sMeta) + '</span></button>' +
-            '</div>';
-          } else {
-            html += winterMapSlotHTML(sIdx, PATH_X[cell % PATH_X.length]);
-          }
+        /* 이 단계 뒤에 붙은 스페셜을 모두 잇는다 (품사 스페셜 2 포함) */
+        var sps = (MF.stages || []).filter(function(x){ return x.topic === "special" && x.slotTopic === t && x.afterStageId === m.id && stageCountMeta(x).total > 0; })
+          .sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+        sps.forEach(function(sm){
+          var scm = stageCountMeta(sm);
+          var sOpen = isStageOpen(sm);
+          var sDone = isDone(sm.id);
+          var sLocked = !sOpen && !sDone;
+          var sTno = tierOf(sm.id);
+          var sNow = !sDone && sm.id === firstOpen;
+          var sCls = "pnode" + (sDone ? " done r" + sTno : "") + (sNow ? " now" : "") + (sLocked ? " locked" : "");
+          var sLabel = sLocked ? "🔒" : (sDone ? (sTno >= scm.rMax ? "👑" : "✓") : spIcon(sm.sp));
+          var sMeta = sTno + "/" + scm.rMax + "회차 · " + scm.total + "문항 · " + spLabel(sm.sp) + (sDone && num(K.best(sm.id, 1)) ? " · 최고 " + num(K.best(sm.id, 1)) + "%" : "");
+          var sBtn = '<button class="' + sCls + '" data-act="open-stage" data-id="' + sm.id + '" aria-label="' + esc(specialTitle(sm)) + '"><span class="pface">' + sLabel + '</span></button>';
+          if(sNow) sBtn = '<span class="pring" style="--deg:0deg">' + sBtn + '</span>';
+          html += '<div class="pcell" style="--px:' + PATH_X[cell % PATH_X.length] + 'px">' + (sNow ? '<span class="pbubble">시작</span>' : '') + sBtn +
+            '<button class="pcap" data-act="open-stage" data-id="' + sm.id + '"><span class="t">' + esc(specialTitle(sm)) + '</span><span class="m">' + sm.id + ' · ' + esc(sMeta) + '</span></button>' +
+          '</div>';
+          cell++;
+        });
+        if(!sps.length && t !== 'special' && idx < 8 && idx % 2 === 1){
+          html += winterMapSlotHTML((idx - 1) / 2, PATH_X[cell % PATH_X.length]);
           cell++;
         }
       });
@@ -1228,6 +1230,27 @@ function radioBoxHTML(it, answered){
     '<div class="rd-thread" id="rdScript"' + (radio.showScript ? '' : ' hidden') + '>' + segs + '</div>' +
   '</div>';
 }
+/* 자연스러운 한국어 목소리 고르기 (신경망·온라인 목소리 우선) */
+var KO_VOICE = null;
+function bestKoVoice(){
+  if(!window.speechSynthesis) return null;
+  var vs = window.speechSynthesis.getVoices().filter(function(v){ return /^ko/i.test(v.lang || ""); });
+  if(!vs.length) return null;
+  function score(v){
+    var n = v.name || "", sc = 0;
+    if(/natural|neural|online/i.test(n)) sc += 6;
+    if(/premium|enhanced|향상|고급/i.test(n)) sc += 5;
+    if(/google/i.test(n)) sc += 4;
+    if(/yuna|sora|minsu|jian|sunhi|injoon|hyunsu/i.test(n)) sc += 2;
+    if(v.localService === false) sc += 1;
+    if(/heami|compact|eloquence/i.test(n)) sc -= 3;
+    return sc;
+  }
+  vs.sort(function(a, b){ return score(b) - score(a); });
+  KO_VOICE = vs[0];
+  return KO_VOICE;
+}
+if(window.speechSynthesis){ try{ window.speechSynthesis.getVoices(); window.speechSynthesis.addEventListener && window.speechSynthesis.addEventListener("voiceschanged", bestKoVoice); }catch(e){} }
 function radioPlay(){
   var it = currentItem(); if(!it || it.type !== "radio") return;
   if(radio.playing){ radioStopAudio(); keepScroll = true; render(); return; }
@@ -1263,20 +1286,30 @@ function radioPlay(){
       keepScroll = true; render(); return;
     }catch(e){}
   }
-  /* 내장 음성이 없으면 Web Speech API 폴백 */
+  /* 내장 음성이 없으면 Web Speech API 폴백 — 기기에 있는 가장 자연스러운 한국어 목소리를 골라 문장마다 읽는다 */
   try{
     if(window.speechSynthesis){
       window.speechSynthesis.cancel();
-      var spoken = plain((it.script || []).join(" ")).replace(/___/g, " 빈칸 ");
-      var u = new SpeechSynthesisUtterance((isStory ? "" : (it.title || "") + ". ") + spoken);
-      u.lang = "ko-KR"; u.rate = radio.rate;
-      u.onend = u.onerror = function(){
-        if(radio.utterance !== u) return;
-        radio.utterance = null; radio.playing = false;
-        if(state.view === "quiz" && currentItem() === it){ keepScroll = true; render(); }
-      };
-      radio.utterance = u; radio.playing = true; window.speechSynthesis.speak(u);
-      keepScroll = true; render(); return;
+      var voice = bestKoVoice();
+      var parts = (isStory ? [] : [it.title || ""]).concat(it.script || []).map(function(l){ return plain(String(l)).replace(/___/g, " 빈칸 ").trim(); }).filter(Boolean);
+      var lastU = null;
+      parts.forEach(function(text){
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "ko-KR"; u.rate = radio.rate * (voice && /google/i.test(voice.name) ? 1 : 0.95); u.pitch = 1;
+        if(voice) u.voice = voice;
+        lastU = u;
+        window.speechSynthesis.speak(u);
+      });
+      if(lastU){
+        var fin = lastU;
+        fin.onend = fin.onerror = function(){
+          if(radio.utterance !== fin) return;
+          radio.utterance = null; radio.playing = false;
+          if(state.view === "quiz" && currentItem() === it){ keepScroll = true; render(); }
+        };
+        radio.utterance = fin; radio.playing = true;
+        keepScroll = true; render(); return;
+      }
     }
   }catch(e){}
   toast("이 기기에서는 음성을 재생할 수 없어요. 대본을 읽어 보세요.");
