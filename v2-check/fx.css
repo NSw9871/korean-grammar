@@ -1,0 +1,25 @@
+/* 점검용 시안: 결과 숫자 올라가기 · 대화 천천히 나타나기 (채점·타이머·기록과 무관한 화면 효과만) */
+.dlg-thread .dlg-row.fx-wait .dlg-bub{display:none}
+.dlg-typing{display:inline-flex;align-items:center;gap:4px;padding:11px 13px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line)}
+.dlg-row.me .dlg-typing{background:var(--u-soft);border-color:var(--u-hi)}
+.dlg-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;animation:fxdot 1s infinite ease-in-out}
+.dlg-typing i:nth-child(2){animation-delay:.15s}.dlg-typing i:nth-child(3){animation-delay:.3s}
+@keyframes fxdot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:.85;transform:translateY(-3px)}}
+.dlg-thread .dlg-row.fx-show .dlg-bub{animation:fxbub .55s ease-out both}
+.dlg-thread .dlg-row.fx-show .winter-face{animation:fxface .35s ease-out both}
+.dlg-thread .dlg-nar.fx-show{animation:fxbub .6s ease-out both}
+@keyframes fxbub{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fxface{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.winter-stat.fx-pop strong{animation:fxpop .35s ease-out}
+@keyframes fxpop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.dlg-thread .dlg-row.fx-show .dlg-bub,.dlg-thread .dlg-row.fx-show .winter-face,.dlg-thread .dlg-nar.fx-show,.winter-stat.fx-pop strong{animation:none}}
+.dlg-thread .dlg-entry.fx-later{display:none}
+/* 일반형 질문 캐릭터 */
+.fx-ask{display:flex;align-items:flex-start;gap:9px;margin:4px 0 10px}
+.fx-ask .fx-ask-face{flex:0 0 44px;width:44px;height:52px;object-fit:contain}
+.fx-ask p.qtext.fx-ask-bub{position:relative;flex:1;min-width:0;margin:0;padding:9px 12px;border-radius:14px;background:var(--paper,#fff);border:1.5px solid var(--line,#dde3e0);overflow-wrap:anywhere}
+.fx-ask.student{flex-direction:row-reverse}
+.fx-ask.student p.qtext.fx-ask-bub{background:var(--u-soft,#f3eefa);border-color:var(--u-hi,#d9c8ea)}
+.fx-ask-new .fx-ask-face{animation:fxface .35s ease-out both}
+.fx-ask-new p.qtext.fx-ask-bub{animation:fxbub .5s .2s ease-out both}
+@media(prefers-reduced-motion:reduce){.fx-ask-new .fx-ask-face,.fx-ask-new p.qtext.fx-ask-bub{animation:none}}
