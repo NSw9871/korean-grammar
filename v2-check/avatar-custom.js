@@ -90,7 +90,7 @@
     if (typeof poseSVG !== 'function') return '';
     return poseSVG(a.gender,p,id).replace(/<image\b[^>]*\/>/,function(base){return artLayer(a,g,id,base);})
       .replace('</svg>',eyewear(a,g,id)+(p==='plain'?
-        '<g transform="translate('+(a.gender==='student'?98:154)+' '+(a.gender==='student'?146:134)+')"><g class="score-drop score-sweat"><path d="M0 1c2 5 5 8 5 12a5 5 0 0 1-10 0c0-4 3-7 5-12Z" fill="#72bdea" stroke="#4e91c7" stroke-width="1"/></g></g>':'')+'</svg>');
+        '<g transform="translate('+(a.gender==='student'?197:174)+' '+(a.gender==='student'?128:128)+')"><g class="score-drop score-sweat"><path d="M0 1c2 5 5 8 5 12a5 5 0 0 1-10 0c0-4 3-7 5-12Z" fill="#72bdea" stroke="#4e91c7" stroke-width="1"/></g></g>':'')+'</svg>');
   }
   var labels = {joy:'매우 기쁜 표정',glad:'조금 기쁜 표정',plain:'잔잔한 표정, 천천히 흐르는 땀 한 방울',down:'땀 한 방울을 흘리는 표정',sad:'두 눈에서 눈물이 흐르는 표정'};
   function renderResult(pct) {
