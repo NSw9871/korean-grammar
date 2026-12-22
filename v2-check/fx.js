@@ -95,16 +95,20 @@
   /* 카드 배열: 누른 낱말 카드가 날아가서 놓이기 */
   var pendingFly = null;
   document.addEventListener("click", function(e){
-    var b = e.target.closest && e.target.closest('[data-act="ocard"],[data-act="oplace"]');
+    var b = e.target.closest && e.target.closest('[data-act="ocard"],[data-act="oplace"],[data-act="chip"],[data-act="slot"]');
     if(!b || reduce) return;
     var w = b.querySelector(".w"); var text = (w || b).textContent.trim();
-    pendingFly = { text: text, rect: b.getBoundingClientRect(), toTray: b.getAttribute("data-act") === "ocard", at: Date.now() };
+    var act = b.getAttribute("data-act");
+    if(act === "slot" && b.classList.contains("empty")) return;
+    pendingFly = { text: text, rect: b.getBoundingClientRect(), act: act, at: Date.now() };
   }, true);
   function doFly(root){
     if(!pendingFly || Date.now() - pendingFly.at > 800) return;
-    if(!document.querySelector(".tray")) return;
-    var pf = pendingFly; pendingFly = null;
-    var list = pf.toTray ? document.querySelectorAll(".tray .placed") : document.querySelectorAll(".chips .chipbtn");
+    var pf = pendingFly;
+    var sel = pf.act === "ocard" ? ".tray .placed" : pf.act === "chip" ? ".slot:not(.empty)" : ".chips .chipbtn:not(.used)";
+    var list = document.querySelectorAll(sel);
+    if(!list.length) return;
+    pendingFly = null;
     var target = null;
     Array.prototype.forEach.call(list, function(el){ var w = el.querySelector(".w"); if(((w || el).textContent.trim()) === pf.text) target = el; });
     if(!target || !target.animate) return;
