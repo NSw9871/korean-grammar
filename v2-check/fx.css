@@ -57,3 +57,38 @@ body.fx-has-sheet #quizScreen{padding-bottom:46vh}
 .score-portrait.fx-cheer{width:min(170px,52vw)}
 .score-portrait .fx-result-full{width:100%;height:auto;max-height:240px;object-fit:contain;display:block;margin:0 auto}
 @media(prefers-reduced-motion:reduce){.fx-ask.fx-talking .fx-ask-face,.fx-hop,.fx-shake,.fx-caret{animation:none}.winter-stat.fx-tile{opacity:1;transform:none;transition:none}}
+
+/* ===== 버튼 통일: 두더지 잡기 버튼처럼 둥글고 아래 그림자 ===== */
+#quizScreen .opt,#quizScreen .oxb,#quizScreen .chipbtn,#quizScreen .placed,#quizScreen .mleft,#quizScreen .mright,body .stk-choice,#quizScreen .slot:not(.empty),
+.resultbtns .btn.ghost,.stage-sheet .btn.ghost{border-radius:16px;border:2px solid #dbe4ea;background:#fff;box-shadow:0 4px 0 #c4d3df;font-weight:800;transition:transform .08s,box-shadow .08s}
+#quizScreen .opt:active:not([disabled]),#quizScreen .oxb:active:not([disabled]),#quizScreen .chipbtn:active,#quizScreen .placed:active,#quizScreen .mleft:active:not([disabled]),#quizScreen .mright:active:not([disabled]),body .stk-choice:active,
+.resultbtns .btn.ghost:active,.stage-sheet .btn.ghost:active{transform:translateY(3px);box-shadow:0 1px 0 #c4d3df}
+#quizScreen .btn.primary,.resultbtns .btn.primary,.stage-sheet .btn.primary{border-radius:16px;box-shadow:0 5px 0 var(--u-main-d,#1f5a3e);font-weight:900}
+#quizScreen .btn.primary:active:not([disabled]),.resultbtns .btn.primary:active{transform:translateY(4px);box-shadow:0 1px 0 var(--u-main-d,#1f5a3e)}
+#quizScreen .opt.right,#quizScreen .oxb.right,#quizScreen .mleft.right{background:#EAF7E1;border-color:#58c322;box-shadow:0 4px 0 #8fcf6a}
+#quizScreen .opt.wrong,#quizScreen .oxb.wrong,#quizScreen .mleft.wrong{background:#FDECEA;border-color:#e5534b;box-shadow:0 4px 0 #ef9a94}
+#quizScreen .chipbtn.used{opacity:.35;box-shadow:none}
+#quizScreen .placed{background:var(--u-soft);border-color:var(--u-main);box-shadow:0 4px 0 var(--u-hi)}
+body .stk-choice{min-height:48px;font-size:15px}
+.matchwrap .mright[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
+.matchwrap .mright[aria-pressed="true"][data-pair]{background:linear-gradient(#19203410,#19203410),var(--pair-fill)}
+.matchwrap .mleft[aria-pressed="true"],.matchwrap .mright[aria-pressed="true"]{border-color:#7a7494;transform:translateY(2px);box-shadow:0 2px 0 #b9b4c9}
+
+/* ===== 카드 더미 (보내 주신 그림 모양) ===== */
+body .stk-card{position:relative;background:#fff;border:1.5px solid #a9b8ae;border-radius:22px;padding:14px 16px 22px;margin:8px 0 26px;min-height:220px;display:flex;flex-direction:column;align-items:center;
+  box-shadow:0 6px 0 -2px #fff,0 6px 0 -.5px #cfd6cf,0 12px 0 -5px #fff,0 12px 0 -3.5px #d6dcd5,0 18px 0 -8px #fff,0 18px 0 -6.5px #dde2dc,0 24px 18px -14px rgba(0,0,0,.28)}
+body .stk-card>div:first-child{align-self:flex-start;display:flex;align-items:center;gap:8px}
+body .stk-cno{background:#2f6b4f;color:#fff;font-weight:900;font-size:12px;padding:3px 8px;border-radius:8px;box-shadow:0 2px 0 #1d4733}
+body .stk-cq{color:#5e6670;font-weight:800;font-size:13px}
+body .stk-cword{font-size:clamp(52px,16vw,72px);font-weight:900;line-height:1.05;color:#1d2125;margin:26px 0 18px;letter-spacing:-.02em}
+body .stk-cex{background:#e4efe7;border-left:3px solid #2f6b4f;border-radius:14px;padding:7px 16px;font-size:18px;color:#1d2125}
+body .stk-cex u{text-decoration:none;font-weight:900;box-shadow:inset 0 -3px 0 #b5492a}
+.stk-card.fx-stk-ghost{position:fixed;margin:0;z-index:45;pointer-events:none;transition:transform .5s cubic-bezier(.3,.62,.35,1),opacity .42s ease-in .06s;box-shadow:0 18px 30px -20px rgba(32,37,43,.42)}
+.stk-card.fx-stk-ghost.flying{opacity:0;transform:translate3d(118%,-20px,0) rotate(15deg) scale(1.03)}
+.stk-card.fx-stk-ghost.flying.left{transform:translate3d(-118%,-16px,0) rotate(-15deg) scale(1.03)}
+.stk-card.fx-stk-ghost.fb-ok{border-color:#58c322;box-shadow:0 0 0 4px rgba(88,195,34,.35)}
+.stk-card.fx-stk-ghost.fb-no{border-color:#e5534b;box-shadow:0 0 0 4px rgba(229,83,75,.3)}
+.stk-card.fx-stk-ghost.fb-no .stk-cword{animation:fxshake .36s ease}
+.stk-card.fx-stk-rise{animation:fxrise .36s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes fxrise{from{transform:translateY(12px) scale(.96)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.stk-card.fx-stk-rise{animation:none}}

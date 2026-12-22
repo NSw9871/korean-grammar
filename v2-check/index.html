@@ -36,8 +36,8 @@
 .kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
 </style>
 <script src="extras.js?v=20261221g"></script>
-<link rel="stylesheet" href="fx.css?v=4">
-<script src="fx.js?v=4"></script>
+<link rel="stylesheet" href="fx.css?v=5">
+<script src="fx.js?v=5"></script>
 <style>
 .matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
 .matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
@@ -162,7 +162,7 @@
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
 <div id="sheetroot"></div>
 <div id="toastroot"></div>
-<script src="avatar-custom.js?v=20261222a"></script>
+<script src="avatar-custom.js?v=20261222b"></script>
 <script>
 /* ============================================================
    국어 문법 학습 앱 v2
@@ -1125,14 +1125,14 @@ function renderMatch(it, answered){
     var label = it.pairs[j][1];
     var left = usedBy[j];
     var used = left !== undefined;
-    rightHTML += '<button class="mright" data-act="mright" data-j="' + j + '" data-v="' + esc(label) + '"' +
+    rightHTML += '<button class="mright" data-act="mright" data-j="' + j + '" data-v="' + esc(label) + '" aria-pressed="' + (d.selR === j && !answered) + '"' +
       (used ? matchAttrs(left) : '') + (answered ? ' disabled' : '') + '>' + esc(label) +
       (answered && used ? matchMark(it.pairs[left][1] === label) : '') + '</button>';
   });
   var allPaired = it.pairs.every(function(_, i){ return d.map[i] !== undefined; });
   return '<div class="matchwrap"><div class="mcol">' + leftHTML + '</div><div class="mcol">' + rightHTML + '</div></div>' +
     (!answered ? '<div style="margin-top:12px"><button class="btn primary" data-act="match-check"' + (allPaired ? '' : ' disabled') + '>확인</button></div>' +
-      '<div class="hint">왼쪽을 누른 뒤 오른쪽에서 짝을 고르세요. 연결된 두 항목은 같은 색으로 표시돼요.</div>' : '');
+      '<div class="hint">어느 쪽부터 눌러도 돼요. 같은 쪽에서 다른 카드를 누르면 앞의 선택이 바뀌어요. 연결된 두 항목은 같은 색으로 표시돼요.</div>' : '');
 }
 function renderStack(it, answered){
   var d = run.draft;
@@ -1593,7 +1593,8 @@ function finishRun(reason){
   var m = STAGE_BY_ID[run.stageId];
   if(reason === "done"){
     var pct = Math.round(run.correct / Math.max(1, run.len) * 100);
-    setTier(run.stageId, run.round);
+    run.passed = pct >= 80; /* 점검용: 80% 이상일 때만 통과(다음 칸·다음 회차가 열림) */
+    if(run.passed) setTier(run.stageId, run.round);
     var bk = K.best(run.stageId, run.round);
     if(pct > num(bk)) store.set(bk, String(pct));
     addXP(20); run.bonus = 20;
@@ -1615,7 +1616,7 @@ function finishRun(reason){
 function roundBtnHTML(m, r, name){
   var n = roundCount(m, r);
   if(m.status !== "ready" || n === 0) return '<button class="btn ghost" disabled>' + name + ' · 준비 중</button>';
-  if(!isRoundOpen(m, r)) return '<button class="btn ghost" disabled>🔒 ' + name + ' · ' + (r - 1) + '회차를 마치면 열려요</button>';
+  if(!isRoundOpen(m, r)) return '<button class="btn ghost" disabled>🔒 ' + name + ' · ' + (r === 3 ? "중급" : "초급") + '을 통과하면 열려요</button>';
   return '<button class="btn round-metal" data-act="start-round" data-id="' + m.id + '" data-round="' + r + '">' + name + ' · ' + n + '문항</button>';
 }
 var scoreAtlas = null; /* 점검용: 겨울 시안 그림(247x305, 216x305) 좌표는 poseSVG 기본값을 씀 */
@@ -1630,16 +1631,20 @@ function poseSVG(who,pose,i){
   if(pose==="sad" || pose==="down"){
     var drop = '<path d="M0 1c2 5 5 8 5 12a5 5 0 0 1-10 0c0-4 3-7 5-12Z" fill="#72bdea" stroke="#4e91c7" stroke-width="1"/>';
     function droplet(x,y,kind){return '<g transform="translate('+x+' '+y+')"><g class="score-drop score-'+kind+'">'+drop+'</g></g>';}
-    if(pose==="sad") patch+=droplet(pupil,pupilY+7,"tear")+droplet(g?116:90,pupilY+7,"tear-late");
+    var DROPS = scoreAtlas ? null : (g ? {tears:[[121,149],[187,133]], sweat:[98,146]} : {tears:[[76,159],[134,151]], sweat:[154,134]});
+    if(DROPS){
+      if(pose==="sad") patch+=droplet(DROPS.tears[0][0],DROPS.tears[0][1],"tear")+droplet(DROPS.tears[1][0],DROPS.tears[1][1],"tear-late");
+      else patch+=droplet(DROPS.sweat[0],DROPS.sweat[1],"sweat");
+    }
+    else if(pose==="sad") patch+=droplet(pupil,pupilY+7,"tear")+droplet(g?116:90,pupilY+7,"tear-late");
     else patch+=droplet(g?202:176,pupilY-18,"sweat");
   }
   return '<svg class="pose-art portrait-art" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><image href="'+WINTER_ART[who]+'" width="'+W+'" height="'+H+'"/>'+(pose==="glad"?"":patch)+'</svg>';
 }
 
 function scoreResultHTML(pct,who){
-  var pose=pct===100?"joy":pct>=80?"glad":pct>=50?"plain":pct>0?"down":"sad";
-  var label={joy:"매우 기쁜 표정",glad:"조금 기쁜 표정",plain:"잔잔한 표정",down:"땀 한 방울을 흘리는 표정",sad:"양쪽 눈으로 눈물을 흘리는 표정"}[pose];
-  if((pose==="joy"||pose==="glad") && (who||"student")==="student") return '<div class="score-portrait fx-cheer" data-pose="'+pose+'" role="img" aria-label="두 팔을 들고 기뻐하는 모습"><img class="fx-result-full" src="'+WINTER_ART.result+'" alt="" width="287" height="410"></div>';
+  var pose=pct===100?"joy":pct>=80?"glad":pct>=50?"plain":pct>=30?"down":"sad";
+  var label={joy:"매우 기쁜 표정",glad:"조금 기쁜 표정",plain:"잔잔한 표정",down:"눈과 귀 사이로 땀 한 방울이 흐르는 표정",sad:"두 눈에서 눈물이 흐르는 표정"}[pose];
   return '<div class="score-portrait" data-pose="'+pose+'" role="img" aria-label="'+label+'">'+poseSVG(who||"student",pose,"result")+'</div>';
 }
 
@@ -1678,7 +1683,7 @@ function renderResult(){
       (questEarned ? '<span>퀘스트 개인 보너스 +' + questEarned + ' XP</span>' : '') + '</div>' +
   '</div>';
   html += '<div class="resultbtns">';
-  if(run.reason === "done" && nx){
+  if(run.reason === "done" && nx && isStageOpen(STAGE_BY_ID[nx.id] || nx)){
     html += '<button class="btn primary" data-act="next-stage" data-id="' + nx.id + '">다음 단계로 → ' + esc(nx.title) + '</button>';
   }
   html += '<button class="btn ' + (run.reason === "done" ? "ghost" : "primary") + '" data-act="retry-round">같은 회차 다시 풀기</button>' +
@@ -2464,12 +2469,18 @@ function doAction(act, t){
   }
   if(act === "mleft"){
     var it9 = currentItem(); if(!it9 || last) return;
-    run.draft.sel = parseInt(t.getAttribute("data-i"), 10); keepScroll = true; render(); return;
+    var dm = run.draft, li = parseInt(t.getAttribute("data-i"), 10);
+    if(dm.selR !== null && dm.selR !== undefined){
+      Object.keys(dm.map).forEach(function(k){ if(dm.map[k] === dm.selR) delete dm.map[k]; });
+      dm.map[li] = dm.selR; dm.selR = null; dm.sel = null; soundTick();
+    } else dm.sel = (dm.sel === li) ? null : li; /* 같은 쪽 다른 카드를 누르면 앞의 선택은 취소 */
+    keepScroll = true; render(); return;
   }
   if(act === "mright"){
     var it10 = currentItem(); if(!it10 || last) return;
-    var d2 = run.draft; if(d2.sel === null){ toast("왼쪽 항목을 먼저 고르세요"); return; }
-    var jr = parseInt(t.getAttribute("data-j"), 10);
+    var d2 = run.draft; var jr = parseInt(t.getAttribute("data-j"), 10);
+    if(d2.sel === null || d2.sel === undefined){ d2.selR = (d2.selR === jr) ? null : jr; keepScroll = true; render(); return; }
+    d2.selR = null;
     Object.keys(d2.map).forEach(function(k){ if(d2.map[k] === jr && parseInt(k, 10) !== d2.sel) delete d2.map[k]; });
     d2.map[d2.sel] = jr;
     d2.sel = null; /* 다음 카드는 학생이 직접 고른다 */

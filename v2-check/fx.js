@@ -58,11 +58,24 @@
       scrollEnd(row);
     }, after);
   }
-  function scrollEnd(row){ var box = row.closest(".dlg-thread"); if(box) box.scrollTop = box.scrollHeight; }
+  function scrollEnd(row){
+    var box = row.closest(".dlg-thread"); if(!box) return;
+    var r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if(r.bottom > b.bottom - 4){ var top = box.scrollTop + (r.bottom - b.bottom) + 10; if(box.scrollTo) box.scrollTo({ top: top, behavior: "smooth" }); else box.scrollTop = top; }
+  }
+  var prevThreadTop = null;
+  document.addEventListener("click", function(e){
+    var box = document.getElementById("dlgThread");
+    if(box && e.target.closest && e.target.closest("#quizScreen")) prevThreadTop = box.scrollTop;
+  }, true);
   function doDialog(root){
     var thread = root.id === "dlgThread" ? root : (root.querySelector ? root.querySelector("#dlgThread:not([data-fx])") : null);
     if(!thread || thread.getAttribute("data-fx")) return;
     thread.setAttribute("data-fx", "1");
+    if(prevThreadTop !== null && !reduce){
+      var goal = thread.scrollTop; thread.scrollTop = prevThreadTop; prevThreadTop = null;
+      if(goal !== thread.scrollTop) requestAnimationFrame(function(){ if(thread.scrollTo) thread.scrollTo({ top: goal, behavior: "smooth" }); else thread.scrollTop = goal; });
+    }
     var rows = Array.prototype.slice.call(thread.querySelectorAll(".dlg-entry"));
     if(!rows.length) return;
     var fk = rowKey(rows[0]);
@@ -93,7 +106,7 @@
     if(!roomy(txt.length) || !window.WINTER_ART) return;
     var fresh = txt !== lastAsk;
     if(fresh){ lastAsk = txt; askTurn++; }
-    var who = "student";
+    var who = askerWho();
     var row = document.createElement("div");
     row.className = "fx-ask " + who + (fresh && !reduce ? " fx-ask-new" : "");
     var img = document.createElement("img");
@@ -103,6 +116,12 @@
     row.appendChild(img); row.appendChild(q);
     q.classList.add("fx-ask-bub");
     if(fresh && !reduce) typeOut(q, row);
+  }
+  function askerWho(){
+    /* 내 캐릭터가 여학생이면 남학생(하준), 남학생이면 여학생(서윤)이 문제를 내요 */
+    var keys = ["kgchk_v2.v1.avatar.v1", "kg_v2.v1.avatar.v1"], g = null;
+    for(var i = 0; i < keys.length && !g; i++){ try{ var a = JSON.parse(localStorage.getItem(keys[i]) || "null"); if(a && a.gender) g = a.gender; }catch(e){} }
+    return g === "student" ? "hajun" : "student";
   }
   var typer = null;
   function typeOut(q, row){
@@ -203,7 +222,32 @@
   }
   function sheetGone(){ if(!document.querySelector(".fb.fx-sheet")) document.body.classList.remove("fx-has-sheet"); }
 
-  function scan(node){ doStats(node); doDialog(node); doAsker(node); doFly(node); doSheet(node); }
+  /* 카드 더미: 고르면 맨 위 카드가 날아가고 다음 카드가 올라와요 */
+  var stackFly = null;
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest('[data-act="stack-pick"]');
+    if(!b || reduce) return;
+    var card = document.querySelector(".stk-card"); if(!card) return;
+    var r = card.getBoundingClientRect(), clone = card.cloneNode(true);
+    clone.classList.add("fx-stk-ghost");
+    clone.style.left = r.left + "px"; clone.style.top = r.top + "px"; clone.style.width = r.width + "px"; clone.style.height = r.height + "px";
+    var idx = Array.prototype.indexOf.call(document.querySelectorAll(".stk-dot"), document.querySelector(".stk-dot.now"));
+    stackFly = { clone: clone, idx: idx, at: Date.now() };
+  }, true);
+  function doStack(root){
+    if(!stackFly || Date.now() - stackFly.at > 800) { stackFly = null; return; }
+    var f = stackFly; stackFly = null;
+    var ok = true, dot = document.querySelectorAll(".stk-dot")[f.idx];
+    if(dot) ok = dot.classList.contains("ok");
+    else { var res = document.querySelectorAll(".stk-resitem"); var lastRes = res[res.length - 1]; if(lastRes) ok = lastRes.classList.contains("ok"); }
+    document.body.appendChild(f.clone);
+    f.clone.classList.add(ok ? "fb-ok" : "fb-no");
+    setTimeout(function(){ f.clone.classList.add("flying"); if(!ok) f.clone.classList.add("left"); }, 260);
+    setTimeout(function(){ f.clone.remove(); }, 900);
+    var next = document.querySelector(".stk-card:not(.fx-stk-ghost)"); if(next) next.classList.add("fx-stk-rise");
+  }
+
+  function scan(node){ doStats(node); doDialog(node); doAsker(node); doFly(node); doSheet(node); doStack(node); }
   new MutationObserver(function(muts){
     for(var i = 0; i < muts.length; i++){
       var add = muts[i].addedNodes;
