@@ -1,8 +1,9 @@
+@font-face{font-family:"KG Old Hangul";src:url(fonts/kg-oldhangul.woff2) format("woff2");unicode-range:U+1100-11FF,U+A960-A97F,U+D7B0-D7FF,U+302E-302F,U+3165-318E;font-display:swap}
 /* 국어 문법 학습 앱 v2 — 기본 스타일 (색 토큰은 palette.css의 [data-level][data-topic] 변수) */
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+body{font-family:"KG Old Hangul",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
   background:#FBF7ED;color:#20252B;line-height:1.5;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:disabled{cursor:default}
