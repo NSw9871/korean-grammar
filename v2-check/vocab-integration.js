@@ -1,19 +1,25 @@
 /* 첫 글자 힌트 키: Q → 1 (한글 자판에서 Q가 ㅂ이라 ㅂ으로 시작하는 낱말에 걸림, 남님 12-23 요청)
    점검용: 지피티 어휘 시안(인수인계 1223)의 화면·채점을 앱의 어휘형 단계에 붙인다.
    채점 규칙은 vocab-pilot.js(지피티 원본 그대로), 화면은 vocab-integration.js 원본에서 단계 번호만 일반화.
-   지금 붙인 단계: 1194(품사 기본 어휘형) — 1회차 초급, 2회차 중급, 3회차 고급 문항 묶음(각 15문항 중 무작위 10). */
+   1194는 지피티 60문항의 초급·중급·고급 묶음, 나머지는 data/vocab-bank.js. 회차마다 15문항 중 무작위 10. */
 var VP_STAGES={1194:{pools:[0,1,2]}};
+/* 새로 쓴 어휘 묶음(data/vocab-bank.js): 단계 번호 → [1회차 15, 2회차 15, 3회차 15] */
+if(window.KGV2_VOCAB_BANK)Object.keys(KGV2_VOCAB_BANK).forEach(function(id){VP_STAGES[id]={pools:KGV2_VOCAB_BANK[id]};});
+/* 어휘형 단계는 회차 3개 × 10문항으로 보이게(지도·단계 시트) */
+Object.keys(VP_STAGES).forEach(function(id){var m=STAGE_BY_ID[id];if(m)m.counts={items:10,silver:10,gold:10};});
+var vpCount=roundCount;roundCount=function(m,r){return m&&VP_STAGES[m.id]?(r>=1&&r<=3?10:0):vpCount(m,r);};
+function vpPool(id,r){var p=VP_STAGES[id].pools[r-1];return typeof p==='number'?(window.KGV2_VOCAB_PILOT||[])[p]:p;}
 var VP_LEVELS=['초급','중급','고급','최고급'];
 function isVocabPilot(){return !!(run&&VP_STAGES[run.stageId]&&run.vocabPilot);}
-function vpLevelName(){var p=VP_STAGES[run.stageId].pools[run.round-1];return VP_LEVELS[p]||'';}
+function vpLevelName(){return VP_LEVELS[run.round-1]||'';}
 var vpStart=startRun;
 startRun=function(id,r){
   var cfg=VP_STAGES[id];
-  if(!cfg||!window.KGV2_VOCAB_PILOT||!window.VocabPilot)return vpStart(id,r);
+  if(!cfg||!window.VocabPilot)return vpStart(id,r);
   var m=STAGE_BY_ID[id];
   if(!isStageOpen(m)){toast('아직 잠긴 단계예요');return;}
   if(!isRoundOpen(m,r)){toast('앞 회차를 80점 이상으로 통과해 주세요');return;}
-  var pool=KGV2_VOCAB_PILOT[cfg.pools[r-1]];
+  var pool=vpPool(id,r);
   if(!pool||!pool.length){toast('이 회차는 아직 준비 중이에요');return;}
   if(heartsSync().hearts<=0){toast('하트가 모두 떨어졌어요. '+fmtMMSS(heartRemainMs())+' 뒤에 1개가 채워져요');return;}
   var key='kgchk_v2.v1.vocabPilot.prior.'+id+'.'+r,prior=[];try{prior=JSON.parse(store.get(key,'[]'))||[];}catch(_){}
@@ -23,7 +29,7 @@ startRun=function(id,r){
   run={stageId:id,round:r,ids:selected.map(function(i){return i.id;}),items:items,startedAt:Date.now(),len:selected.length,i:0,hits:[],picks:{},correct:0,streak:0,gain:0,draft:{text:'',hintUsed:false},reason:null,vocabPilot:true};
   last=null;state.sheet=null;state.view='quiz';state.resultCtx={level:m.level,topic:m.topic};radioStopAudio();render();
 };
-var vpDraft=newDraft;newDraft=function(it){return it&&it.id&&/^1954v/.test(it.id)?{text:'',hintUsed:false}:vpDraft(it);};
+var vpDraft=newDraft;newDraft=function(it){return it&&it.id&&/v\d+q\d+$/.test(it.id)?{text:'',hintUsed:false}:vpDraft(it);};
 function vpEl(id){return document.getElementById(id);}
 const VP_WIDTH_KEY='kgchk_v2.v1.vocabWidth';
 function vpWidthOn(){return store.get(VP_WIDTH_KEY,'1')==='1';}
