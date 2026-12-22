@@ -12,7 +12,7 @@
     else if((m = /^(\d+)$/.exec(raw))){ target = +m[1]; fmt = function(v){ return String(v); }; }
     else return;
     if(reduce || target === 0) return;
-    var dur = 900 + Math.min(500, target * 4), start = null;
+    var dur = 1300, start = null;
     el.textContent = fmt(0);
     setTimeout(function(){
       function step(t){
@@ -31,7 +31,19 @@
     var stats = root.querySelectorAll ? root.querySelectorAll(".winter-stats:not([data-fx])") : [];
     Array.prototype.forEach.call(stats, function(box){
       box.setAttribute("data-fx", "1");
-      Array.prototype.forEach.call(box.querySelectorAll(".winter-stat strong"), function(s, i){ countUp(s, 250 + i * 220); });
+      Array.prototype.forEach.call(box.querySelectorAll(".winter-stat"), function(t, i){
+        if(reduce) return;
+        t.classList.add("fx-tile");
+        setTimeout(function(){ t.classList.add("fx-tile-in"); }, 250 + i * 200);
+      });
+      Array.prototype.forEach.call(box.querySelectorAll(".winter-stat strong"), function(s, i){ countUp(s, 300 + i * 200); });
+      var card = box.closest(".resultcard");
+      var hero = card && card.querySelector(".score-portrait, .kgav-result, .winter-result-art");
+      var pctEl = card && card.querySelector(".rpct"); var pct = pctEl ? parseInt(pctEl.textContent, 10) : 0;
+      if(hero && !reduce){
+        hero.classList.add("fx-hop");
+        if(pct >= 80) setTimeout(function(){ burst(hero); }, 1300);
+      }
     });
   }
 
@@ -58,7 +70,7 @@
     var fresh = rows.filter(function(r){ return !seen[rowKey(r)]; });
     fresh.forEach(function(r){ seen[rowKey(r)] = 1; });
     if(reduce) return;
-    fresh.forEach(function(r, k){ r.classList.add("fx-later"); reveal(r, 120 + k * 650); });
+    fresh.forEach(function(r, k){ r.classList.add("fx-later"); reveal(r, 250 + k * 750); });
   }
 
   /* 일반형: 캐릭터가 말풍선으로 질문하기 (문항 내용은 그대로, 화면 모양만) */
@@ -81,7 +93,7 @@
     if(!roomy(txt.length) || !window.WINTER_ART) return;
     var fresh = txt !== lastAsk;
     if(fresh){ lastAsk = txt; askTurn++; }
-    var who = askTurn % 2 ? "hajun" : "student";
+    var who = "student";
     var row = document.createElement("div");
     row.className = "fx-ask " + who + (fresh && !reduce ? " fx-ask-new" : "");
     var img = document.createElement("img");
@@ -90,6 +102,52 @@
     q.parentNode.insertBefore(row, q);
     row.appendChild(img); row.appendChild(q);
     q.classList.add("fx-ask-bub");
+    if(fresh && !reduce) typeOut(q, row);
+  }
+  var typer = null;
+  function typeOut(q, row){
+    clearInterval(typer);
+    var html = q.innerHTML, text = q.textContent, i = 0;
+    var step = Math.max(1, Math.ceil(text.length / 40)); /* 긴 질문도 2초 안에 끝나게 */
+    row.classList.add("fx-talking");
+    q.innerHTML = '<span class="fx-tt"></span><span class="fx-caret"></span>';
+    var tt = q.querySelector(".fx-tt");
+    typer = setInterval(function(){
+      if(!q.isConnected){ clearInterval(typer); return; }
+      i += step; tt.textContent = text.slice(0, i);
+      if(i >= text.length){ clearInterval(typer); q.innerHTML = html; row.classList.remove("fx-talking"); }
+    }, 55);
+  }
+  /* 채점 뒤 캐릭터 반응: 맞으면 폴짝 + 꽃가루, 틀리면 한마디 */
+  var OK_LINES = ["와, 정확해! 🎉", "딱 맞혔어!", "좋아, 그거야!", "역시! 잘 봤어."];
+  var BAD_LINES = ["아깝다… 다시 볼까?", "괜찮아, 해설을 같이 보자.", "음, 한 번 더 살펴보자."];
+  function react(ok){
+    var row = document.querySelector("#quizScreen .fx-ask"); 
+    var host = row ? row.querySelector(".fx-ask-face") : document.querySelector(".fb .badge");
+    if(row){
+      var q = row.querySelector("p.qtext");
+      if(q && !row.querySelector(".fx-react")){
+        var lines = ok ? OK_LINES : BAD_LINES;
+        var r = document.createElement("span"); r.className = "fx-react " + (ok ? "ok" : "bad");
+        r.textContent = lines[Math.floor(Math.random() * lines.length)];
+        q.appendChild(r);
+      }
+      if(!reduce){ var f = row.querySelector(".fx-ask-face"); f.classList.remove("fx-hop"); void f.offsetWidth; if(ok) f.classList.add("fx-hop"); else f.classList.add("fx-shake"); }
+    }
+    if(ok && host && !reduce) burst(host);
+  }
+  function burst(host){
+    var cols = ["#E5484D","#F08A24","#F5C518","#58C322","#1CA7EC","#3F51C8","#9B5DE5"];
+    var r = host.getBoundingClientRect();
+    var d = document.createElement("div"); d.className = "fx-burst";
+    d.style.left = (r.left + r.width / 2) + "px"; d.style.top = (r.top + r.height * 0.4) + "px";
+    for(var k = 0; k < 22; k++){
+      var p = document.createElement("i"), ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 90;
+      p.style.background = cols[k % 7]; if(k % 3 === 0) p.style.borderRadius = "50%";
+      p.style.setProperty("--dx", Math.cos(ang) * dist + "px"); p.style.setProperty("--dy", Math.sin(ang) * dist - 40 + "px"); p.style.setProperty("--r", (Math.random() * 540 - 270) + "deg");
+      d.appendChild(p);
+    }
+    document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1100);
   }
 
   /* 카드 배열: 누른 낱말 카드가 날아가서 놓이기 */
@@ -139,7 +197,7 @@
     }
     var q = document.querySelector("#quizScreen .qhead .meta span");
     var key = (q ? q.textContent : "") + "|" + (fb.classList.contains("wrong") ? "w" : "c");
-    if(key !== lastFbKey && !reduce){ fb.classList.add("fx-sheet-in"); }
+    if(key !== lastFbKey){ if(!reduce) fb.classList.add("fx-sheet-in"); react(fb.classList.contains("correct")); }
     lastFbKey = key;
     document.body.classList.add("fx-has-sheet");
   }

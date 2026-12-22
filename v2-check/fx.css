@@ -37,3 +37,23 @@
 .fb.fx-sheet.wrong .fb-next{background:#e5534b;border-color:#e5534b;color:#fff;box-shadow:0 4px 0 #b5303a}
 body.fx-has-sheet #quizScreen{padding-bottom:46vh}
 @media(prefers-reduced-motion:reduce){.dlg-thread .dlg-entry.fx-in{transition:none}.fb.fx-sheet-in{animation:none}}
+/* 겨울 시안: 질문 글자 하나씩, 말하는 동안 살짝 들썩 */
+.fx-caret{display:inline-block;width:2px;height:1em;background:currentColor;vertical-align:-2px;margin-left:1px;animation:fxblink .8s steps(1) infinite}
+@keyframes fxblink{50%{opacity:0}}
+.fx-ask.fx-talking .fx-ask-face{animation:fxtalk .6s ease-in-out infinite alternate}
+@keyframes fxtalk{to{transform:translateY(-2px)}}
+.fx-react{display:block;margin-top:6px;font-size:13px;font-weight:800}
+.fx-react.ok{color:#3f9a12}.fx-react.bad{color:#b5303a}
+.fx-hop{animation:fxhop .55s ease-out both}
+@keyframes fxhop{40%{transform:translateY(-8px)}}
+.fx-shake{animation:fxshake .5s ease-in-out both}
+@keyframes fxshake{15%{transform:translateX(-4px)}30%{transform:translateX(4px)}45%{transform:translateX(-2px)}60%{transform:none}}
+.fx-burst{position:fixed;width:0;height:0;pointer-events:none;z-index:60}
+.fx-burst i{position:absolute;width:10px;height:10px;border-radius:2px;animation:fxfly 1s ease-out forwards}
+@keyframes fxfly{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+/* 결과: 칸이 하나씩 튀어 오르기, 전신 그림 */
+.winter-stat.fx-tile{opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.winter-stat.fx-tile.fx-tile-in{opacity:1;transform:none}
+.score-portrait.fx-cheer{width:min(170px,52vw)}
+.score-portrait .fx-result-full{width:100%;height:auto;max-height:240px;object-fit:contain;display:block;margin:0 auto}
+@media(prefers-reduced-motion:reduce){.fx-ask.fx-talking .fx-ask-face,.fx-hop,.fx-shake,.fx-caret{animation:none}.winter-stat.fx-tile{opacity:1;transform:none;transition:none}}
