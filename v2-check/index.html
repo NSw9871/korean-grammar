@@ -8,7 +8,7 @@
 <title>[점검용] 국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261221c">
-<script src="data/manifest.js?v=20261223-phon6"></script>
+<script src="data/manifest.js?v=20261223-word1"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261221h">
@@ -452,7 +452,8 @@ var COURSES = [
   { id: "pos", name: "품사", icon: "품", c: "#E5484D", d: "#B33438" },
   { id: "morph", name: "형태소", icon: "형", c: "#F08A24", d: "#C26A12" },
   { id: "syn", name: "문장성분", icon: "문", c: "#1CA7EC", d: "#127FB5" },
-  { id: "phon", name: "음운", icon: "음", c: "#9B5DE5", d: "#7440B8" }
+  { id: "phon", name: "음운", icon: "음", c: "#9B5DE5", d: "#7440B8" },
+  { id: "word", name: "단어", icon: "단", c: "#2BB673", d: "#1E8A55" }
 ];
 function courseNow(){ var c = store.get("kgchk_v2.v1.course", "pos"); for(var i = 0; i < COURSES.length; i++) if(COURSES[i].id === c && (c === "pos" || courseSeq(c).length)) return c; return "pos"; }
 function courseInfo(id){ for(var i = 0; i < COURSES.length; i++) if(COURSES[i].id === id) return COURSES[i]; return COURSES[0]; }
@@ -567,7 +568,7 @@ var RAINBOW = [
   { n: "남", c: "#3F51C8", d: "#2C3A99", s: "#E8EAF9", on: "#FFFFFF" },
   { n: "보", c: "#9B5DE5", d: "#7440B8", s: "#F3ECFC", on: "#FFFFFF" }
 ];
-var TOPIC_IDX = { pos: 0, morph: 1, syn: 2, special: 3, phon: 4 };
+var TOPIC_IDX = { pos: 0, morph: 1, syn: 2, special: 3, phon: 4, word: 5 };
 /* 길 위의 구간 번호: 기본 품사 0 → 기본 형태소 1 → … → 최고급 스페셜 15. 구간이 바뀔 때마다 다음 무지개 색 */
 function secIdx(level, topic){ return (level - 1) * 4 + (TOPIC_IDX[topic] || 0); }
 function rbOf(level, topic){ return RAINBOW[secIdx(level, topic) % RAINBOW.length]; }
@@ -590,7 +591,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261223-phon6";
+  s.src = "data/" + key + ".js?v=20261223-word1";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
