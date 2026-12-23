@@ -63,3 +63,6 @@
 
 /* 첫 글자 힌트를 쓴 입력칸 표시(점검용) */
 #vpInput.vp-hinted{border-color:#f0a43b;background:#fff8ec}
+
+/* 채점 뒤 예문 빈칸에 채운 정답 */
+.vp-example-fill{display:inline-block;padding:0 3px;border-bottom:2px solid #2f6b4f;color:#1f5a3f;font-weight:800}

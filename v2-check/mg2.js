@@ -137,7 +137,7 @@ function hubHTML(){
 function shell(id, hud, body){
   var g = G(id);
   return '<div class="' + g.bg + '" style="min-height:100dvh;display:flex;flex-direction:column;position:relative">' +
-    '<div class="m2-gtop"><button class="m2-iconbtn" data-m2="quit" aria-label="게임 로비로">' + XICON + '</button><div class="m2-gtitle m2-disp">' + g.name + '</div>' + hud + '</div>' +
+    '<div class="m2-gtop"><button class="m2-iconbtn m2-quitbtn" data-m2="quit" aria-label="게임 그만하고 나가기">' + XICON + '<span>나가기</span></button><div class="m2-gtitle m2-disp">' + g.name + '</div>' + hud + '</div>' +
     '<div class="m2-bar" style="--bc:' + g.bc + '"><i id="m2tbar"></i></div>' + body + '</div>';
 }
 var RULES = {

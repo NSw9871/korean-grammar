@@ -164,6 +164,8 @@ function vpQuiz(){
     // Always retain the original typed answer; show the canonical spelling separately.
     vpEl('vpCorrect').textContent=!j.correct?'정답: '+answer:'';
     vpEl('vpCorrect').hidden=!!j.correct;
+    /* 채점 뒤에는 예문 빈칸에 정답을 채워 보여 줘요(남님 12-23: 맞혀도 빈칸이 다시 보이던 문제) */
+    if(i.example)vpEl('vpExample').innerHTML=String(i.example).split('___').map(rich).join('<b class="vp-example-fill">'+esc(answer)+'</b>');
     vpEl('vpHelp').hidden=true;
     const label=run.i+1>=run.len||heartsSync().hearts<=0?'결과 보기':'다음';
     vpEl('vpCheck').textContent=label;vpEl('vpCheck').className='btn '+(j.correct?'vp-good':'vp-bad');

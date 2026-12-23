@@ -11,8 +11,8 @@
 <script src="data/manifest.js?v=20261223-hf1"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="mg2.css?v=20261223hf1">
-<script src="mg2.js?v=20261221i"></script>
+<link rel="stylesheet" href="mg2.css?v=20261223hf2">
+<script src="mg2.js?v=20261223hf2"></script>
 <link rel="stylesheet" href="extras.css?v=20261221g">
 <link rel="stylesheet" href="avatar-custom.css?v=20261222a">
 <style id="kgav-page-css">
@@ -1696,6 +1696,8 @@ function stopSpecialAdvance(){
   if(run && run.autoNext){ clearTimeout(run.autoNext); run.autoNext = null; }
 }
 function queueSpecialAdvance(it){
+  /* 남님 12-23: 대화·라디오는 '계속하기'·'다음'을 눌러야만 넘어가요(저절로 넘어가지 않음) */
+  return;
   if(!last || last.showExp || run.i + 1 >= run.len || heartsSync().hearts <= 0) return;
   var expectedRun = run, at = run.i, graded = last;
   run.autoNext = setTimeout(function(){
@@ -2785,11 +2787,11 @@ window.__kg2 = {
   manifest: MF
 };
 </script>
-<link rel="stylesheet" href="pilot.css?v=1223d">
+<link rel="stylesheet" href="pilot.css?v=1223hf2">
 <script src="vocab-pilot.js?v=1223a"></script>
 <script src="data/vocab-pilot.js?v=1223a"></script>
 <script src="data/vocab-bank.js?v=1223e"></script>
-<script src="vocab-integration.js?v=1223f"></script>
+<script src="vocab-integration.js?v=1223hf2"></script>
 <script>kgInit();</script>
 </body>
 </html>

@@ -225,3 +225,7 @@
 #mg2 .m2-app > div[class*="m2-g-"]{min-height:100dvh}
 
 #mg2 .m2-mgrid.m2-two{grid-template-columns:repeat(2,1fr);max-width:320px;margin:0 auto}
+
+/* 게임 중간에 나가는 버튼: 아이콘 옆에 글자를 붙여 잘 보이게(남님 12-23) */
+#mg2 .m2-quitbtn{width:auto;padding:0 12px 0 9px;display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:15px;color:#22303c;flex:none}
+#mg2 .m2-quitbtn svg{width:18px;height:18px}
