@@ -251,9 +251,10 @@
     else { var res = document.querySelectorAll(".stk-resitem"); var lastRes = res[res.length - 1]; if(lastRes) ok = lastRes.classList.contains("ok"); }
     if(!document.body) return; document.body.appendChild(f.clone);
     f.clone.classList.add(ok ? "fb-ok" : "fb-no");
-    setTimeout(function(){ f.clone.classList.add("flying"); if(!ok) f.clone.classList.add("left"); }, 260);
-    setTimeout(function(){ f.clone.remove(); }, 900);
+    setTimeout(function(){ f.clone.classList.add("flying"); if(!ok) f.clone.classList.add("left"); }, 90);
+    setTimeout(function(){ f.clone.remove(); }, 700);
     var next = document.querySelector(".stk-card:not(.fx-stk-ghost)"); if(next) next.classList.add("fx-stk-rise");
+    var unders = document.querySelectorAll(".stk-under"); for(var u = 0; u < unders.length; u++) unders[u].classList.add("fx-under-shift");
   }
 
   function scan(node){ doStats(node); doDialog(node); doAsker(node); doFly(node); doSheet(node); doStack(node); }

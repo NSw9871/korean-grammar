@@ -36,8 +36,8 @@
 .kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
 </style>
 <script src="extras.js?v=20261221g"></script>
-<link rel="stylesheet" href="fx.css?v=8">
-<script src="fx.js?v=7"></script>
+<link rel="stylesheet" href="fx.css?v=9">
+<script src="fx.js?v=8"></script>
 <style>
 .matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
 .matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
@@ -1236,6 +1236,13 @@ function renderMatch(it, answered){
 /* 스택 카드: word에 "단어 4", "문장 1" 같은 자리표시자가 들어 있으면 ex(실제 단서)를 카드 본문으로 보여 준다(데이터는 그대로) */
 function stkIsPlaceholder(c){ var w = String((c && c.word) || "").trim(); return (w === "" || /^[가-힣]{1,4}\s*\d+$/.test(w)) && String((c && c.ex) || "").trim() !== ""; }
 function stkPlain(s){ return String(s || "").replace(/\[\[|\]\]/g, ""); }
+/* 맨 위 카드 밑에 남은 카드를 최대 3장까지 비스듬히 겹쳐 보여요 */
+var STK_ROT = ["-1.2deg", "1.4deg", "-1.7deg", ".9deg"];
+function stkUnders(left){
+  var n = Math.min(3, Math.max(0, left)), h = "";
+  for(var p = n; p >= 1; p--) h += '<div class="stk-under" aria-hidden="true" style="--p:' + p + ';--r:' + STK_ROT[p - 1] + ';--r2:' + STK_ROT[p] + ';z-index:' + (4 - p) + '"></div>';
+  return h;
+}
 function renderStack(it, answered){
   var d = run.draft;
   if(answered && last && last.stackDone){
@@ -1258,10 +1265,10 @@ function renderStack(it, answered){
   }).join("");
   return '<div class="stk-ui">' +
     '<div class="stk-bar"><span class="stk-count">' + (idx + 1) + ' / ' + d.cards.length + '</span><div class="stk-dots">' + dots + '</div><span>맞힘 ' + (d.results.filter(function(r){ return r.ok; }).length) + '</span></div>' +
-    '<article class="stk-card"><div><span class="stk-cno">' + pad2(idx + 1) + '</span><span class="stk-cq">' + esc(it.prompt || "이 단어의 품사는?") + '</span></div>' +
+    '<div class="stk-deck">' + stkUnders(d.cards.length - idx - 1) + '<article class="stk-card"><div><span class="stk-cno">' + pad2(idx + 1) + '</span><span class="stk-cq">' + esc(it.prompt || "이 단어의 품사는?") + '</span></div>' +
       (stkIsPlaceholder(c)
         ? '<div class="stk-cword stk-cword-ex" role="text" aria-label="' + esc(stkPlain(c.ex)) + '">' + rich(c.ex) + '</div></article>'
-        : '<div class="stk-cword">' + esc(c.word) + '</div><div class="stk-cex">' + rich(c.ex) + '</div></article>') +
+        : '<div class="stk-cword">' + esc(c.word) + '</div><div class="stk-cex">' + rich(c.ex) + '</div></article>') + '</div>' +
     '<div class="stk-choices">' + choices + '</div>' +
     '<p class="hint">보기를 고르면 다음 카드로 넘어가요. ' + d.cards.length + '장을 모두 넘기면 채점해요.</p>' +
   '</div>';

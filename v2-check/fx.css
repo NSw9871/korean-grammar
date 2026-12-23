@@ -83,15 +83,25 @@ body .stk-cq{color:#5e6670;font-weight:800;font-size:13px}
 body .stk-cword{font-size:clamp(52px,16vw,72px);font-weight:900;line-height:1.05;color:#1d2125;margin:26px 0 18px;letter-spacing:-.02em}
 body .stk-cex{background:#e4efe7;border-left:3px solid #2f6b4f;border-radius:14px;padding:7px 16px;font-size:18px;color:#1d2125}
 body .stk-cex u{text-decoration:none;font-weight:900;box-shadow:inset 0 -3px 0 #b5492a}
-.stk-card.fx-stk-ghost{position:fixed;margin:0;z-index:45;pointer-events:none;transition:transform .5s cubic-bezier(.3,.62,.35,1),opacity .42s ease-in .06s;box-shadow:0 18px 30px -20px rgba(32,37,43,.42)}
+.stk-deck{position:relative;margin:8px 0 34px}
+.stk-deck>.stk-card{margin:0;z-index:5;box-shadow:0 10px 18px -14px rgba(32,37,43,.32);transform-origin:50% 100%}
+.stk-under{position:absolute;inset:0;background:#fff;border:1.5px solid #cdd5cd;border-radius:22px;pointer-events:none;transform-origin:50% 100%;
+  transform:translateY(calc(var(--p)*7px)) rotate(var(--r)) scale(calc(1 - var(--p)*.034));box-shadow:0 8px 14px -12px rgba(32,37,43,.22);transition:transform .46s cubic-bezier(.2,.9,.25,1)}
+.stk-under.fx-under-shift{animation:fxshift .46s cubic-bezier(.2,.9,.25,1) .1s both}
+@keyframes fxshift{from{transform:translateY(calc((var(--p) + 1)*7px)) rotate(var(--r2)) scale(calc(1 - (var(--p) + 1)*.034))}}
+.stk-card.fx-stk-ghost{position:fixed;margin:0;z-index:45;pointer-events:none;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,.62,.35,1),opacity .42s ease-in .06s;box-shadow:0 18px 30px -20px rgba(32,37,43,.42)}
 .stk-card.fx-stk-ghost.flying{opacity:0;transform:translate3d(118%,-20px,0) rotate(15deg) scale(1.03)}
 .stk-card.fx-stk-ghost.flying.left{transform:translate3d(-118%,-16px,0) rotate(-15deg) scale(1.03)}
-.stk-card.fx-stk-ghost.fb-ok{border-color:#58c322;box-shadow:0 0 0 4px rgba(88,195,34,.35)}
-.stk-card.fx-stk-ghost.fb-no{border-color:#e5534b;box-shadow:0 0 0 4px rgba(229,83,75,.3)}
+.stk-card.fx-stk-ghost.fb-ok{border-color:#58c322;animation:fxring-ok .58s ease-out both}
+.stk-card.fx-stk-ghost.fb-no{border-color:#e5534b;animation:fxring-no .58s ease-out both}
+.stk-card.fx-stk-ghost.fb-ok .stk-cword{animation:fxpop .34s cubic-bezier(.3,1.6,.5,1)}
 .stk-card.fx-stk-ghost.fb-no .stk-cword{animation:fxshake .36s ease}
-.stk-card.fx-stk-rise{animation:fxrise .36s cubic-bezier(.3,1.4,.5,1) both}
-@keyframes fxrise{from{transform:translateY(12px) scale(.96)}to{transform:none}}
-@media(prefers-reduced-motion:reduce){.stk-card.fx-stk-rise{animation:none}}
+@keyframes fxring-ok{from{box-shadow:0 0 0 0 rgba(88,195,34,.55)}to{box-shadow:0 0 0 18px rgba(88,195,34,0)}}
+@keyframes fxring-no{from{box-shadow:0 0 0 0 rgba(229,83,75,.5)}to{box-shadow:0 0 0 18px rgba(229,83,75,0)}}
+@keyframes fxpop{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+.stk-card.fx-stk-rise{animation:fxrise .46s cubic-bezier(.2,.9,.25,1) .1s both}
+@keyframes fxrise{from{transform:translateY(7px) rotate(-1.2deg) scale(.966)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.stk-card.fx-stk-rise,.stk-under.fx-under-shift{animation:none}.stk-under{transition:none}}
 
 /* ===== 위쪽 막대: 내 캐릭터 · 과목 · 연속 학습 일수 ===== */
 .cbar{display:flex;align-items:center;gap:8px;padding:8px 2px 10px;border-bottom:2px solid var(--line,#e3e7ea);margin-bottom:10px;flex-wrap:wrap}
