@@ -74,16 +74,26 @@
 /* memory */
 .m2-g-mem{background:#ffe08a}
 .m2-mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
-.m2-card{display:block;width:100%;height:96px;perspective:600px;padding:0}
-.m2-card .m2-in{display:block;position:relative;width:100%;height:100%;transition:transform .35s;transform-style:preserve-3d}
+/* 카드 한 장: button은 padding을 0으로, 회전(.m2-in)과 확인 모션(.m2-card)을 다른 요소에 건다.
+   - .m2-card: perspective·흔들림·펄스·체크 배지
+   - .m2-in: rotateY 뒤집기만 (display:block 필수 — inline span은 transform이 적용되지 않는다)
+   - .m2-f/.m2-b: 고정 회전·색·테두리·글로우 */
+.m2-card{position:relative;display:block;width:100%;height:96px;padding:0;margin:0;overflow:visible;perspective:600px;touch-action:manipulation;-webkit-appearance:none;appearance:none;background:none;border:0}
+.m2-card .m2-in{position:absolute;inset:0;display:block;width:auto;height:auto;transition:transform .38s cubic-bezier(.35,.75,.35,1);transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .m2-card.m2-up .m2-in,.m2-card.m2-done .m2-in{transform:rotateY(180deg)}
 .m2-card .m2-f,.m2-card .m2-b{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;font-weight:900;font-size:19px}
-.m2-card .m2-f{background:var(--ora);box-shadow:0 5px 0 var(--orad);background-image:radial-gradient(rgba(255,255,255,.25) 2px,transparent 2.5px);background-size:14px 14px}
+.m2-card .m2-f{transform:rotateY(0deg) translateZ(0);background:var(--ora);box-shadow:0 5px 0 var(--orad);background-image:radial-gradient(rgba(255,255,255,.25) 2px,transparent 2.5px);background-size:14px 14px}
 .m2-card .m2-f svg{width:40px;height:40px}
-.m2-card .m2-b{transform:rotateY(180deg);background:#fff;box-shadow:0 5px 0 #d9c38a}
+.m2-card .m2-b{transform:rotateY(180deg) translateZ(1px);background:#fff;box-shadow:0 5px 0 #d9c38a}
 .m2-card .m2-b.m2-lab{background:#fff4cc;color:#8a5a00}
-.m2-card.m2-done .m2-b{background:var(--grn);color:#fff;box-shadow:0 5px 0 var(--grnd)}
-.m2-card.m2-bad .m2-b{animation:m2shake .3s}
+/* 정답: 초록/에메랄드 테두리·글로우 + 살짝 커지는 펄스 + 체크 배지 */
+.m2-card.m2-done{z-index:1;animation:m2pulse .55s ease}
+.m2-card.m2-done .m2-b{background:var(--grn);color:#fff;box-shadow:0 5px 0 var(--grnd),0 0 0 3px #b9f2c5,0 0 16px rgba(62,197,91,.8)}
+.m2-card.m2-done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:#259a3f;color:#fff;font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 2px 0 #1c7a31,0 0 0 2px #fff;z-index:2;animation:m2pop .3s ease}
+/* 오답: 흔들림은 카드(.m2-card)에, 빨간 테두리는 뒷면(.m2-b)에.
+   .m2-b에 animation을 걸면 rotateY(180deg)가 덮어써져 뒷면이 숨는다 */
+.m2-card.m2-bad{z-index:1;animation:m2shake .38s ease}
+.m2-card.m2-bad .m2-b{border:3px solid #e5484d;box-shadow:0 5px 0 #c93b3b,0 0 0 3px rgba(229,72,77,.3)}
 /* relay */
 .m2-g-relay{background:#bfe6ff}
 .m2-track{margin:10px 14px 4px;background:#fff;border-radius:20px;padding:10px 12px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
@@ -182,6 +192,8 @@
 @keyframes m2floatup{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-60px)}}
 @keyframes m2bonk{to{transform:translateY(100%) scale(.9)}}
 @keyframes m2shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes m2pulse{0%{transform:scale(1)}40%{transform:scale(1.09)}70%{transform:scale(.97)}100%{transform:scale(1)}}
+.m2-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @keyframes m2blink{50%{opacity:.25}}
 @keyframes m2pop{from{transform:scale(.3);opacity:0}}
 @keyframes m2wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
@@ -224,7 +236,7 @@
 #mg2 .m2-mole svg{width:72px;height:64px;flex:none}
 #mg2 .m2-app > div[class*="m2-g-"]{min-height:100dvh}
 
-#mg2 .m2-mgrid.m2-two{grid-template-columns:repeat(2,1fr);max-width:320px;width:100%;box-sizing:border-box;margin:0 auto}
+#mg2 .m2-mgrid.m2-two{grid-template-columns:repeat(2,1fr);width:100%;max-width:320px;box-sizing:border-box;margin:0 auto}
 
 /* 게임 중간에 나가는 버튼: 아이콘 옆에 글자를 붙여 잘 보이게(남님 12-23) */
 #mg2 .m2-quitbtn{width:auto;padding:0 12px 0 9px;display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:15px;color:#22303c;flex:none}

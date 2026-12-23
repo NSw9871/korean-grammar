@@ -278,7 +278,7 @@ function memHTML(){
   return shell("mem", hud, '<div class="m2-mission m2-disp">낱말과 <em>' + qLabel(S.ctx.topic) + '</em>' + qObj(S.ctx.topic) + ' 짝지어요</div>' +
     '<div class="m2-mgrid' + (m.cards.length <= 4 ? " m2-two" : m.cards.length === 12 ? "" : " m2-four") + '">' + m.cards.map(function(c, i){
       return '<button class="m2-card m2-' + c.s + '" id="m2c' + i + '" data-m2="flip" data-i="' + i + '" aria-label="' + (c.s === "down" ? "뒤집힌 카드" : e(c.t)) + '"><span class="m2-in"><span class="m2-f">' + ACORN("#fff4cc") + '</span><span class="m2-b' + (c.lab ? " m2-lab" : "") + (c.t.length > 5 ? " m2-long" : "") + '">' + e(c.t) + '</span></span></button>';
-    }).join("") + '</div>');
+    }).join("") + '</div><span class="m2-sr" id="m2mlive" aria-live="polite"></span>');
 }
 function memStart(){
   var m = S.g; m.end = Date.now() + m.dur;
@@ -287,25 +287,58 @@ function memStart(){
     if(left <= 0) finish("mem", m.done * 10, 0, "시간이 다 됐어요", m.miss, false);
   }, 100);
 }
-function setCard(i, cls){ var el = $("m2c" + i); if(el) el.className = "m2-card " + cls; }
+function setCard(i, cls){
+  var el = $("m2c" + i), c = S.g && S.g.cards && S.g.cards[i]; if(!el) return;
+  cls = cls || "";
+  el.className = "m2-card" + (cls ? " " + cls : "");
+  if(!c) return;
+  var open = /m2-(up|done)/.test(cls);
+  el.setAttribute("aria-label", open ? c.t : "뒤집힌 카드");
+  if(/m2-done/.test(cls)) el.setAttribute("aria-disabled", "true"); else el.removeAttribute("aria-disabled");
+}
+var MEM_FLIP = 380; /* 카드가 완전히 뒤집히는 시간(.38s) — 그 뒤에 정답/오답 확인 모션을 보여 준다 */
 function memFlip(i){
-  var m = S.g, c = m.cards[i]; if(m.lock || c.s !== "down") return;
+  var m = S.g, c = m.cards[i]; if(!m || m.lock || c.s !== "down") return;
   c.s = "up"; setCard(i, "m2-up"); beep("tap");
   if(m.first < 0){ m.first = i; return; }
   var f = m.cards[m.first], fi = m.first; m.first = -1;
-  if(f.lab !== c.lab && (f.lab ? f.t === c.x.ans : c.t === f.x.ans)){
-    f.s = c.s = "done"; m.done++; beep("ok");
-    later(function(){ setCard(fi, "m2-done"); setCard(i, "m2-done"); var d = $("m2mdone"); if(d) d.textContent = m.done; }, 250);
-    if(m.done === m.n){
-      var left = Math.max(0, m.end - Date.now()), st = left > m.dur * 0.5 ? 3 : left > m.dur * 0.2 ? 2 : 1;
-      clearInterval(iv); iv = null;
-      later(function(){ finish("mem", m.n * 10 + Math.round(left / 1000), st, "모두 짝지었어요!", m.miss, true); }, 700);
+  function now(ms, fn){ later(function(){ if(S.g === m) fn(); }, ms); } /* 다른 판으로 바뀌면 실행하지 않는다 */
+  var sameLab = f.lab && c.lab && f.t === c.t && f.k !== c.k; /* 라벨이 모자라 생기는 같은 라벨 두 장도 짝으로 인정 */
+  var ok = (f.lab !== c.lab && (f.lab ? f.t === c.x.ans : c.t === f.x.ans)) || sameLab;
+  if(ok){
+    var ids = [fi, i], add = 1;
+    if(sameLab){
+      add = 2; /* 같은 라벨 두 장 = 두 짝 완료: 짝이 되는 낱말 카드도 함께 뒤집어 보여 준다 */
+      m.cards.forEach(function(x, idx){ if(!x.lab && (x.k === f.k || x.k === c.k)) ids.push(idx); });
+    }
+    ids.forEach(function(j){ m.cards[j].s = "done"; });
+    m.done += add;
+    var left = Math.max(0, m.end - Date.now()), st = left > m.dur * 0.5 ? 3 : left > m.dur * 0.2 ? 2 : 1;
+    now(MEM_FLIP, function(){
+      beep("ok");
+      ids.forEach(function(j){ setCard(j, "m2-done"); });
+      var d = $("m2mdone"); if(d) d.textContent = m.done;
+      floatAt($("m2c" + i), sameLab ? "+2짝" : "+짝");
+      var live = $("m2mlive"); if(live) live.textContent = "짝! " + (f.lab ? c.t : f.t);
+    });
+    if(m.done >= m.n){
+      if(iv){ clearInterval(iv); iv = null; }
+      now(MEM_FLIP + 800, function(){ finish("mem", m.n * 10 + Math.round(left / 1000), st, "모두 짝지었어요!", m.miss, true); }); /* 펄스(.55s)가 끝난 뒤 결과 모달 */
     }
   } else {
-    m.lock = true; beep("bad");
+    m.lock = true;
     var wx = f.lab ? c.x : f.x; if(!(f.lab && c.lab)) m.miss.push({ w: wx.w, a: wx.ans, trap: wx.trap });
-    later(function(){ [fi, i].forEach(function(j){ m.cards[j].s = "down"; setCard(j, "m2-bad m2-up"); }); }, 450);
-    later(function(){ [fi, i].forEach(function(j){ setCard(j, ""); }); m.lock = false; }, Math.round(450 + m.p.flipBack * 500));
+    var hold = Math.max(380, Math.round(m.p.flipBack * 650)); /* 두 앞면을 눈으로 확인하는 시간(난이도별) */
+    now(MEM_FLIP, function(){
+      beep("bad");
+      [fi, i].forEach(function(j){ setCard(j, "m2-up m2-bad"); }); /* 앞면을 보인 채 흔들림 + 빨간 테두리 */
+      var live = $("m2mlive"); if(live) live.textContent = "아쉬워요. 잠시 뒤 다시 덮여요.";
+    });
+    now(MEM_FLIP + hold, function(){ [fi, i].forEach(function(j){ setCard(j, "m2-bad"); }); }); /* m2-up을 빼면 부드럽게 뒷면으로 */
+    now(MEM_FLIP * 2 + hold, function(){
+      [fi, i].forEach(function(j){ m.cards[j].s = "down"; setCard(j, ""); });
+      m.lock = false;
+    });
   }
 }
 
