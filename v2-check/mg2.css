@@ -222,6 +222,6 @@
 #mg2 .m2-clearmsg.m2-ok{color:#259a3f}
 #mg2 .m2-mole{bottom:16px}
 #mg2 .m2-mole svg{width:72px;height:64px;flex:none}
-#mg2 .m2-app > div{min-height:100dvh}
+#mg2 .m2-app > div[class*="m2-g-"]{min-height:100dvh}
 
 #mg2 .m2-mgrid.m2-two{grid-template-columns:repeat(2,1fr);max-width:320px;margin:0 auto}

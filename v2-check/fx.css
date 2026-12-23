@@ -128,3 +128,7 @@ body .stk-cex u{text-decoration:none;font-weight:900;box-shadow:inset 0 -3px 0 #
 #quizScreen .matchwrap button[data-pair]{background:var(--pair-fill);border-color:#9aa7b4}
 #quizScreen .matchwrap .mleft[aria-pressed="true"],#quizScreen .matchwrap .mright[aria-pressed="true"]{background:#FFF1C9;border-color:#E0A21B;box-shadow:0 2px 0 #E0A21B;transform:translateY(2px)}
 #quizScreen .matchwrap .mleft[aria-pressed="true"][data-pair],#quizScreen .matchwrap .mright[aria-pressed="true"][data-pair]{background:linear-gradient(#ffd56a55,#ffd56a55),var(--pair-fill)}
+
+/* 자리표시자 대신 실제 단서를 본문으로 보여 주는 스택 카드 */
+body .stk-cword.stk-cword-ex{font-size:clamp(20px,6vw,26px);line-height:1.45;font-weight:800;margin:22px 4px 14px;text-align:center;word-break:keep-all}
+body .stk-cword.stk-cword-ex u{text-decoration:none;font-weight:900;box-shadow:inset 0 -3px 0 #b5492a}

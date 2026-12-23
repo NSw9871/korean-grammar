@@ -175,7 +175,7 @@
       p.style.setProperty("--dx", Math.cos(ang) * dist + "px"); p.style.setProperty("--dy", Math.sin(ang) * dist - 40 + "px"); p.style.setProperty("--r", (Math.random() * 540 - 270) + "deg");
       d.appendChild(p);
     }
-    document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1100);
+    if(!document.body) return; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1100);
   }
 
   /* 카드 배열: 누른 낱말 카드가 날아가서 놓이기 */
@@ -227,9 +227,9 @@
     var key = (q ? q.textContent : "") + "|" + (fb.classList.contains("wrong") ? "w" : "c");
     if(key !== lastFbKey){ if(!reduce) fb.classList.add("fx-sheet-in"); react(fb.classList.contains("correct")); }
     lastFbKey = key;
-    document.body.classList.add("fx-has-sheet");
+    if(document.body) document.body.classList.add("fx-has-sheet");
   }
-  function sheetGone(){ if(!document.querySelector(".fb.fx-sheet")) document.body.classList.remove("fx-has-sheet"); }
+  function sheetGone(){ if(!document.body) return; if(!document.querySelector(".fb.fx-sheet")) document.body.classList.remove("fx-has-sheet"); }
 
   /* 카드 더미: 고르면 맨 위 카드가 날아가고 다음 카드가 올라와요 */
   var stackFly = null;
@@ -249,7 +249,7 @@
     var ok = true, dot = document.querySelectorAll(".stk-dot")[f.idx];
     if(dot) ok = dot.classList.contains("ok");
     else { var res = document.querySelectorAll(".stk-resitem"); var lastRes = res[res.length - 1]; if(lastRes) ok = lastRes.classList.contains("ok"); }
-    document.body.appendChild(f.clone);
+    if(!document.body) return; document.body.appendChild(f.clone);
     f.clone.classList.add(ok ? "fb-ok" : "fb-no");
     setTimeout(function(){ f.clone.classList.add("flying"); if(!ok) f.clone.classList.add("left"); }, 260);
     setTimeout(function(){ f.clone.remove(); }, 900);
@@ -257,12 +257,17 @@
   }
 
   function scan(node){ doStats(node); doDialog(node); doAsker(node); doFly(node); doSheet(node); doStack(node); }
-  new MutationObserver(function(muts){
-    for(var i = 0; i < muts.length; i++){
-      var add = muts[i].addedNodes;
-      for(var j = 0; j < add.length; j++) if(add[j].nodeType === 1) scan(add[j]);
-    }
-    sheetGone();
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  if(document.readyState !== "loading") scan(document); else document.addEventListener("DOMContentLoaded", function(){ scan(document); });
+  /* <head>에서 불러와도 body가 생긴 뒤에만 지켜보기 시작한다 */
+  function startFx(){
+    if(!document.body) return;
+    new MutationObserver(function(muts){
+      for(var i = 0; i < muts.length; i++){
+        var add = muts[i].addedNodes;
+        for(var j = 0; j < add.length; j++) if(add[j].nodeType === 1) scan(add[j]);
+      }
+      sheetGone();
+    }).observe(document.body, { childList: true, subtree: true });
+    scan(document);
+  }
+  if(document.readyState !== "loading") startFx(); else document.addEventListener("DOMContentLoaded", startFx);
 })();

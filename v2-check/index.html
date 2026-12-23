@@ -8,10 +8,10 @@
 <title>[점검용] 국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261223oh">
-<script src="data/manifest.js?v=20261223-mk8"></script>
+<script src="data/manifest.js?v=20261223-hf1"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="mg2.css?v=20261223oh">
+<link rel="stylesheet" href="mg2.css?v=20261223hf1">
 <script src="mg2.js?v=20261221i"></script>
 <link rel="stylesheet" href="extras.css?v=20261221g">
 <link rel="stylesheet" href="avatar-custom.css?v=20261222a">
@@ -36,8 +36,8 @@
 .kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
 </style>
 <script src="extras.js?v=20261221g"></script>
-<link rel="stylesheet" href="fx.css?v=7">
-<script src="fx.js?v=6"></script>
+<link rel="stylesheet" href="fx.css?v=8">
+<script src="fx.js?v=7"></script>
 <style>
 .matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
 .matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
@@ -141,7 +141,7 @@
 </style>
 </head>
 <body>
-<div id="chkbar" style="position:sticky;top:0;z-index:9999;background:#22303c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+<div id="chkbar" style="position:sticky;top:0;z-index:30;background:#22303c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
 <span style="margin-right:4px">🧪 점검용 페이지 · 실제 v2 기록·순위표와 따로 저장돼요</span>
 <button type="button" id="chkOpen" style="font:inherit;border:0;border-radius:8px;padding:4px 9px;background:#ffd24a;color:#22303c">전체 열림 켜기</button>
 <button type="button" id="chkHeart" style="font:inherit;border:0;border-radius:8px;padding:4px 9px;background:#fff;color:#22303c">하트 5개 충전</button>
@@ -166,7 +166,7 @@
 <script>
 /* ============================================================
    국어 문법 학습 앱 v2
-   4수준(기본·중급·고급·최고급) × 3주제(품사·형태소·문장성분) + 스페셜
+   4수준(기본·중급·고급·최고급) × 9과목 + 스페셜
    색은 palette.css 의 [data-level][data-topic] 토큰을 그대로 쓴다.
    ============================================================ */
 var MF = window.KGV2_MANIFEST;
@@ -428,7 +428,13 @@ var STAGE_BY_ID = {}, STAGES_OF = {};
 function stagesOf(level, topic){ return STAGES_OF[level + "_" + topic] || []; }
 function levelStages(level){ return (MF.stages || []).filter(function(s){ return s.level === level; }); }
 function levelInfo(lv){ for(var i = 0; i < MF.levels.length; i++) if(MF.levels[i].id === lv) return MF.levels[i]; return MF.levels[0]; }
-function topicInfo(tp){ for(var i = 0; i < MF.topics.length; i++) if(MF.topics[i].id === tp) return MF.topics[i]; return MF.topics[0]; }
+function topicInfo(tp){
+  for(var i = 0; i < MF.topics.length; i++) if(MF.topics[i].id === tp) return MF.topics[i];
+  /* 매니페스트에 없는 과목은 품사로 바꾸지 않고 과목 목록(COURSES)에서 찾는다 */
+  if(typeof COURSES !== "undefined" && COURSES) for(var j = 0; j < COURSES.length; j++) if(COURSES[j].id === tp) return { id: tp, name: COURSES[j].name, short: COURSES[j].name, sub: "" };
+  if(window.console && console.warn) console.warn("topicInfo: 알 수 없는 과목", tp);
+  return { id: tp, name: String(tp || ""), short: String(tp || ""), sub: "" };
+}
 function topicOrder(level){
   var out = [];
   ["pos", "morph", "syn"].forEach(function(tp){ stagesOf(level, tp).forEach(function(s){ out.push(s); }); });
@@ -595,7 +601,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261223-mk8";
+  s.src = "data/" + key + ".js?v=20261223-hf1";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -728,7 +734,7 @@ function renderHome(){
   html += '<div class="home-hero">' +
     '<div class="k">고등 국어 문법 · v2</div>' +
     '<h1>국어 문법 학습 앱 v2</h1>' +
-    '<p>기본 → 중급 → 고급 → 최고급 4수준 × 품사·형태소·문장성분 3주제</p>' +
+    '<p>기본 → 중급 → 고급 → 최고급 4수준 × 9과목(품사·형태소·문장성분·음운·단어·문장 구조·문장 표현·중세 국어·맞춤법)</p>' +
     '<div class="tally"><span>⚡ XP ' + xp() + '</span><span>📘 완료 ' + totalDone + '/' + (MF.stages || []).length + '단계</span><span>✏️ 문항 ' + (MF.counts ? MF.counts.items : 0) + '개</span><span>🎮 미니게임 5종</span></div>' +
   '</div>';
 
@@ -749,9 +755,9 @@ function renderHome(){
       '<span class="lsub">' + esc(lv.goal) + '</span>' +
       '<span class="lprog"><span class="progbar"><i style="width:' + pct + '%"></i></span><b>' + done + '/' + stages.length + '단계</b></span>' +
       '<span class="ldots">' +
-        ["pos", "morph", "syn", "special"].map(function(tp){
+        COURSES.map(function(c){ return c.id; }).concat(["special"]).map(function(tp){
           var cnt = stagesOf(lv.id, tp).filter(function(s){ return s.status === "ready"; }).length;
-          return '<span class="ldot rbdot" style="' + rbStyle(lv.id, tp) + '"><i></i>' + esc(topicInfo(tp).name) + ' ' + cnt + '</span>';
+          return '<span class="ldot rbdot" style="' + rbStyle(lv.id, tp) + '"><i></i>' + esc(topicInfo(tp).short || topicInfo(tp).name) + ' ' + cnt + '</span>';
         }).join("") +
       '</span>' +
       (unlocked ? '' : '<span class="lockmsg">🔒 ' + levelInfo(lv.id - 1).name + ' 핵심 30단계 중 24단계를 완료하면 열려요 (전체 열림으로도 열 수 있어요)</span>') +
@@ -766,9 +772,8 @@ function renderHome(){
     '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더 누르기" : "기록 지우기") + '</button>' +
   '</div>';
 
-  html += '<p class="home-note">수준마다 <b>핵심 30단계(품사·형태소·문장성분 각 10)</b>와 각 구간의 <b>특수형 12단계</b>가 배치되어 있어요. 핵심 24단계(80%) 완료 시 다음 수준이 열립니다. ' +
-    '기본(L1)의 품사·형태소·문장성분 30단계는 바로 풀 수 있고, 중급·고급·최고급의 품사와 스페셜도 이관되어 있어요. ' +
-    '중급 이상 형태소·문장성분은 2차 업데이트에서 채워집니다.<br>' +
+  html += '<p class="home-note">수준마다 <b>9과목 각 10단계(90단계)</b>와 과목 구간마다 놓인 <b>스페셜 48단계</b>, 모두 <b>138단계</b>가 있어요(4수준 합계 ' + (MF.stages || []).length + '단계). ' +
+    '품사·형태소·문장성분 핵심 30단계 중 24단계(80%)를 완료하면 다음 수준이 열립니다.<br>' +
     '상단 <b>전체 열림</b>을 켜면 잠긴 단계·수준도 바로 열려서 테스트하기 편해요.</p>';
   html += '</div>';
   return html;
@@ -912,7 +917,8 @@ function renderMap(){
 function spIcon(sp){ return sp === "dialog" ? "💬" : sp === "radio" ? "📻" : sp === "book" ? "📖" : sp === "write" ? "✍️" : "★"; }
 function specialTitle(st){
   var title = st.title || "";
-  return st.sp === "write" ? title.replace(/글쓰기/g, "어휘") : title;
+  /* 어휘형 단계 제목: "글쓰기·어휘형"은 "어휘형"으로 줄여 "어휘·어휘형"처럼 겹치지 않게 */
+  return st.sp === "write" ? title.replace(/글쓰기\s*·\s*어휘형/g, "어휘형").replace(/글쓰기/g, "어휘").replace(/어휘\s*·\s*어휘/g, "어휘") : title;
 }
 function spLabel(sp){ return sp === "dialog" ? "대화" : sp === "radio" ? "라디오" : sp === "book" ? "독서" : sp === "write" ? "어휘" : "스페셜"; }
 
@@ -1227,12 +1233,15 @@ function renderMatch(it, answered){
     (!answered ? '<div style="margin-top:12px"><button class="btn primary" data-act="match-check"' + (allPaired ? '' : ' disabled') + '>확인</button></div>' +
       '<div class="hint">어느 쪽부터 눌러도 돼요. 같은 쪽에서 다른 카드를 누르면 앞의 선택이 바뀌어요. 연결된 두 항목은 같은 색으로 표시돼요.</div>' : '');
 }
+/* 스택 카드: word에 "단어 4", "문장 1" 같은 자리표시자가 들어 있으면 ex(실제 단서)를 카드 본문으로 보여 준다(데이터는 그대로) */
+function stkIsPlaceholder(c){ var w = String((c && c.word) || "").trim(); return /^[가-힣]{1,4}\s*\d+$/.test(w) && String((c && c.ex) || "").trim() !== ""; }
+function stkPlain(s){ return String(s || "").replace(/\[\[|\]\]/g, ""); }
 function renderStack(it, answered){
   var d = run.draft;
   if(answered && last && last.stackDone){
     var list = d.results.map(function(r){
       return '<li class="stk-resitem ' + (r.ok ? "ok" : "no") + '"><span class="mark">' + (r.ok ? "✓" : "✕") + '</span>' +
-        '<span class="w">' + esc(r.word) + '</span><span class="arrow">→</span><span class="pos">' + esc(r.pos) + '</span>' +
+        '<span class="w">' + esc(stkIsPlaceholder(r) ? stkPlain(r.ex) : r.word) + '</span><span class="arrow">→</span><span class="pos">' + esc(r.pos) + '</span>' +
         (r.ok ? '' : '<span class="mine">내 답: ' + esc(r.mine) + '</span>') + '</li>';
     }).join("");
     var cn = d.results.filter(function(r){ return r.ok; }).length;
@@ -1250,7 +1259,9 @@ function renderStack(it, answered){
   return '<div class="stk-ui">' +
     '<div class="stk-bar"><span class="stk-count">' + (idx + 1) + ' / ' + d.cards.length + '</span><div class="stk-dots">' + dots + '</div><span>맞힘 ' + (d.results.filter(function(r){ return r.ok; }).length) + '</span></div>' +
     '<article class="stk-card"><div><span class="stk-cno">' + pad2(idx + 1) + '</span><span class="stk-cq">' + esc(it.prompt || "이 단어의 품사는?") + '</span></div>' +
-      '<div class="stk-cword">' + esc(c.word) + '</div><div class="stk-cex">' + rich(c.ex) + '</div></article>' +
+      (stkIsPlaceholder(c)
+        ? '<div class="stk-cword stk-cword-ex" role="text" aria-label="' + esc(stkPlain(c.ex)) + '">' + rich(c.ex) + '</div></article>'
+        : '<div class="stk-cword">' + esc(c.word) + '</div><div class="stk-cex">' + rich(c.ex) + '</div></article>') +
     '<div class="stk-choices">' + choices + '</div>' +
     '<p class="hint">보기를 고르면 다음 카드로 넘어가요. ' + d.cards.length + '장을 모두 넘기면 채점해요.</p>' +
   '</div>';
@@ -2626,7 +2637,7 @@ function doAction(act, t){
     var it12 = currentItem(); if(!it12 || last) return;
     var d3 = run.draft; var c = d3.cards[d3.idx]; if(!c) return;
     var pos = t.getAttribute("data-v"); var ok = (c.pos === pos);
-    d3.results.push({ ok: ok, word: c.word, pos: c.pos, mine: pos });
+    d3.results.push({ ok: ok, word: c.word, ex: c.ex, pos: c.pos, mine: pos });
     d3.idx++; soundTick();
     if(d3.idx >= d3.cards.length){
       var cn = d3.results.filter(function(r){ return r.ok; }).length;
@@ -2729,7 +2740,9 @@ function migrateSpecialRecords(){
   });
   store.set(flag, "1");
 }
-(function init(){
+/* init은 함수 선언만 해 두고, 어휘 스크립트(vocab-*.js)가 함수를 감싼 뒤 맨 아래에서 실행한다(첫 화면·딥링크 경합 방지) */
+function kgInit(){
+  if(window.__kgInitDone) return; window.__kgInitDone = true;
   try{ migrateSpecialRecords(); }catch(e){}
   try{
     var qs = new URLSearchParams(location.search);
@@ -2753,7 +2766,7 @@ function migrateSpecialRecords(){
     if(e.persisted && kqVisit(Date.now())){ kqRefresh(); toast("새 학습일 3배 선물 시작 · 10분 동안 적용돼요"); }
   });
   if(window.__kgFreeJustOn){ toast("지금부터 " + Math.ceil(freeLeftMs() / 60000) + "분 동안 하트가 줄지 않아요 ♥∞"); }
-})();
+}
 
 /* ---------- 검증·테스트용 훅 ---------- */
 window.__kg2 = {
@@ -2776,6 +2789,7 @@ window.__kg2 = {
 <script src="vocab-pilot.js?v=1223a"></script>
 <script src="data/vocab-pilot.js?v=1223a"></script>
 <script src="data/vocab-bank.js?v=1223e"></script>
-<script src="vocab-integration.js?v=1223d"></script>
+<script src="vocab-integration.js?v=1223f"></script>
+<script>kgInit();</script>
 </body>
 </html>
