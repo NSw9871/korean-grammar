@@ -8,7 +8,7 @@
 <title>[점검용] 국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
 <link rel="stylesheet" href="palette.css?v=20261221c">
 <link rel="stylesheet" href="style.css?v=20261223oh">
-<script src="data/manifest.js?v=20261223-hf3"></script>
+<script src="data/manifest.js?v=20261224-c1"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261223hf2">
@@ -601,7 +601,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261223-hf3";
+  s.src = "data/" + key + ".js?v=20261224-c1";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -1234,7 +1234,7 @@ function renderMatch(it, answered){
       '<div class="hint">어느 쪽부터 눌러도 돼요. 같은 쪽에서 다른 카드를 누르면 앞의 선택이 바뀌어요. 연결된 두 항목은 같은 색으로 표시돼요.</div>' : '');
 }
 /* 스택 카드: word에 "단어 4", "문장 1" 같은 자리표시자가 들어 있으면 ex(실제 단서)를 카드 본문으로 보여 준다(데이터는 그대로) */
-function stkIsPlaceholder(c){ var w = String((c && c.word) || "").trim(); return /^[가-힣]{1,4}\s*\d+$/.test(w) && String((c && c.ex) || "").trim() !== ""; }
+function stkIsPlaceholder(c){ var w = String((c && c.word) || "").trim(); return (w === "" || /^[가-힣]{1,4}\s*\d+$/.test(w)) && String((c && c.ex) || "").trim() !== ""; }
 function stkPlain(s){ return String(s || "").replace(/\[\[|\]\]/g, ""); }
 function renderStack(it, answered){
   var d = run.draft;
