@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
 <title>[점검용] 국어 문법 v2 — 4단계 품사·형태소·문장성분</title>
-<link rel="stylesheet" href="palette.css?v=20261221c">
+<link rel="stylesheet" href="palette.css?v=20261224c2">
 <link rel="stylesheet" href="style.css?v=20261223oh">
-<script src="data/manifest.js?v=20261224-c1"></script>
+<script src="data/manifest.js?v=20261224-c2"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=20261223hf2">
@@ -531,7 +531,7 @@ function courseBarHTML(){
     }
     var nxL = curL ? MF.levels[MF.levels.indexOf(curL) + 1] : null;
     html += '<div class="cp-prog"><span>' + (curL ? curL.name : "") + '</span><div class="cp-bar"><i style="width:' + Math.round(coreDone / Math.max(1, coreN) * 100) + '%;--cc:' + c.c + '"></i></div><span>' + (nxL ? nxL.name : "완주") + '</span></div>' +
-      '<p class="cp-note">' + c.name + ' ' + (curL ? curL.name : "") + ' ' + coreDone + '/' + coreN + '단계 통과 · 단계마다 초급을 80% 이상 맞히면 다음 칸이 열려요</p></div>';
+      '<p class="cp-note">' + c.name + ' ' + (curL ? curL.name : "") + ' ' + coreDone + '/' + coreN + '단계 통과 · 단계마다 1회차를 80% 이상 맞히면 다음 칸이 열려요</p></div>';
   }
   return html;
 }
@@ -601,7 +601,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261224-c1";
+  s.src = "data/" + key + ".js?v=20261224-c2";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -971,8 +971,8 @@ function renderStageSheet(st){
     var statusTxt = soon ? "준비 중" : cleared ? "완료" : (rOpen ? "도전" : "잠김");
     var best = num(K.best(st.id, r));
     html += '<button class="' + cls + '" data-act="start-round" data-id="' + st.id + '" data-round="' + r + '"' + (rOpen ? '' : ' disabled') + '>' +
-      '<span class="orb" aria-hidden="true">' + rd.shape + '</span>' +
-      '<span class="tl"><b>' + rd.name + ' · ' + esc(rd.medal) + '</b><span>' +
+      '<span class="orb" aria-hidden="true">' + r + '</span>' +
+      '<span class="tl"><b>' + rd.name + '</b><span>' +
         (r === 1 ? "기본 문제" : r === 2 ? "응용·함정 강화" : "고급·복합 분석") + ' · ' + n + '문항' + (cleared && best ? ' · 최고 ' + best + '%' : '') +
       '</span></span>' +
       '<span class="ts">' + statusTxt + (rOpen ? ' →' : '') + '</span></button>';
@@ -1038,7 +1038,7 @@ function renderQuiz(){
     '<span class="tag num">' + (TYPE_LABEL[it.type] || "문항") + '</span>' +
     '<span class="tag">' + lv.medal + ' ' + esc(lv.name) + '</span>' +
     '<span class="tag">' + esc(ti.name) + '</span>' +
-    '<span class="tag plain">' + rd.shape + ' ' + rd.name + ' · ' + esc(rd.medal) + '</span>' +
+    '<span class="tag plain">' + rd.name + '</span>' +
     (it.tag ? '<span class="tag accent">' + esc(it.tag) + '</span>' : '') +
   '</div>';
 
@@ -1758,11 +1758,11 @@ function finishRun(reason){
 /* ============================================================
    결과
    ============================================================ */
-/* 결과 화면의 '중급 풀기'(2회차) · '고급 풀기'(3회차) 버튼 */
+/* 결과 화면의 '2회차 풀기' · '3회차 풀기' 버튼 (수준 이름 중급·고급과 헷갈리지 않게 12-24) */
 function roundBtnHTML(m, r, name){
   var n = roundCount(m, r);
   if(m.status !== "ready" || n === 0) return '<button class="btn ghost" disabled>' + name + ' · 준비 중</button>';
-  if(!isRoundOpen(m, r)) return '<button class="btn ghost" disabled>🔒 ' + name + ' · ' + (r === 3 ? "중급" : "초급") + '을 통과하면 열려요</button>';
+  if(!isRoundOpen(m, r)) return '<button class="btn ghost" disabled>🔒 ' + name + ' · ' + (r === 3 ? "2회차" : "1회차") + '를 통과하면 열려요</button>';
   return '<button class="btn round-metal" data-act="start-round" data-id="' + m.id + '" data-round="' + r + '">' + name + ' · ' + n + '문항</button>';
 }
 var scoreAtlas = {"student":{"w":251,"h":300,"x":145,"y":173,"rx":19,"ry":13,"ex":172,"ey":148,"skin":"#f7d9b8"},"hajun":{"w":229,"h":300,"x":118,"y":171,"rx":19,"ry":13,"ex":145,"ey":149,"skin":"#f5d3b4"}};
@@ -1809,7 +1809,7 @@ function renderResult(){
   else if(pct >= 60) title = "조금 더 다듬어 봐요";
   var nx = nextInCourse(run.stageId);
   var html = '<div class="wrap">';
-  html += topbarHTML(lv.name + " · " + ti.name, m.id + " · " + rd.name + " " + rd.medal, "go-map-keep");
+  html += topbarHTML(lv.name + " · " + ti.name, m.id + " · " + rd.name, "go-map-keep");
   var secs = Math.max(0, Math.floor(((run.endedAt || Date.now()) - (run.startedAt || Date.now())) / 1000));
   var time = Math.floor(secs / 60) + ":" + pad2(secs % 60);
   var baseEarned = (run.gain || 0) + (run.bonus || 0);
@@ -1823,7 +1823,7 @@ function renderResult(){
       '<div class="winter-stat" style="--wstat:#9D6700"><small>얻은 XP</small><strong>' + (baseEarned + questEarned) + '</strong></div>' +
       '<div class="winter-stat" style="--wstat:#176992"><small>정답률</small><strong>' + pct + '%</strong></div>' +
       '<div class="winter-stat" style="--wstat:#137964"><small>걸린 시간</small><strong>' + time + '</strong></div>' +
-    '</div><div class="rstats"><span>' + lv.medal + ' ' + esc(lv.name) + '</span><span>' + esc(ti.name) + '</span><span>' + rd.shape + ' ' + rd.name + ' · ' + esc(rd.medal) + '</span>' +
+    '</div><div class="rstats"><span>' + lv.medal + ' ' + esc(lv.name) + '</span><span>' + esc(ti.name) + '</span><span>' + rd.name + '</span>' +
       '<span>정답 ' + run.correct + '/' + answeredN + '</span>' +
       (run.bonus ? '<span>완료 +' + run.bonus + ' XP</span>' : '') +
       (questEarned ? '<span>퀘스트 개인 보너스 +' + questEarned + ' XP</span>' : '') + '</div>' +
@@ -1833,7 +1833,7 @@ function renderResult(){
     html += '<button class="btn primary" data-act="next-stage" data-id="' + nx.id + '">다음 단계로 → ' + esc(nx.title) + '</button>';
   }
   html += '<button class="btn ' + (run.reason === "done" ? "ghost" : "primary") + '" data-act="retry-round">같은 회차 다시 풀기</button>' +
-    roundBtnHTML(m, 2, "중급 풀기") + roundBtnHTML(m, 3, "고급 풀기") +
+    roundBtnHTML(m, 2, "2회차 풀기") + roundBtnHTML(m, 3, "3회차 풀기") +
     '<button class="btn ghost" data-act="go-map-keep">지도로</button>' +
   '</div></div>';
   return html;
@@ -2798,7 +2798,7 @@ window.__kg2 = {
 <script src="vocab-pilot.js?v=1223a"></script>
 <script src="data/vocab-pilot.js?v=1223a"></script>
 <script src="data/vocab-bank.js?v=1223e"></script>
-<script src="vocab-integration.js?v=1223hf2"></script>
+<script src="vocab-integration.js?v=1224c2"></script>
 <script>kgInit();</script>
 </body>
 </html>

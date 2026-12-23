@@ -11,7 +11,7 @@ var vpCount=roundCount;roundCount=function(m,r){return m&&VP_STAGES[m.id]?(r>=1&
 function vpPool(id,r){var p=VP_STAGES[id].pools[r-1];return typeof p==='number'?(window.KGV2_VOCAB_PILOT||[])[p]:p;}
 var VP_LEVELS=['초급','중급','고급','최고급'];
 function isVocabPilot(){return !!(run&&VP_STAGES[run.stageId]&&run.vocabPilot);}
-function vpLevelName(){return VP_LEVELS[run.round-1]||'';}
+function vpLevelName(){return run.round+'회차';}
 var vpStart=startRun;
 startRun=function(id,r){
   var cfg=VP_STAGES[id];
