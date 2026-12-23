@@ -1194,7 +1194,7 @@ function renderOrder(it, answered){
   body += '</div>';
   if(!answered){
     var left = pool.filter(function(ci){ return placed.indexOf(ci) < 0; });
-    body += '<div class="chiplabel">카드 — 탭해서 문장에 넣기 / 놓인 카드를 누르면 빠져요</div><div class="chips">' +
+    body += '<div class="chiplabel">카드 — 탭해서 문장에 넣기 / 놓인 카드를 누르면 빠져요 / 누른 채로 끌면 자리를 옮겨요</div><div class="chips">' +
       left.map(function(ci){ return '<button class="chipbtn" data-act="ocard" data-i="' + ci + '">' + esc(it.cards[ci]) + '</button>'; }).join("") + '</div>';
     body += '<div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="oclear" style="flex:0 0 auto">처음부터</button>' +
       '<button class="btn primary" data-act="order-check"' + (placed.length === it.answer.length ? '' : ' disabled') + '>확인</button></div>';
