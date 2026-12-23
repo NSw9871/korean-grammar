@@ -336,7 +336,7 @@ function memFlip(i){
     });
     now(MEM_FLIP + hold, function(){ [fi, i].forEach(function(j){ setCard(j, "m2-bad"); }); }); /* m2-up을 빼면 부드럽게 뒷면으로 */
     now(MEM_FLIP * 2 + hold, function(){
-      [fi, i].forEach(function(j){ m.cards[j].s = "down"; setCard(j, ""); });
+      [fi, i].forEach(function(j){ m.cards[j].s = "down"; var el = $("m2c" + j); if(el && el.className !== "m2-card m2-bad") return; setCard(j, ""); });
       m.lock = false;
     });
   }
