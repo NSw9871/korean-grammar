@@ -181,3 +181,63 @@ html[data-rd] .pcap .m{font-size:11px!important}
 .lk-nc-s{font-size:13px;color:#5F6375;margin:2px 0 0!important}
 html[data-rd] .lk-nowcard .lk-nc-go{flex:none;width:auto!important;min-height:48px!important;padding:0 18px!important;font-size:15px!important}
 html[data-rd] .mapfoot .btn{min-height:44px!important;font-size:14px!important}
+
+/* ===== 단계 창 (시안 03) ===== */
+html[data-rd] .stage-sheet{padding:12px 20px calc(24px + env(safe-area-inset-bottom))!important}
+html[data-rd] .stage-sheet .sheethead{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px;margin-top:10px}
+html[data-rd] .stage-sheet .sheethead .iconbtn{width:44px!important;height:44px!important;border-radius:50%!important;background:#F1F2F6!important;box-shadow:none!important;color:#3A3D50!important;flex:none}
+html[data-rd] .stage-sheet .sh-info{flex:1}
+html[data-rd] .stage-sheet .sh-info b{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#EEEBFF;color:#4B3BC9;font-size:13px;font-weight:700}
+html[data-rd] .stage-sheet .sh-info small{display:block;margin-top:4px;font-size:12px;color:#686C7E}
+html[data-rd] .stage-sheet h2{font-size:24px!important;font-weight:900!important;margin:8px 0 0!important;line-height:1.3}
+html[data-rd] .stage-sheet>p.sub{font-size:13px;color:#5F6375;margin-top:3px}
+html[data-rd] .stage-sheet .ccard{margin-top:14px!important;background:#F4F2FF!important;border:0!important;border-radius:20px!important;padding:14px!important;display:flex;flex-direction:column;gap:8px;box-shadow:none!important}
+html[data-rd] .stage-sheet .ccard .k{font-size:12px!important;font-weight:700;color:#6B5BEF!important;background:transparent!important;padding:0!important}
+html[data-rd] .stage-sheet .ccard h3{font-size:15px!important;font-weight:900!important;color:#3B2DB8!important;margin:0!important}
+html[data-rd] .stage-sheet .ccard .blk{background:#fff!important;border:0!important;border-radius:14px!important;padding:11px 13px!important;margin:0!important}
+html[data-rd] .stage-sheet .ccard .blk b{font-size:13px!important;font-weight:900!important;color:#4B3BC9!important}
+html[data-rd] .stage-sheet .ccard .blk p{font-size:14px!important;line-height:1.5!important;margin-top:2px!important;color:#1E2030}
+html[data-rd] .stage-sheet .ccard .foot{font-size:13px;color:#4B3BC9;background:transparent!important;border:0!important;padding:0 2px!important}
+html[data-rd] .stage-sheet .tierlist{margin-top:14px!important;display:flex;flex-direction:column;gap:9px}
+html[data-rd] .stage-sheet .tierrow{display:flex!important;align-items:center;gap:12px;padding:12px 14px!important;border-radius:18px!important;border:2px solid #ECEDF3!important;background:#fff!important;box-shadow:none!important;min-height:66px;text-align:left}
+html[data-rd] .stage-sheet .tierrow .orb{width:40px!important;height:40px!important;border-radius:50%!important;color:#fff!important;font-weight:900!important;display:flex!important;align-items:center;justify-content:center;flex:none;font-size:16px!important}
+html[data-rd] .stage-sheet .tierrow.t1 .orb{background:#18B47B!important;box-shadow:0 3px 0 #0F8A5C!important}
+html[data-rd] .stage-sheet .tierrow.t2 .orb{background:#9AA3B5!important;box-shadow:0 3px 0 #7A8397!important}
+html[data-rd] .stage-sheet .tierrow.t3 .orb{background:#F0B323!important;box-shadow:0 3px 0 #C98A00!important}
+html[data-rd] .stage-sheet .tierrow .tl{flex:1;min-width:0}
+html[data-rd] .stage-sheet .tierrow .tl b{font-size:15px!important;font-weight:700!important;color:#1E2030!important}
+html[data-rd] .stage-sheet .tierrow .tl span{display:block;font-size:12.5px!important;color:#5F6375!important}
+html[data-rd] .stage-sheet .tierrow .ts{flex:none;display:inline-flex;align-items:center;height:42px;padding:0 14px;border-radius:14px;font-size:14px!important;font-weight:700!important;background:#6B5BEF!important;color:#fff!important;box-shadow:0 4px 0 #4F3FD0!important}
+html[data-rd] .stage-sheet .tierrow.done .ts{background:#fff!important;color:#4B3BC9!important;border:2px solid #E3E0F7;box-shadow:0 3px 0 #E3E0F7!important}
+html[data-rd] .stage-sheet .tierrow.locked .ts,html[data-rd] .stage-sheet .tierrow.soon .ts{background:transparent!important;color:#A3A6B6!important;box-shadow:none!important;padding:0 4px}
+html[data-rd] .stage-sheet .tierrow[disabled]{opacity:1!important}
+html[data-rd] .stage-sheet .sheetfoot .btn{min-height:52px!important}
+
+/* ===== 오늘의 퀘스트 (시안 04) ===== */
+html[data-rd] .kq-page .kq-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.lk-quest-page{padding:4px 2px 110px!important}
+.lk-qhead{display:flex;align-items:center;gap:6px;padding:6px 0 0}
+.lk-qhead h1{font-size:20px!important;font-weight:900!important;margin:0!important}
+.lk-ib-plain{background:transparent!important;box-shadow:none!important}
+.lk-qhero{margin-top:12px;border-radius:26px;background:#FFF6DB;padding:20px;display:flex;align-items:center;gap:16px}
+.lk-qhero p{margin:0}
+.lk-qhero-ic{width:70px;height:70px;border-radius:22px;background:#FFC531;color:#6B4500;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #E0A100;flex:none}
+.lk-qh1{font-size:18px;font-weight:900}
+.lk-qh2{font-size:14px;color:#6B4D00;margin-top:4px!important;line-height:1.5}
+.lk-qtime{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 2px 0;font-size:13px;font-weight:700;color:#686C7E}
+.lk-qlive{margin-left:auto;font-weight:700;color:#4B3BC9}
+.lk-qlist{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.lk-qrow{padding:16px;display:flex;gap:14px;align-items:center}
+.lk-qri{width:48px;height:48px;border-radius:16px;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.lk-qrt{flex:1;min-width:0}.lk-qrt b{font-size:15px;line-height:1.4;display:block}
+.lk-qrp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:700;color:#686C7E}
+.lk-qrb{flex:1;height:10px;border-radius:99px;background:#ECEDF3;overflow:hidden}.lk-qrb i{display:block;height:100%;border-radius:99px}
+.lk-qrx{font-size:13px;font-weight:900;color:#4B3BC9;background:#EEEBFF;border-radius:10px;padding:5px 8px;flex:none}
+.lk-qrx.ok{color:#0B7A51;background:#E7F8F0}
+.lk-qnote{font-size:12.5px;color:#686C7E;line-height:1.55;margin:14px 2px 0!important}
+html[data-rd] .lk-qgo{width:100%;margin-top:18px;min-height:56px!important}
+
+/* 4지선다: 고른 보기 (확인 전) */
+html[data-rd] #quizScreen .opt.lk-sel{border-color:#6B5BEF!important;background:#F4F2FF!important;color:#3B2DB8!important}
+html[data-rd] #quizScreen .opt.lk-sel .n{background:#6B5BEF!important;color:#fff!important}
+.lk-mc-foot{margin-top:14px;position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3}

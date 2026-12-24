@@ -145,7 +145,70 @@
     cell.parentNode.insertBefore(card, cell.nextSibling);
   }
 
+  /* ===== 오늘의 퀘스트 (시안 04) ===== */
+  var Q_COL = ['#18B47B', '#6B5BEF', '#F0A41E'];
+  var Q_ICO = ['<path d="M5 12.5l4.5 4.5L19 7.5"/>', '<path d="M4 6h16M4 12h16M4 18h10"/>', '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6L3.4 9.3l6-.7z"/>'];
+  function renderQuestLook(){
+    var now = Date.now(), s = kqRead(now), done = 0;
+    for(var i = 0; i < KQ_GOALS.length; i++) if(s.counts[i].length >= KQ_GOALS[i]) done++;
+    var d = new Date(now), nx = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 4, 0, 0); if(nx.getTime() <= now) nx = new Date(nx.getTime() + 86400000);
+    var left = Math.max(0, Math.round((nx.getTime() - now) / 60000));
+    var h = '<div class="wrap lk-quest-page">' +
+      '<div class="lk-qhead"><button type="button" class="lk-ib lk-ib-plain" data-act="winter-quest-close" aria-label="돌아가기">' + ic('<path d="M15 5l-7 7 7 7"/>') + '</button><h1 id="kq-heading" tabindex="-1">오늘의 퀘스트</h1></div>' +
+      '<div class="lk-qhero"><span class="lk-qhero-ic">' + ic(I.gift, 36) + '</span><div><p class="lk-qh1">' + KQ_GOALS.length + '개 중 ' + done + '개 끝!</p><p class="lk-qh2">끝낸 퀘스트만큼 XP를 더 받아요.<br>새벽 4시에 새로 시작해요.</p></div></div>' +
+      '<div class="lk-qtime">' + ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 18) + '<span>남은 시간 ' + Math.floor(left / 60) + '시간 ' + (left % 60) + '분</span><span class="lk-qlive" id="kq-live" role="timer">' + esc(kqStatus(s, now)) + '</span></div>' +
+      '<div class="lk-qlist">' + KQ_LABELS.map(function(name, i){
+        var tot = KQ_GOALS[i], cur = Math.min(tot, s.counts[i].length), ok = cur >= tot;
+        return '<div class="lk-card lk-qrow"><span class="lk-qri" style="background:' + Q_COL[i] + '">' + ic(Q_ICO[i], 24) + '</span>' +
+          '<span class="lk-qrt"><b>' + esc(name) + '</b><span class="lk-qrp"><span class="lk-qrb"><i style="width:' + Math.round(cur * 100 / tot) + '%;background:' + Q_COL[i] + '"></i></span><span>' + cur + '/' + tot + '</span></span></span>' +
+          '<span class="lk-qrx' + (ok ? ' ok' : '') + '">XP ×' + KQ_RATES[i] + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="lk-qnote">' + (s.pending ? '3배 선물이 예약됐어요. 다음 학습일에 앱을 다시 열면 시작돼요. ' : '') + '보상은 받은 뒤 10분 동안 정답·회차 완료 XP에 붙어요. 나의 XP ' + (xp() + s.extra) + ' (퀘스트 보너스 ' + s.extra + ')</p>' +
+      '<button type="button" class="btn primary lk-qgo" data-act="winter-quest-close">퀘스트 하러 가기</button>' +
+      '</div>';
+    return '<div class="kq-page"><section class="kq-panel" data-kq-day="' + kqDay(now) + '" aria-labelledby="kq-heading">' + h + '</section></div>';
+  }
+
+  /* ===== 4지선다: 보기를 고른 뒤 확인을 눌러야 채점 (Nam 12-25 "시범처럼 바꾸기") ===== */
+  var mcPass = false;
+  function mcItem(){
+    try{ var it = currentItem(); if(!it || last || state.view !== 'quiz') return null; if(it.type === 'dialog' || it.type === 'radio') return null; return it; }catch(e){ return null; }
+  }
+  function mcSetup(){
+    if(!designOn() || !mcItem()) return;
+    var opts = document.querySelector('#quizScreen .qcard .opts');
+    if(!opts || opts.closest('#qAsk') || !opts.querySelector('.opt[data-act="answer"]:not([disabled])')) return;
+    if(opts.parentNode.querySelector('.lk-mc-foot')) return;
+    var f = document.createElement('div'); f.className = 'lk-mc-foot';
+    f.innerHTML = '<button type="button" class="btn primary lk-mc-check" disabled>확인</button>';
+    opts.parentNode.insertBefore(f, opts.nextSibling);
+  }
+  window.addEventListener('click', function(e){
+    if(mcPass || !designOn()) return;
+    var t = e.target && e.target.closest ? e.target.closest('#quizScreen .qcard .opts .opt[data-act="answer"], .lk-mc-check') : null;
+    if(!t || !mcItem()) return;
+    if(t.closest('#qAsk')) return;
+    if(t.classList.contains('lk-mc-check')){
+      e.preventDefault(); e.stopPropagation();
+      var sel = document.querySelector('#quizScreen .qcard .opts .opt.lk-sel');
+      if(!sel) return;
+      mcPass = true; try{ sel.click(); } finally { mcPass = false; }
+      return;
+    }
+    if(t.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    Array.prototype.forEach.call(document.querySelectorAll('#quizScreen .qcard .opts .opt.lk-sel'), function(o){ o.classList.remove('lk-sel'); o.removeAttribute('aria-pressed'); });
+    t.classList.add('lk-sel'); t.setAttribute('aria-pressed', 'true');
+    var b = document.querySelector('.lk-mc-check'); if(b) b.disabled = false;
+    try{ if(typeof soundTick === 'function') soundTick(); }catch(e2){}
+  }, true);
+
   function boot(){
+    if(typeof window.renderWinterQuest === 'function' && !window.renderWinterQuest.__lk){
+      var oq = window.renderWinterQuest;
+      var wq = function(){ if(!designOn()) return oq.apply(this, arguments); try{ return renderQuestLook(); }catch(e){ return oq.apply(this, arguments); } };
+      wq.__lk = true; window.renderWinterQuest = wq;
+    }
     if(typeof window.courseBarHTML === 'function' && !window.courseBarHTML.__lk){
       var ob = window.courseBarHTML;
       var wb = function(){ var o = ob.apply(this, arguments); if(!designOn()) return o; try{ return mapBarLook(o); }catch(e){ return o; } };
@@ -153,7 +216,7 @@
     }
     if(typeof window.render === 'function' && !window.render.__lkAfter){
       var or = window.render;
-      var wr = function(){ var r = or.apply(this, arguments); try{ mapNowCard(); }catch(e){} return r; };
+      var wr = function(){ var r = or.apply(this, arguments); try{ mapNowCard(); }catch(e){} try{ mcSetup(); }catch(e){} return r; };
       wr.__lkAfter = true; wr.__rdMotion = or.__rdMotion; window.render = wr;
     }
     if(typeof window.renderHome !== 'function' || window.renderHome.__lk) return;
