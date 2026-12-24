@@ -214,7 +214,7 @@
       var an = g.animate([
         { transform: "translate(0,0) scale(1)", opacity: 1 },
         { transform: "translate(" + (gx * .5) + "px," + (gy * .5 - 28) + "px) scale(1.08)", opacity: 1, offset: .55 },
-        { transform: "translate(" + gx + "px," + gy + "px) scale(.9)", opacity: .6 }
+        { transform: "translate(" + gx + "px," + gy + "px) scale(" + Math.min(1, tr.width / pf.rect.width) + "," + Math.min(1, tr.height / pf.rect.height) + ")", opacity: .7 }
       ], { duration: 380, easing: "cubic-bezier(.3,.9,.4,1)" });
       var done = function(){ if(g.parentNode) g.remove(); target.style.visibility = ""; if(target.animate) target.animate([{ transform: "scale(.85)" }, { transform: "scale(1.06)", offset: .6 }, { transform: "none" }], { duration: 260, easing: "ease-out" }); };
       an.onfinish = done; setTimeout(function(){ if(g.parentNode) done(); }, 700);
