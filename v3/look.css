@@ -241,3 +241,41 @@ html[data-rd] .lk-qgo{width:100%;margin-top:18px;min-height:56px!important}
 html[data-rd] #quizScreen .opt.lk-sel{border-color:#6B5BEF!important;background:#F4F2FF!important;color:#3B2DB8!important}
 html[data-rd] #quizScreen .opt.lk-sel .n{background:#6B5BEF!important;color:#fff!important}
 .lk-mc-foot{margin-top:14px;position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3}
+
+/* ===== 문제 화면 위 줄 (시안 05) ===== */
+html[data-rd] #quizScreen .qhead{align-items:center!important;gap:8px!important}
+html[data-rd] #quizScreen .qhead .meta,html[data-rd] #quizScreen .qhead>.chip.plain:not(#heartChip){display:none!important}
+html[data-rd] #quizScreen .qhead .bar{flex:1;margin:0!important;height:12px!important}
+html[data-rd] #quizScreen .qhead .bar i{height:12px!important}
+html[data-rd] #quizScreen .qhead .bar::after{top:2px;height:3px}
+html[data-rd] #quizScreen .qhead #heartChip>b{display:none!important}
+html[data-rd] #quizScreen .qhead #heartChip{display:flex;align-items:center;gap:4px;font-size:13px}
+.lk-hn{display:flex;align-items:center;gap:3px;color:#D9434A;font-weight:700;font-size:16px}
+.lk-qgear{width:40px!important;height:40px!important;color:#3A3D50}
+.lk-qline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px 6px;font-size:13px;font-weight:700;color:#686C7E}
+.lk-qline span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-rd] #quizScreen .qtop{display:none!important}
+
+/* ===== 채점 판 (시안 18·19) ===== */
+html[data-rd] .fb.fx-sheet .badge{width:48px!important;height:48px!important;font-size:22px!important;box-shadow:0 4px 0 #0F8A5C!important}
+html[data-rd] .fb.fx-sheet.wrong .badge{box-shadow:0 4px 0 #B8353A!important}
+html[data-rd] .fb.fx-sheet .head .winter-sr-only{font-size:22px!important}
+html[data-rd] .fb.fx-sheet .head{flex-wrap:wrap}
+html[data-rd] .fb.fx-sheet .head .gain{font-size:14px!important;font-weight:700}
+html[data-rd] .fb.fx-sheet .fx-sheet-row .expbtn{flex:1!important}
+html[data-rd] .fb.fx-sheet .fx-sheet-row .fb-next{flex:1.4!important}
+
+/* ===== 결과 (시안 20) ===== */
+.lk-rport{position:relative;width:170px;height:170px;margin:10px auto 0;border-radius:50%;background:#EEEBFF;display:flex;align-items:center;justify-content:center}
+.lk-rport .score-portrait,.lk-rport .winter-result-art{width:146px!important;max-height:160px;margin:0!important}
+.lk-rscore{position:absolute;right:-6px;bottom:6px;background:#FFC531;color:#5A3A00;font-weight:900;border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 #E0A100}
+.lk-rstars{display:flex;justify-content:center;gap:6px;margin-top:16px}
+html[data-rd] .resultcard h2{margin-top:8px!important}
+html[data-rd] .resultcard .rline{font-size:14px!important;color:#5F6375!important}
+html[data-rd] .resultcard .winter-stat{flex-direction:column!important;background:#fff!important;border:0!important;box-shadow:0 1px 2px rgba(30,32,48,.05),0 6px 16px rgba(30,32,48,.05)!important;padding:12px 6px!important}
+html[data-rd] .resultcard .winter-stat small{font-size:12px!important;color:#5F6375!important;font-weight:500!important}
+html[data-rd] .resultcard .winter-stat strong{color:var(--wstat)!important;font-size:22px!important}
+html[data-rd] .resultcard .rstats{gap:6px!important}
+html[data-rd] .resultbtns{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important;margin-top:22px}
+html[data-rd] .resultbtns>.btn{margin:0!important;min-height:54px!important}
+html[data-rd] .resultbtns>.btn.primary,html[data-rd] .resultbtns>.btn:last-child,html[data-rd] .resultbtns>.btn[disabled]{grid-column:1/-1}

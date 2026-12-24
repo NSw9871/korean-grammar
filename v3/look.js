@@ -203,6 +203,52 @@
     try{ if(typeof soundTick === 'function') soundTick(); }catch(e2){}
   }, true);
 
+  /* ===== 문제 화면 위 줄 · 채점 판 · 결과 (시안 05~19, 20~21) ===== */
+  var HEART_S = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.7-8-10.6A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.5c0 5.9-8 10.6-8 10.6z" fill="#E5484D"/></svg>';
+  function quizPost(){
+    if(!designOn() || state.view !== 'quiz' || !run) return;
+    var qs = document.getElementById('quizScreen'); if(!qs || qs.getAttribute('data-lk')) return;
+    var head = qs.querySelector('.qhead'), bar = document.getElementById('qBar');
+    if(!head || !bar) return;
+    qs.setAttribute('data-lk', '1');
+    var back = head.querySelector('[data-act="quit"]');
+    if(back) back.innerHTML = ic('<path d="M6 6l12 12M18 6L6 18"/>', 24);
+    var meta = head.querySelector('.meta');
+    head.insertBefore(bar, meta || null);
+    var hc = document.getElementById('heartChip');
+    if(hc){ var n = heartsNow(); var x = document.createElement('span'); x.className = 'lk-hn'; x.innerHTML = HEART_S + '<b>' + n + '</b>'; hc.insertBefore(x, hc.firstChild); }
+    var g = document.createElement('button'); g.type = 'button'; g.className = 'lk-ib lk-ib-plain lk-qgear'; g.setAttribute('data-rd', 'settings'); g.setAttribute('aria-label', '설정'); g.innerHTML = ic(I.gear);
+    head.appendChild(g);
+    var m = STAGE_BY_ID[run.stageId], line = document.createElement('div'); line.className = 'lk-qline';
+    var left = m ? (m.topic === 'special' ? esc(m.title) : esc(courseInfo(m.topic).name.replace('·바른 문장', '')) + ' · ' + LV_NAMES[m.level] + ' ' + stageNo(m) + '단계') + ' · ' + run.round + '회차' : '';
+    line.innerHTML = '<span>' + left + '</span><span>' + Math.min(run.i + 1, run.len) + ' / ' + run.len + '</span>';
+    head.parentNode.insertBefore(line, head.nextSibling);
+    /* 채점 판 글씨 */
+    var fb = qs.querySelector('.fb.fx-sheet') || qs.querySelector('.fb');
+    if(fb && last){
+      var ok = fb.classList.contains('correct');
+      var t = fb.querySelector('.head .winter-sr-only'); if(t) t.textContent = ok ? '정답이에요!' : '아쉬워요';
+      var gn = fb.querySelector('.head .gain');
+      if(gn && ok && run.streak >= 2 && gn.textContent.indexOf('연속') < 0) gn.textContent += ' · ' + run.streak + '문제 연속 정답';
+      var nx = fb.querySelector('.fb-next'); if(nx && nx.textContent.trim() === '다음') nx.textContent = '계속하기';
+    }
+  }
+  function resultPost(){
+    if(!designOn() || state.view !== 'result') return;
+    var rc = document.querySelector('#screen .resultcard'); if(!rc || rc.getAttribute('data-lk')) return;
+    rc.setAttribute('data-lk', '1');
+    var pctEl = rc.querySelector('.rpct'), pct = pctEl ? parseInt(pctEl.textContent, 10) || 0 : 0;
+    var por = rc.querySelector('.score-portrait, .winter-result-art, .kgav-result');
+    var wrap = document.createElement('div'); wrap.className = 'lk-rport';
+    if(por){ por.parentNode.insertBefore(wrap, por); wrap.appendChild(por); }
+    else rc.insertBefore(wrap, rc.firstChild);
+    var badge = document.createElement('span'); badge.className = 'lk-rscore'; badge.textContent = pct + '점'; wrap.appendChild(badge);
+    var stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0, sh = '';
+    for(var i = 0; i < 3; i++) sh += '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.1l-5.7 3 1.2-6.3L2.9 9.4l6.3-.8z" fill="' + (i < stars ? '#FFC531' : '#E4E5EE') + '" stroke="' + (i < stars ? '#E0A100' : '#CFD1DD') + '" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    var st = document.createElement('div'); st.className = 'lk-rstars'; st.setAttribute('aria-label', '별 ' + stars + '개'); st.innerHTML = sh;
+    wrap.parentNode.insertBefore(st, wrap.nextSibling);
+  }
+
   function boot(){
     if(typeof window.renderWinterQuest === 'function' && !window.renderWinterQuest.__lk){
       var oq = window.renderWinterQuest;
@@ -216,7 +262,7 @@
     }
     if(typeof window.render === 'function' && !window.render.__lkAfter){
       var or = window.render;
-      var wr = function(){ var r = or.apply(this, arguments); try{ mapNowCard(); }catch(e){} try{ mcSetup(); }catch(e){} return r; };
+      var wr = function(){ var r = or.apply(this, arguments); try{ mapNowCard(); }catch(e){} try{ quizPost(); }catch(e){} try{ mcSetup(); }catch(e){} try{ resultPost(); }catch(e){} return r; };
       wr.__lkAfter = true; wr.__rdMotion = or.__rdMotion; window.render = wr;
     }
     if(typeof window.renderHome !== 'function' || window.renderHome.__lk) return;
