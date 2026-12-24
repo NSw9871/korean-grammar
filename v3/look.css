@@ -110,3 +110,7 @@ html[data-rd] .resultcard .winter-stats{gap:10px!important}
 html[data-rd] .resultcard .winter-stat{display:flex!important;flex-direction:column-reverse;border:2px solid #E4E3EE!important;border-radius:16px!important;box-shadow:none!important;padding:10px 4px 8px!important}
 html[data-rd] .resultcard .winter-stat small{background:transparent!important;color:#6E6B85!important;padding:0!important;font-size:13px!important;font-weight:700!important}
 html[data-rd] .resultcard .winter-stat strong{color:#6B5BEF!important;padding:0 0 2px!important;font-size:26px!important}
+
+/* 카드 배열: 답 줄에 놓인 카드도 흰 입체 카드 (채점하면 초록·빨강) */
+html[data-rd] #quizScreen .tray .placed:not(.right):not(.wrong){background:#fff!important;color:var(--lk-ink)!important;border:2px solid var(--lk-line)!important;border-bottom-width:4px!important;box-shadow:none!important}
+html[data-rd] #quizScreen .tray.fx-cleared .placed{background:var(--lk-g)!important;color:#fff!important;border-color:var(--lk-g)!important}
