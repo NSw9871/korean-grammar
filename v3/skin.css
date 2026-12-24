@@ -132,3 +132,9 @@ html[data-sk] .tt-fab{bottom:auto;top:120px;left:auto;right:12px}
 #sk .sk-ph{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 /* 화면 읽기 프로그램용 숨김 글 */
 #sk .sk-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* 12-25 새 화면 움직임 */
+.sk-combo{position:fixed;transform:translateX(-50%);z-index:65;pointer-events:none;background:#FFF1E0;color:#B5530A;font-weight:900;font-size:14px;border-radius:14px;padding:6px 12px;box-shadow:0 6px 16px rgba(181,83,10,.18);animation:sk-combo 1.3s ease forwards}
+@keyframes sk-combo{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}30%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+#sk .sk-hl{background:linear-gradient(transparent 58%,#FFE58A 58%) no-repeat 0 0/0% 100%;transition:background-size .7s ease}
+#sk .sk-hl.go{background-size:100% 100%}
+html[data-calm] .sk-combo{animation:none;opacity:0}
