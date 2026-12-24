@@ -1,0 +1,34 @@
+/* 3차 베타 움직임 (motion.js와 짝). 움직임 줄이기(html[data-calm], 기기 설정)일 때는 모두 쉼 */
+.rd-pop{animation:rdpop .42s cubic-bezier(.3,1.7,.5,1)}
+@keyframes rdpop{40%{transform:scale(1.07)}}
+.rd-shake{animation:rdshake .45s ease-in-out}
+@keyframes rdshake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.rd-flash{animation:rdflash .6s ease-out}
+@keyframes rdflash{0%{box-shadow:0 0 0 0 rgba(24,180,123,.55)}40%{transform:scale(1.05)}100%{box-shadow:0 0 0 14px rgba(24,180,123,0)}}
+#qBar i.rd-seg-ok{animation:rdseg .5s cubic-bezier(.3,1.8,.5,1)}
+#qBar i.rd-seg-bad{animation:rdshake .4s}
+@keyframes rdseg{40%{transform:scaleY(1.9)}}
+.rd-combo{position:fixed;z-index:70;transform:translateX(-50%);pointer-events:none;font:900 15px/1 "Noto Sans KR",sans-serif;color:#6B5BEF;background:#fff;border-radius:99px;padding:7px 14px;box-shadow:0 6px 16px rgba(107,91,239,.25);animation:rdcombo 1.25s ease-out forwards}
+@keyframes rdcombo{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}22%{opacity:1;transform:translate(-50%,0) scale(1.18)}40%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+#quizScreen .qcard.rd-in{animation:rdin .42s cubic-bezier(.2,.9,.3,1.08)}
+@keyframes rdin{from{transform:translateX(70px);opacity:0}to{transform:none;opacity:1}}
+/* 카드 배열: 빈 자리 */
+#quizScreen .chips .rd-hole{color:transparent!important;background:#E6E4F0!important;border-color:#E6E4F0!important;box-shadow:none!important;pointer-events:none;cursor:default}
+html[data-rd] #quizScreen .tray.fx-cleared .placed{background:#18B47B!important;box-shadow:0 3px 0 #0F8A5C!important}
+/* 해설 형광펜 */
+.fb .exp .rd-hl{background-image:linear-gradient(#FFD45E,#FFD45E);background-repeat:no-repeat;background-position:0 88%;background-size:0% 38%;transition:background-size .7s ease-in-out;text-decoration:none}
+.fb .exp .rd-hl.rd-hl-go{background-size:100% 38%}
+/* 만점 축하 */
+.rd-party{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
+.rd-party i{position:absolute;left:50%;top:40%;width:12px;height:12px;border-radius:3px;animation:rdparty 1.9s cubic-bezier(.2,.8,.4,1) forwards}
+@keyframes rdparty{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}55%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 180px)) rotate(var(--r));opacity:0}}
+.rd-perfect{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 44px/1 "Noto Sans KR",sans-serif;color:#6B5BEF;text-shadow:0 4px 0 #fff,0 0 24px #fff;animation:rdbig 1.9s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes rdbig{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.15)}50%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+/* 캐릭터 반응을 조금 더 크게 */
+html[data-rd] .fx-ask .fx-hop{animation:rdcheer .8s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes rdcheer{30%{transform:translateY(-16px) rotate(-6deg) scale(1.06)}60%{transform:translateY(0) rotate(4deg)}80%{transform:rotate(-2deg)}}
+html[data-rd] .fx-ask .fx-shake{animation:rdsad .6s ease-in-out both}
+@keyframes rdsad{20%,60%{transform:translateX(-5px) rotate(-5deg)}40%,80%{transform:translateX(5px) rotate(5deg)}}
+html[data-calm] .rd-pop,html[data-calm] .rd-shake,html[data-calm] .rd-flash,html[data-calm] #qBar i,html[data-calm] .rd-combo,html[data-calm] .qcard.rd-in{animation:none!important}
+html[data-calm] .fb .exp .rd-hl{transition:none}
+@media(prefers-reduced-motion:reduce){.rd-pop,.rd-shake,.rd-flash,#qBar i,.rd-combo,#quizScreen .qcard.rd-in,.rd-party i,.rd-perfect{animation:none!important}.fb .exp .rd-hl{transition:none}}
