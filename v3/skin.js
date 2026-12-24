@@ -533,42 +533,13 @@ function resultView(){
   return h;
 }
 
-/* ---------- 미니게임 (시안 17~22) — 낱말은 앱의 미니게임 낱말 묶음, XP는 앱의 미니게임 XP(하루 3번)로 ---------- */
+/* ---------- 미니게임 고르기 (시안 17) — 게임은 앱의 예전 미니게임(mg2.js)을 그대로 연다 ---------- */
 var GT = { pos: '품사', morph: '형태소', syn: '문장 성분' };
-var GKEY = { relay: 'relay', claw: 'claw', mole: 'mole', mem: 'mem', cookie: 'pet' };
-var G = null;
 function gctx(){
   if(!SK.gctx){ var tp = state.topic; SK.gctx = { level: state.level || 1, topic: GT[tp] ? tp : 'pos' }; }
   return SK.gctx;
 }
-function gprof(){ var c = gctx(); try{ return mgProfile(c.level, c.topic, doneChapters(c.level, c.topic)); }catch(e){ return { xpMul: 1 }; } }
-function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
-function gpool(){ var c = gctx(); var p = []; try{ p = mgPoolOf(c); }catch(e){} return (p || []).filter(function(x){ return x && x.w && x.ans; }); }
-function gq(n){
-  var pool = gpool(), it = pick(pool), ans = {};
-  pool.forEach(function(x){ ans[x.ans] = 1; });
-  var others = shuffle(Object.keys(ans).filter(function(a){ return a !== it.ans; })).slice(0, (n || 3) - 1);
-  return { w: it.w, ans: it.ans, opts: shuffle(others.concat([it.ans])) };
-}
 function gUsed(k){ try{ return mgDailyUsed(k); }catch(e){ return 0; } }
-function gHead(title, chipTxt, chipCol, icon){
-  return '<div style="display:flex;align-items:center;gap:8px;padding:14px 12px 0"><a data-sk="g-quit" role="button" tabindex="0" class="sk-ib" aria-label="게임 그만하기" style="cursor:pointer">' + IC(11) + '</a><h1 style="flex:1;font-size:18px;font-weight:900">' + title + '</h1><span class="sk-card" style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;font-weight:900;font-size:15px;color:' + chipCol + '">' + IC(icon) + '<span data-gt>' + chipTxt + '</span></span></div>';
-}
-/* 게임이 끝나면 한 번만 XP를 준다 (앱의 미니게임 XP 규칙: 게임마다 하루 3번) */
-function gFinish(base){
-  if(!G || G.paid) return;
-  G.paid = true;
-  var amt = Math.round((base || 0) * (gprof().xpMul || 1));
-  var r = { granted: 0, limited: false };
-  try{ r = mgGrantXP(GKEY[G.g], amt, 3); }catch(e){}
-  G.xp = r.granted; G.limited = r.limited && amt > 0;
-  try{ soundFinish(); }catch(e){}
-}
-function gEnd(msg, sub, mood){
-  var xpLine = G.xp ? '+' + G.xp + ' XP를 받았어요' : G.limited ? '이 게임의 오늘 XP 3번을 다 받았어요' : '';
-  return '<div class="sk-sheetbg" style="background:rgba(24,24,40,.35)"></div><section class="sk-sheet" role="dialog" aria-modal="true" aria-label="게임 결과" style="text-align:center;padding:26px 20px 30px">' + face(P('seoyun', mood || 'joy', 'full'), 110, 'margin:0 auto;animation:sk-pop .4s;object-position:50% 8%') + '<h1 style="font-size:24px;font-weight:900;margin-top:14px">' + msg + '</h1><p class="sk-sub" style="margin-top:6px;font-size:14px">' + sub + '</p>' + (xpLine ? '<p style="margin-top:8px;font-size:14px;font-weight:900;color:#9D6700">' + xpLine + '</p>' : '') + '<div style="display:flex;gap:10px;margin-top:20px"><button type="button" data-sk="g-quit" class="sk-btn sk-b-gho" style="flex:1">미니게임으로</button><button type="button" data-sk="g-again" class="sk-btn sk-b-pri" style="flex:1.3">다시 하기</button></div></section>';
-}
 var MGT = [['mole', '#FFE9E3', 35, '두더지 잡기', '#B33B2E', '미션 카드만 콩!'], ['mem', '#FFF1DB', 36, '짝 맞추기', '#9A5A00', '낱말과 답 짝 찾기'], ['relay', '#E2F6EA', 37, '고양이와 달리기', '#17784A', '고양이와 1:1 대결'], ['pet', '#E6F0FF', 38, '도토리 행운 쿠키', '#1F5FAF', '쓰다듬고 행운 뽑기'], ['claw', '#F1E9FF', 39, '인형 뽑기', '#6236B8', '미션 인형을 집어라']];
 function mgTier(g, lv, tp){ var v = parseInt(localStorage.getItem('kgchk_v3.v1.mg2.tier.' + g + '.' + lv + '.' + (tp === 'special' || !tp ? 'pos' : tp)) || '0', 10); return isNaN(v) ? 0 : Math.max(0, Math.min(5, v)); }
 function mgStars(n, size){ var h = ''; for(var i = 0; i < 5; i++) h += '<svg width="' + (size || 12) + '" height="' + (size || 12) + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="' + (i < n ? '#FFC531' : '#DCDDE6') + '"/></svg>'; return '<span style="display:inline-flex;gap:1px;vertical-align:middle">' + h + '</span>'; }
@@ -589,120 +560,6 @@ function gamesView(){
 function openMG(g, ctx){
   if(!window.MG2){ sktoast('미니게임을 불러오지 못했어요'); return; }
   try{ MG2.open(g || '', ctx || gctx(), false); }catch(e){ sktoast('미니게임을 열지 못했어요'); }
-}
-function gt(t){ var e = box.querySelector('[data-gt]'); if(e) e.textContent = t; }
-function stopGame(){ if(G){ clearInterval(G.tick); clearInterval(G.clock); G.tick = G.clock = null; } }
-function startGame(g){
-  stopGame();
-  if(!gpool().length){ sktoast('이 수준·주제의 게임 낱말을 불러오지 못했어요'); return; }
-  G = { g: g, score: 0, over: false, paid: false };
-  if(g === 'relay'){ G.me = 0; G.cat = 0; G.q = gq(3); G.left = 10; G.tick = setInterval(function(){ if(!G || G.over) return; var full = false; G.left--; G.catT = (G.catT || 0) + 1; if(G.catT >= 4){ G.catT = 0; G.cat++; full = true; } if(G.left <= 0){ G.left = 10; G.q = gq(3); full = true; } if(G.cat >= 5){ G.over = 'lose'; gFinish(G.score >= 3 ? 5 : 0); full = true; } if(full) skDraw(); else gt(G.left + '초'); }, 1000); }
-  if(g === 'claw'){ G.chances = 3; clawRound(); }
-  if(g === 'mole'){ G.time = 30; G.combo = 0; G.mission = pick(Object.keys(gpool().reduce(function(o, x){ o[x.ans] = 1; return o; }, {}))); G.holes = [null, null, null, null, null, null, null, null, null]; G.tick = setInterval(moleTick, 1100); G.clock = setInterval(function(){ if(!G || G.over) return; G.time--; if(G.time <= 0){ G.over = 'end'; gFinish(G.score >= 60 ? 10 : G.score >= 30 ? 8 : G.score > 0 ? 5 : 0); stopGame(); skDraw(); } else gt('0:' + pad2(G.time)); }, 1000); moleTick(); }
-  if(g === 'mem'){ var pool = shuffle(gpool()), seen = {}, pairs = []; pool.forEach(function(x){ if(pairs.length < 6 && !seen[x.ans] && !seen[x.w]){ seen[x.ans] = 1; seen[x.w] = 1; pairs.push(x); } }); G.cards = shuffle(pairs.reduce(function(a, x, i){ a.push({ t: x.w, k: i }); a.push({ t: x.ans, k: i }); return a; }, [])); G.open = []; G.found = {}; G.miss = 0; G.time = 0; G.clock = setInterval(function(){ if(G && !G.over){ G.time++; gt(Math.floor(G.time / 60) + ':' + pad2(G.time % 60)); } }, 1000); G.note = null; }
-  if(g === 'cookie'){ G.left = 3; G.stage = 0; G.q = gq(2); G.fortune = pick(['조사 하나가 문장을 살려 줄 거예요.', '오늘은 관형사처럼 남을 꾸며 주면 좋은 날이에요.', '부사처럼 꼭 필요한 곳에 힘을 보태 보세요.', '감탄사처럼 기쁜 소리를 낼 일이 생겨요.', '어미 하나 바꾸면 뜻이 달라지듯, 작은 변화가 큰 차이를 만들어요.']); }
-  SK.page = 'game'; SK.top = true; skDraw();
-}
-function clawRound(){ var pool = gpool(), keys = Object.keys(pool.reduce(function(o, x){ o[x.ans] = 1; return o; }, {})); G.mission = pick(keys); var right = shuffle(pool.filter(function(x){ return x.ans === G.mission; })).slice(0, 2), wrong = shuffle(pool.filter(function(x){ return x.ans !== G.mission; })).slice(0, 5 - right.length); G.dolls = shuffle(right.concat(wrong)); G.pos = 2; G.drop = false; G.msg = null; }
-function moleTick(){
-  if(!G || G.over || G.g !== 'mole') return;
-  var pool = gpool(), mis = pool.filter(function(p){ return p.ans === G.mission; });
-  G.holes = G.holes.map(function(x){ return x && x.age < 2 ? { w: x.w, ans: x.ans, age: x.age + 1 } : null; });
-  var free = G.holes.map(function(x, i){ return x ? -1 : i; }).filter(function(i){ return i >= 0; });
-  for(var k = 0; k < 2 && free.length; k++){ var i = free.splice(Math.floor(Math.random() * free.length), 1)[0]; var x = Math.random() < .45 && mis.length ? pick(mis) : pick(pool); G.holes[i] = { w: x.w, ans: x.ans, age: 0 }; }
-  skDraw();
-}
-var CATI = 32, STAR31 = 31;
-function gameView(){
-  if(!G) return gamesView();
-  var g = G.g, h = '', c = gctx();
-  var tw = c.topic === 'syn' ? '문장 성분' : c.topic === 'morph' ? '형태소 갈래' : '품사';
-  if(g === 'relay'){
-    h += '<div class="sk-ph" style="background:#EEF8F1">' + gHead('고양이와 달리기', G.left + '초', '#17784A', 27);
-    var lane = function(who){ var pos = who === 'me' ? G.me : G.cat, o = ''; for(var i = 0; i < 6; i++){ var goal = i === 5; o += '<span style="flex:1;height:56px;border-radius:14px;background:' + (goal ? '#FFF4D6' : '#FFFFFF') + ';display:flex;align-items:center;justify-content:center;position:relative">' + (i === pos ? (who === 'me' ? face(P('seoyun'), 46) : IC(CATI)) : goal ? '<span style="color:#C98A00">' + IC(STAR31) + '</span>' : '') + '</span>'; } return o; };
-    h += '<div style="padding:14px 18px 0;display:flex;flex-direction:column;gap:10px"><p class="sk-lbl" style="padding-left:4px">나</p><div style="display:flex;gap:6px;padding:6px;border-radius:18px;background:#D4F0DE">' + lane('me') + '</div><p class="sk-lbl" style="padding-left:4px">고양이</p><div style="display:flex;gap:6px;padding:6px;border-radius:18px;background:#E4E5EE">' + lane('cat') + '</div></div>';
-    h += '<div class="sk-card" style="margin:18px 18px 0;padding:18px;text-align:center"><p class="sk-lbl">한 문제 맞히면 한 칸!</p><p style="font-size:24px;font-weight:900;margin-top:8px"><u>' + E(G.q.w) + '</u></p><p class="sk-sub" style="margin-top:4px">이 말의 ' + tw + '는?</p></div>';
-    h += '<div style="display:flex;flex-direction:column;gap:10px;padding:14px 18px 0">' + G.q.opts.map(function(o, i){ var cls = 'sk-opt' + (G.flash && G.flash.v === o ? (G.flash.ok ? ' sk-ok' : ' sk-no') : ''); return '<button class="' + cls + '" type="button" data-sk="r-ans" data-v="' + E(o) + '">' + key(i + 1) + '<span>' + E(o) + '</span></button>'; }).join('') + '</div>';
-    if(G.over) h += gEnd(G.over === 'win' ? '이겼어요!' : '고양이가 먼저 왔어요', '맞힌 문제 ' + G.score + '개', G.over === 'win' ? 'cheer' : 'sad');
-    h += '</div>';
-  }
-  if(g === 'claw'){
-    var bs = [8, 20, 6, 18, 78], cols = ['#FFC531', '#F0565B', '#2D9CDB', '#18B47B', '#9A5CF0'];
-    var dollX = function(i){ return [44, 120, 205, 280, 155][i]; };
-    h += '<div class="sk-ph" style="background:#F5F0FF">' + gHead('인형 뽑기', '남은 기회 ' + G.chances, '#6236B8', 19);
-    h += '<div class="sk-card" style="margin:14px 18px 0;padding:14px 16px;display:flex;align-items:center;gap:12px"><span style="width:42px;height:42px;border-radius:14px;background:#F1E9FF;color:#6236B8;display:flex;align-items:center;justify-content:center">' + IC(20) + '</span><div><p class="sk-lbl">미션</p><p style="font-size:17px;font-weight:900">‘' + E(G.mission) + '’ 인형을 집어라</p></div><span style="margin-left:auto;font-weight:900;color:#6236B8">' + G.score + '개</span></div>';
-    h += '<div style="margin:14px 18px 0;border-radius:30px;background:#8E5BE8;padding:14px;box-shadow:0 8px 0 #6236B8"><div style="position:relative;height:330px;max-width:330px;margin:0 auto;border-radius:20px;background:linear-gradient(#EAF6FF,#D8ECFF);overflow:hidden"><span style="position:absolute;left:0;right:0;top:0;height:10px;background:#B9C3D6"></span>';
-    h += '<div style="position:absolute;left:' + (dollX(G.pos) - 35) + 'px;top:' + (G.drop ? 190 : 6) + 'px;transition:left .3s,top .5s">' + IC(21) + '</div>';
-    G.dolls.forEach(function(x, i){ if(!x) return; var w = x.w.length > 2 ? 86 : 66; h += '<span style="position:absolute;left:' + (dollX(i) - w / 2) + 'px;bottom:' + bs[i] + 'px;width:' + w + 'px;height:66px;border-radius:33px;background:' + cols[i] + ';color:#fff;font-weight:900;font-size:' + (x.w.length > 2 ? 15 : 20) + 'px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)">' + E(x.w) + '</span>'; });
-    if(G.msg) h += '<div style="position:absolute;left:16px;right:16px;top:120px;text-align:center"><span class="sk-bub" style="display:inline-block;font-weight:900;font-size:16px;animation:sk-pop .3s">' + E(G.msg) + '</span></div>';
-    h += '</div></div>';
-    h += '<div style="display:flex;gap:10px;padding:22px 18px 0"><button type="button" data-sk="c-l" class="sk-btn sk-b-gho" aria-label="왼쪽으로" style="width:64px;padding:0">' + IC(22) + '</button><button type="button" data-sk="c-go" class="sk-btn sk-b-pri" style="flex:1">집기</button><button type="button" data-sk="c-r" class="sk-btn sk-b-gho" aria-label="오른쪽으로" style="width:64px;padding:0">' + IC(23) + '</button></div>';
-    if(G.over) h += gEnd('기회를 다 썼어요', '집은 인형 ' + G.score + '개', G.score ? 'joy' : 'sad');
-    h += '</div>';
-  }
-  if(g === 'mole'){
-    h += '<div class="sk-ph" style="background:#EAF6E6">' + gHead('두더지 잡기', '0:' + pad2(Math.max(0, G.time)), '#B33B2E', 27);
-    h += '<div class="sk-card" style="margin:14px 18px 0;padding:16px;display:flex;align-items:center;gap:12px;background:#fff"><span style="width:44px;height:44px;border-radius:14px;background:#FFE9E3;color:#B33B2E;display:flex;align-items:center;justify-content:center">' + IC(29) + '</span><div style="flex:1"><p class="sk-lbl">미션</p><p style="font-size:18px;font-weight:900">‘' + E(G.mission) + '’ 카드만 콩!</p></div></div>';
-    h += '<div style="display:flex;justify-content:space-between;padding:14px 22px 0"><span style="font-weight:900;font-size:18px">점수 ' + G.score + '</span><span style="font-weight:900;font-size:16px;color:#C9661A">' + (G.combo >= 2 ? G.combo + ' 콤보' : '') + '</span></div>';
-    h += '<div style="margin:12px 18px 0;border-radius:28px;background:#7BC86C;padding:18px 10px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)">' + G.holes.map(function(x, i){
-      return '<div data-sk="mole" data-i="' + i + '" role="button" tabindex="0" aria-label="' + (x ? E(x.w) : '빈 구멍') + '" style="position:relative;height:104px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer">' + (x ? '<div style="position:absolute;bottom:18px;display:flex;flex-direction:column;align-items:center;' + (x.age ? '' : 'animation:sk-pop .25s') + '"><span style="background:#fff;border:2px solid #E8E9F0;border-radius:10px;padding:2px 10px;font-weight:900;font-size:16px;margin-bottom:-6px;position:relative;z-index:1;white-space:nowrap">' + E(x.w) + '</span>' + IC(30) + '</div>' : '') + '<span style="width:92px;max-width:100%;height:30px;border-radius:50%;background:#5C3B26;box-shadow:inset 0 6px 0 rgba(0,0,0,.25)"></span></div>';
-    }).join('') + '</div>';
-    h += '<p class="sk-sub" style="text-align:center;padding:16px 24px 0;line-height:1.5">' + E(G.note || '미션과 같은 ' + tw + '의 낱말만 누르세요. 다른 낱말을 누르면 콤보가 끊겨요.') + '</p>';
-    if(G.over) h += gEnd('시간 끝!', '점수 ' + G.score, G.score ? 'joy' : 'sad');
-    h += '</div>';
-  }
-  if(g === 'mem'){
-    var nf = Object.keys(G.found).length;
-    h += '<div class="sk-ph" style="background:#FFF6EA">' + gHead('짝 맞추기', Math.floor(G.time / 60) + ':' + pad2(G.time % 60), '#9A5A00', 27);
-    h += '<div style="display:flex;justify-content:space-between;align-items:center;padding:16px 22px 0"><span style="font-weight:900;font-size:17px">찾은 짝 ' + nf + ' / ' + (G.cards.length / 2) + '</span><span class="sk-lbl">틀린 횟수 ' + G.miss + '</span></div>';
-    h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 18px 0">' + G.cards.map(function(cd, i){
-      var f = G.found[cd.k], o = G.open.indexOf(i) >= 0, fs = cd.t.length > 3 ? 16 : 20;
-      if(f) return '<button type="button" disabled style="height:104px;border-radius:18px;border:2.5px solid #A6E3C9;background:#EBF9F3;font:inherit;font-size:' + fs + 'px;font-weight:900;color:#0B7A51;opacity:.8">' + E(cd.t) + '</button>';
-      if(o) return '<button type="button" style="height:104px;border-radius:18px;border:2.5px solid #F2913A;background:#fff;box-shadow:0 4px 0 #F2913A;font:inherit;font-size:' + fs + 'px;font-weight:900;color:#1E2030;animation:sk-pop .2s">' + E(cd.t) + '</button>';
-      return '<button type="button" data-sk="flip" data-i="' + i + '" aria-label="뒤집힌 카드" style="height:104px;border-radius:18px;border:0;background:#F2913A;box-shadow:0 4px 0 #C9661A;display:flex;align-items:center;justify-content:center"><span style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.55)"></span></button>';
-    }).join('') + '</div>';
-    if(G.note) h += '<div style="margin:16px 18px 0;border-radius:18px;background:' + (G.note.ok ? '#EBF9F3' : '#FDEDED') + ';color:' + (G.note.ok ? '#0B7A51' : '#A52A30') + ';padding:12px 14px;font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center">' + IC(G.note.ok ? 14 : 28) + E(G.note.t) + '</div>';
-    if(G.over) h += gEnd('모두 찾았어요!', Math.floor(G.time / 60) + '분 ' + (G.time % 60) + '초 · 틀린 횟수 ' + G.miss, 'cheer');
-    h += '</div>';
-  }
-  if(g === 'cookie'){
-    h += '<div class="sk-ph" style="background:#EEF4FF;align-items:center"><div style="width:100%">' + gHead('도토리 행운 쿠키', G.left + ' / 3', '#D9434A', 24) + '</div>';
-    h += '<div style="margin-top:18px;position:relative;cursor:pointer" data-sk="pet" role="button" tabindex="0" aria-label="다람쥐 쓰다듬기"><span class="' + (G.petAnim ? 'sk-hop' : '') + '" style="display:block">' + IC(25) + '</span><div class="sk-bub" style="position:absolute;left:96px;top:-4px;width:150px;font-size:14px;font-weight:700">' + (G.stage ? '고마워! 쿠키 하나 줄게' : '나를 세 번 쓰다듬어 줘!') + '</div></div>';
-    if(G.stage){
-      h += '<div style="margin-top:8px;display:flex;align-items:center;gap:6px;animation:sk-pop .4s">' + IC(26) + '</div><div style="margin:6px 24px 0;align-self:stretch;background:#fff;border-radius:14px;padding:14px 16px;text-align:center;box-shadow:0 4px 0 #DCE6F7"><p class="sk-lbl">오늘의 운세</p><p style="font-size:17px;font-weight:900;margin-top:4px;line-height:1.5">' + E(G.fortune) + '</p></div>';
-      h += '<div class="sk-card" style="margin:16px 18px 0;padding:16px;align-self:stretch"><p style="font-size:13px;font-weight:900;color:#1F5FAF">보너스 문제 · 맞히면 XP를 더 받아요</p><p style="font-size:17px;font-weight:700;margin-top:6px">‘' + E(G.q.w) + '’의 ' + tw + '는?</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px">' + G.q.opts.map(function(o, i){ var cls = 'sk-opt' + (G.cAns ? (o === G.q.ans ? ' sk-ok' : o === G.cAns ? ' sk-no' : '') : ''); return '<button class="' + cls + '" type="button" data-sk="ck-ans" data-v="' + E(o) + '"' + (G.cAns ? ' disabled' : '') + '>' + key(i + 1) + '<span>' + E(o) + '</span></button>'; }).join('') + '</div>' +
-        (G.cAns ? '<p style="margin-top:12px;font-size:14px;font-weight:900;color:#9D6700;text-align:center">' + (G.xp ? '+' + G.xp + ' XP를 받았어요' : G.limited ? '오늘 이 게임 XP 3번을 다 받았어요' : '') + '</p><button type="button" data-sk="g-again" class="sk-btn sk-b-pri" style="width:100%;margin-top:10px">쿠키 하나 더</button>' : '') + '</div>';
-    }
-    h += '</div>';
-  }
-  return h;
-}
-function gameAct(a, el){
-  if(!G) return;
-  switch(a){
-    case 'r-ans':
-      if(G.over || G.flash) return; var v = el.getAttribute('data-v'), okr = v === G.q.ans; G.flash = { v: v, ok: okr };
-      if(okr){ G.me++; G.score++; try{ soundRight(); }catch(e){} } else { try{ soundWrong(); }catch(e){} }
-      skDraw();
-      setTimeout(function(){ if(!G || G.g !== 'relay') return; G.flash = null; if(G.me >= 5){ G.over = 'win'; stopGame(); gFinish(10); } else { G.q = gq(3); G.left = 10; } skDraw(); }, 500);
-      break;
-    case 'c-l': if(G.drop || G.over) return; G.pos = Math.max(0, G.pos - 1); G.msg = null; skDraw(); break;
-    case 'c-r': if(G.drop || G.over) return; G.pos = Math.min(4, G.pos + 1); G.msg = null; skDraw(); break;
-    case 'c-go':
-      if(G.drop || G.over) return; G.drop = true; skDraw();
-      setTimeout(function(){ if(!G || G.g !== 'claw') return; var x = G.dolls[G.pos]; if(x && x.ans === G.mission){ G.score++; G.msg = '‘' + x.w + '’ 성공! ' + x.ans + '예요'; G.dolls[G.pos] = null; try{ soundRight(); }catch(e){} } else { G.chances--; G.msg = x ? '‘' + x.w + '’은(는) ' + x.ans + '예요' : '빈자리예요'; try{ soundWrong(); }catch(e){} } G.drop = false; if(G.chances <= 0){ G.over = true; gFinish(Math.min(12, G.score * 4)); } else if(!G.dolls.some(function(y){ return y && y.ans === G.mission; })) clawRound(); skDraw(); }, 800);
-      break;
-    case 'mole':
-      if(G.over) return; var mi = +el.getAttribute('data-i'), hx = G.holes[mi]; if(!hx) return;
-      if(hx.ans === G.mission){ G.combo++; G.score += 10 * Math.max(1, Math.min(3, G.combo)); G.note = '‘' + hx.w + '’ 콩! ' + hx.ans + '예요'; try{ soundRight(); }catch(e){} } else { G.combo = 0; G.note = '‘' + hx.w + '’은(는) ' + hx.ans + '예요. 함정에 조심!'; try{ soundWrong(); }catch(e){} }
-      G.holes[mi] = null; skDraw(); break;
-    case 'flip':
-      var fi = +el.getAttribute('data-i'); if(G.open.length >= 2 || G.over || G.open.indexOf(fi) >= 0) return; G.open.push(fi); skDraw();
-      if(G.open.length === 2){ var A = G.cards[G.open[0]], B = G.cards[G.open[1]]; setTimeout(function(){ if(!G || G.g !== 'mem') return; if(A.k === B.k){ G.found[A.k] = 1; G.note = { ok: true, t: '‘' + A.t + '’와 ‘' + B.t + '’ 짝을 찾았어요!' }; try{ soundRight(); }catch(e){} } else { G.miss++; G.note = { ok: false, t: '짝이 아니에요. 다시 찾아봐요!' }; } G.open = []; if(Object.keys(G.found).length === G.cards.length / 2){ G.over = true; stopGame(); gFinish(G.miss <= 4 ? 10 : 8); } skDraw(); }, 700); }
-      break;
-    case 'pet': if(G.stage) return; G.left--; G.petAnim = true; skDraw(); setTimeout(function(){ if(G) G.petAnim = false; }, 450); if(G.left <= 0){ G.stage = 1; setTimeout(skDraw, 300); } break;
-    case 'ck-ans': if(G.cAns) return; G.cAns = el.getAttribute('data-v'); var okc = G.cAns === G.q.ans; try{ okc ? soundRight() : soundWrong(); }catch(e){} gFinish(okc ? 8 : 3); skDraw(); break;
-  }
 }
 
 /* ---------- 학습 기록 (시안 23) — 실제 기록 ---------- */
@@ -774,7 +631,6 @@ function settingsView(){
 /* ---------- 화면 고르기 ---------- */
 function view(){
   if(SK.page === 'games') return gamesView();
-  if(SK.page === 'game') return gameView();
   if(SK.page === 'record') return recordView();
   if(SK.page === 'settings') return settingsView();
   var v = state.view, h;
@@ -857,7 +713,7 @@ function skAct(a, el){
   switch(a){
     case 'tab':
       var to = el.getAttribute('data-to');
-      SK.sheet = null; stopGame(); G = null;
+      SK.sheet = null;
       if(to === 'me'){ SK.page = null; act('avatar-open'); return; }
       if(to === 'games'){ SK.page = 'games'; SK.gctx = null; skDraw(); return; }
       if(to === 'record'){ SK.page = 'record'; skDraw(); return; }
@@ -905,11 +761,7 @@ function skAct(a, el){
       skDraw(); return;
     case 'g-lv': var g1 = gctx(); g1.level = g1.level % 4 + 1; skDraw(); return;
     case 'g-tp': var g2 = gctx(), ks = ['pos', 'morph', 'syn']; g2.topic = ks[(ks.indexOf(g2.topic) + 1) % 3]; skDraw(); return;
-    case 'game': startGame(el.getAttribute('data-g')); return;
     case 'mg': openMG(el.getAttribute('data-g')); return;
-    case 'g-quit': stopGame(); G = null; SK.page = 'games'; skDraw(); return;
-    case 'g-again': if(G){ var gg = G.g; startGame(gg); } return;
-    default: gameAct(a, el);
   }
 }
 /* 앞 단계(캡처)에서 시안 동작과 미니게임 열기를 먼저 받는다 */
@@ -991,5 +843,5 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 window.addEventListener('load', function(){ if(!window.render.__sk || !window.render.__rd){ install(true); try{ window.render(); }catch(e){} } });
 /* 오늘의 퀘스트 남은 시간·하트 표시를 1분마다 새로 그림(퀘스트 화면) */
 setInterval(function(){ if(root.hasAttribute('data-sk') && !SK.page && state.view === 'quest'){ try{ realDraw(); }catch(e){} } }, 60000);
-window.KGSkin = { SK: SK, draw: skDraw, on: ON, get G(){ return G; } };
+window.KGSkin = { SK: SK, draw: skDraw, on: ON };
 })();
