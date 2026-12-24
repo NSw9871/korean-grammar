@@ -123,3 +123,5 @@ html[data-sk] #chkbar{position:relative!important}
 #sk .sk-gicon svg{width:40px;height:40px}
 /* 문항 종류별 테스트(?test)의 '테스트 목록' 단추가 채점 판을 가리지 않게 */
 html[data-sk] .tt-fab{bottom:auto;top:120px;left:auto;right:12px}
+#sk .sk-av .score-portrait,#sk .sk-av .kgav-result{width:146px!important;height:146px!important;max-height:none;margin:0!important;border-radius:0}
+#sk .sk-av svg{width:100%;height:100%}
