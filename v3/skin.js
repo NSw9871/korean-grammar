@@ -501,7 +501,7 @@ function fbHTML(it){
     (last.showExp && exp ? expBox(it, '#4B3BC9') : '') +
     '<div style="display:flex;gap:10px;margin-top:16px">' + expBtn + '<button type="button" data-act="continue" class="sk-btn sk-b-red" style="flex:1.4">' + nextLabel + '</button></div></section>';
 }
-function expBox(it, col){ return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p><p style="font-size:14.5px;line-height:1.65;margin-top:6px">' + (it.exp ? Rt(it.exp) : '') + '</p></div>'; }
+function expBox(it, col){ return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p>' + (it.exp ? '<p style="font-size:14.5px;line-height:1.65;margin-top:6px">' + Rt(it.exp) + '</p>' : '') + '</div>'; }
 function hintSheet(){
   var st = run ? (STAGE_FULL[run.stageId] || stageNow()) : null, c = st ? conceptOf(st) : {};
   var h = '<div class="sk-sheetbg" data-sk="close"></div><section class="sk-sheet" role="dialog" aria-modal="true" aria-label="개념 다시 보기">' + grip() + '<h1 style="font-size:20px;font-weight:900;margin-top:14px;display:flex;gap:8px;align-items:center">' + IC(54) + '개념 다시 보기</h1>';
@@ -555,14 +555,15 @@ function gctx(){
 }
 function gUsed(k){ try{ return mgDailyUsed(k); }catch(e){ return 0; } }
 var MGT = [['mole', '#FFE9E3', 35, '두더지 잡기', '#B33B2E', '미션 카드만 콩!'], ['mem', '#FFF1DB', 36, '짝 맞추기', '#9A5A00', '낱말과 답 짝 찾기'], ['relay', '#E2F6EA', 37, '고양이와 달리기', '#17784A', '고양이와 1:1 대결'], ['pet', '#E6F0FF', 38, '도토리 행운 쿠키', '#1F5FAF', '쓰다듬고 행운 뽑기'], ['claw', '#F1E9FF', 39, '인형 뽑기', '#6236B8', '미션 인형을 집어라']];
-function mgTier(g, lv, tp){ var v = 0; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.mg2.tier.' + g + '.' + lv + '.' + (tp === 'special' || !tp ? 'pos' : tp)) || '0', 10); }catch(e){ return 0; } return isNaN(v) ? 0 : Math.max(0, Math.min(5, v)); }
+function mgTier(g, lv, tp){ if(window.MG2 && MG2.tier){ try{ return MG2.tier(g, lv, tp); }catch(e){} } var v = 0; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.mg2.tier.' + g + '.' + lv + '.' + (tp === 'special' || !tp ? 'pos' : tp)) || '0', 10); }catch(e){ return 0; } return isNaN(v) ? 0 : Math.max(0, Math.min(5, v)); }
 function mgStars(n, size){ var h = ''; for(var i = 0; i < 5; i++) h += '<svg width="' + (size || 12) + '" height="' + (size || 12) + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="' + (i < n ? '#FFC531' : '#DCDDE6') + '"/></svg>'; return '<span style="display:inline-flex;gap:1px;vertical-align:middle">' + h + '</span>'; }
 /* 게임 고르기(시안 17) — 게임은 앱의 미니게임(난이도 1~5 클리어, 해설, 하루 XP 3번)을 그대로 연다 */
 function gamesView(){
   var c = gctx(), L = levelInfo(c.level);
   var used = MGT.reduce(function(a, x){ return a + gUsed(x[0]); }, 0);
   var h = '<div class="sk-ph sk-scr"><div style="padding:18px 20px 0;display:flex;align-items:center;justify-content:space-between"><h1 style="font-size:24px;font-weight:900">미니게임</h1><span class="sk-card" style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;font-weight:900;font-size:14px;color:#1E2030">' + IC(33) + '오늘 XP ' + used + '/15번</span></div>';
-  h += '<div style="display:flex;gap:8px;padding:12px 18px 0"><button type="button" data-sk="g-lv" class="sk-card" style="height:40px;border:0;border-radius:12px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:4px;color:#1E2030">수준 · ' + E(L.name) + IC(34) + '</button><button type="button" data-sk="g-tp" class="sk-card" style="height:40px;border:0;border-radius:12px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:4px;color:#1E2030">주제 · ' + GT[c.topic] + IC(34) + '</button></div>';
+  h += '<div role="group" aria-label="게임 수준" style="display:flex;gap:6px;padding:12px 18px 0">' + MF.levels.map(function(Lx){ var on = Lx.id === c.level; return '<button type="button" data-sk="g-lv" data-v="' + Lx.id + '" aria-pressed="' + on + '" style="flex:1;height:38px;border-radius:12px;border:2px solid ' + (on ? '#6B5BEF' : '#E8E9F0') + ';background:' + (on ? '#F4F2FF' : '#fff') + ';color:' + (on ? '#3B2DB8' : '#5F6375') + ';font:inherit;font-size:13.5px;font-weight:700">' + E(Lx.name) + '</button>'; }).join('') + '</div>';
+  h += '<div role="group" aria-label="게임 주제" style="display:flex;gap:6px;padding:8px 18px 0">' + ['pos', 'morph', 'syn'].map(function(k){ var on = k === c.topic; return '<button type="button" data-sk="g-tp" data-v="' + k + '" aria-pressed="' + on + '" style="flex:1;height:38px;border-radius:12px;border:2px solid ' + (on ? '#6B5BEF' : '#E8E9F0') + ';background:' + (on ? '#F4F2FF' : '#fff') + ';color:' + (on ? '#3B2DB8' : '#5F6375') + ';font:inherit;font-size:13.5px;font-weight:700">' + GT[k] + '</button>'; }).join('') + '</div>';
   h += '<p class="sk-sub" style="padding:10px 20px 0;line-height:1.5">난이도 1을 깨면 다음 난이도가 열려요(별 5개까지). 게임마다 하루 3번까지 XP를 받아요.</p>';
   h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 18px 0">' + MGT.map(function(x, i){
     var t = mgTier(x[0], c.level, c.topic), wide = i === 4;
@@ -591,7 +592,7 @@ function recordView(){
     for(var i = 6; i >= 0; i--){ var t = now - i * 864e5, d = Lg.days[KGLook.dkey(t)] || { g: 0, s: 0, t: 0 }; wk.push({ n: i === 0 ? '오늘' : DAYN[new Date(t).getDay()], g: d.g || 0, s: d.s || 0 }); tsec += d.t || 0; tq += (d.g || 0) + (d.s || 0); mx = Math.max(mx, (d.g || 0) + (d.s || 0)); }
   }
   var hh = Math.floor(tsec / 3600), mm = Math.round((tsec % 3600) / 60);
-  h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 18px 0">' +
+  if(Lg) h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 18px 0">' +
     '<div class="sk-card" style="padding:14px;display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:12px;background:#E4F1FB;color:#1E6FA8;display:flex;align-items:center;justify-content:center;flex:none">' + IC(69) + '</span><span><span class="sk-sub" style="font-size:12px">이번 주 학습</span><b style="display:block;font-size:18px">' + (hh ? hh + '시간 ' : '') + mm + '분</b></span></div>' +
     '<div class="sk-card" style="padding:14px;display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:12px;background:#EEEBFF;color:#4B3BC9;display:flex;align-items:center;justify-content:center;flex:none">' + IC(70) + '</span><span><span class="sk-sub" style="font-size:12px">이번 주 푼 문제</span><b style="display:block;font-size:18px">' + tq + '개</b></span></div></div>';
   if(Lg){
@@ -604,7 +605,7 @@ function recordView(){
     var cells = '', now2 = Date.now(), start = new Date(now2 - 125 * 864e5); start = new Date(start.getFullYear(), start.getMonth(), start.getDate() - start.getDay());
     var COL = ['#ECEDF3', '#DCD6FF', '#B7ABFA', '#6B5BEF'];
     for(var w = 0; w < 18; w++){ cells += '<span style="display:flex;flex-direction:column;gap:3px">'; for(var dd = 0; dd < 7; dd++){ var tt = start.getTime() + (w * 7 + dd) * 864e5, day = Lg.days[KGLook.dkey(tt)], q = day ? (day.g || 0) + (day.s || 0) : 0; var lv = tt > now2 ? -1 : q >= 30 ? 3 : q >= 10 ? 2 : q > 0 ? 1 : 0; cells += '<i style="display:block;width:13px;height:13px;border-radius:4px;background:' + (lv < 0 ? 'transparent' : COL[lv]) + '"></i>'; } cells += '</span>'; }
-    h += '<div class="sk-card" style="margin:12px 18px 0;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">공부한 날</b><span class="sk-sub" style="font-size:12px">최근 18주 · ' + days + '일 연속</span></div><div style="display:flex;gap:3px;margin-top:10px;justify-content:space-between;overflow:hidden">' + cells + '</div><p class="sk-sub" style="font-size:12px;margin-top:8px">날짜별 기록은 ' + E(String(Lg.since).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$2월 $3일')) + '부터 모으고 있어요.</p></div>';
+    h += '<div class="sk-card" style="margin:12px 18px 0;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">공부한 날</b><span class="sk-sub" style="font-size:12px">최근 18주 · ' + days + '일 연속</span></div><div role="img" aria-label="최근 18주 동안 공부한 날 기록, ' + days + '일 연속" style="display:flex;gap:3px;margin-top:10px;justify-content:space-between;overflow-x:auto">' + cells + '</div><p class="sk-sub" style="font-size:12px;margin-top:8px">날짜별 기록은 ' + E(String(Lg.since).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$2월 $3일')) + '부터 모으고 있어요.</p></div>';
   }
   h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 18px 0">' + [['모은 XP', totalXP().toLocaleString('ko-KR'), '#9D6700'], ['끝낸 단계', doneN, '#4B3BC9'], ['최고 연속 정답', bestS + '문제', '#C9661A']].map(function(x){
     return '<div class="sk-card" style="padding:12px 8px;text-align:center"><p class="sk-sub" style="font-size:12px">' + x[0] + '</p><p style="font-size:20px;font-weight:900;color:' + x[2] + ';margin-top:2px">' + x[1] + '</p></div>';
@@ -784,8 +785,8 @@ function skAct(a, el){
       var f = el.getAttribute('data-v'); try{ localStorage.setItem(RDK + 'fs', f); }catch(e){}
       if(f === 'm') root.removeAttribute('data-fs'); else root.setAttribute('data-fs', f);
       skDraw(); return;
-    case 'g-lv': var g1 = gctx(); g1.level = g1.level % 4 + 1; skDraw(); return;
-    case 'g-tp': var g2 = gctx(), ks = ['pos', 'morph', 'syn']; g2.topic = ks[(ks.indexOf(g2.topic) + 1) % 3]; skDraw(); return;
+    case 'g-lv': var g1 = gctx(), v1 = +el.getAttribute('data-v'); g1.level = v1 || (g1.level % 4 + 1); skDraw(); return;
+    case 'g-tp': var g2 = gctx(), ks = ['pos', 'morph', 'syn'], v2 = el.getAttribute('data-v'); g2.topic = ks.indexOf(v2) >= 0 ? v2 : ks[(ks.indexOf(g2.topic) + 1) % 3]; skDraw(); return;
     case 'mg': openMG(el.getAttribute('data-g')); return;
   }
 }

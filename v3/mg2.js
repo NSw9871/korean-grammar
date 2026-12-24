@@ -575,5 +575,5 @@ function sideHTML(game, level, topic, side){
     '<span class="pchar-stars">' + starsRow(t) + '</span></button>';
 }
 var ORDER = ["mole", "mem", "relay", "pet", "claw"];
-window.MG2 = { open: open, close: close, sideHTML: sideHTML, order: ORDER, _state: S };
+window.MG2 = { open: open, close: close, sideHTML: sideHTML, order: ORDER, tier: tierGet, _state: S };
 })();
