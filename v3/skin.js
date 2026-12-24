@@ -137,9 +137,10 @@ function mapView(){
     h += '<div style="padding:40px 22px;text-align:center"><p class="sk-sub" style="font-size:15px;line-height:1.6">' + E(L.name) + ' 수준의 ' + E(cName(c)) + ' 단계는 아직 준비 중이에요.</p><button type="button" data-sk="topic-sheet" class="sk-btn sk-b-gho" style="margin:18px auto 0">다른 과목·수준 고르기</button></div>' + tabs(1) + '</div>';
     return h;
   }
+  var MW = Math.max(300, Math.min(390, (box.clientWidth || window.innerWidth || 390))), KX = MW / 390;
   var pts = [], y = 60;
   list.forEach(function(s, i){
-    var x = XS[i % XS.length];
+    var x = Math.round(XS[i % XS.length] * KX);
     pts.push({ x: x, y: y + 33, s: s });
     if(cur && s.id === cur.id) y += 104 + 140; else y += s.sp ? 120 : 98;
   });
@@ -147,13 +148,13 @@ function mapView(){
   var d = 'M ' + pts[0].x + ' ' + (pts[0].y - 50) + ' L ' + pts[0].x + ' ' + pts[0].y;
   for(var i = 1; i < pts.length; i++){ var a = pts[i - 1], b = pts[i], my = (a.y + b.y) / 2; d += ' C ' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y; }
   d += ' C ' + pts[pts.length - 1].x + ' ' + (pts[pts.length - 1].y + 60) + ' 70 ' + (H - 20) + ' 50 ' + (H + 40);
-  var nodes = '<svg width="390" height="' + H + '" viewBox="0 0 390 ' + H + '" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="' + d + '" fill="none" stroke="#E6E3FA" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>';
+  var nodes = '<svg width="' + MW + '" height="' + H + '" viewBox="0 0 ' + MW + ' ' + H + '" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="' + d + '" fill="none" stroke="#E6E3FA" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>';
   var regI = 0, chI = 0, nReg = stagesOf(lv, c).length;
   pts.forEach(function(p){
     if(!p.s.sp){
       if(window.MG2 && (regI === 2 || (regI === 6 && nReg >= 8))){
         var gid = MG2.order[chI % MG2.order.length], gi = MGT.filter(function(x){ return x[0] === gid; })[0], gtp = GT[c] ? c : 'pos';
-        var gx = p.x >= 195 ? Math.max(8, p.x - 178) : Math.min(390 - 104, p.x + 74);
+        var gx = p.x >= MW / 2 ? Math.max(8, p.x - 178) : Math.min(MW - 104, p.x + 74);
         if(!(cur && p.s.id === cur.id)) nodes += '<a data-act="mg2-open" data-game="' + gid + '" data-lv="' + lv + '" data-tp="' + gtp + '" role="button" tabindex="0" aria-label="' + gi[3] + ' 게임 · 난이도 ' + mgTier(gid, lv, gtp) + '/5 클리어" style="position:absolute;left:' + gx + 'px;top:' + (p.y - 40) + 'px;width:96px;padding:8px 4px 6px;border-radius:20px;background:' + gi[1] + ';box-shadow:0 4px 0 rgba(0,0,0,.06);display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:#1E2030;cursor:pointer"><span class="sk-gicon" style="display:flex;width:40px;height:40px;overflow:hidden;align-items:center;justify-content:center">' + IC(gi[2]) + '</span><b style="font-size:11.5px;white-space:nowrap">' + gi[3] + '</b>' + mgStars(mgTier(gid, lv, gtp), 9) + '</a>';
         chI++;
       }
@@ -174,13 +175,13 @@ function mapView(){
       nodes += '<a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" aria-label="' + s.order + '단계 ' + lbl + (soon ? ' 준비 중' : ' 잠김') + '" style="position:absolute;left:' + Lx + 'px;top:' + Tp + 'px;width:72px;height:66px;border-radius:50%;background:#E4E5EE;box-shadow:0 7px 0 #CFD1DD;display:flex;align-items:center;justify-content:center;color:#A3A6B6;cursor:pointer">' + (soon ? '<b style="font-size:13px">준비 중</b>' : IC(52)) + '</a>';
     }
     if(now){
-      var fx = p.x < 195 ? Math.min(p.x + 76, 280) : Math.max(p.x - 162, 20);
+      var fx = p.x < MW / 2 ? Math.min(p.x + 76, MW - 110) : Math.max(p.x - 162, 20);
       nodes += '<img src="' + P(meWho(), 'talk', 'full') + '" alt="" style="position:absolute;left:' + fx + 'px;top:' + (p.y - 30) + 'px;width:86px;height:102px;object-fit:cover;object-position:50% 0;border-radius:28px;box-shadow:0 6px 16px rgba(30,32,48,.10);background:#fff">';
       var round = Math.min(3, tierOf(s.id) + 1), best = bestOf(s.id);
       nodes += '<div class="sk-card" style="position:absolute;left:24px;right:24px;top:' + (p.y + (s.sp ? 70 : 72)) + 'px;padding:16px 16px 16px 18px;border:2px solid #DCD6FF;display:flex;align-items:center;gap:12px;animation:sk-pop .3s"><span style="position:absolute;left:' + Math.max(20, Math.min(306, p.x - 34)) + 'px;top:-11px;width:20px;height:20px;background:#fff;border-left:2px solid #DCD6FF;border-top:2px solid #DCD6FF;transform:rotate(45deg)"></span><div style="flex:1;min-width:0"><span class="sk-tag" style="height:24px;font-size:12px">' + E(s.sp ? spLabel(s.sp) + ' 스페셜' : s.order + '단계') + '</span><p style="font-size:17px;font-weight:900;margin-top:6px">' + lbl + '</p><p class="sk-sub" style="margin-top:2px">' + round + '회차 · ' + roundCount(s, round) + '문항 · ' + (best ? '최고 ' + best + '점' : '최고 점수 없음') + '</p></div><a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" class="sk-btn sk-b-pri" style="height:48px;font-size:15px;padding:0 16px;flex:none">시작</a></div>';
     }
   });
-  h += '<div class="sk-mapwrap" id="skMap" style="height:' + H + 'px">' + nodes + '</div>';
+  h += '<div class="sk-mapwrap" id="skMap" style="width:' + MW + 'px;height:' + H + 'px">' + nodes + '</div>';
   h += tabs(1) + '</div>';
   return h;
 }
@@ -320,7 +321,7 @@ function quizView(){
             var bg = '#6B5BEF', sh = '#4F3FD0';
             if(last){ var ok = String(it.chips[v]).trim() === String(it.a[idx]).trim(); bg = ok ? '#18B47B' : '#E5484D'; sh = ok ? '#0F8A5C' : '#B8353A'; }
             out += '<button type="button" class="sk-slot"' + (last ? ' disabled' : ' data-act="slot" data-i="' + idx + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:44px;padding:0 12px;margin:0 4px;vertical-align:middle;border:0;border-radius:12px;background:' + bg + ';color:#fff;font:inherit;font-weight:900;box-shadow:0 3px 0 ' + sh + ';animation:sk-pop .25s">' + E(it.chips[v]) + '</button>';
-          } else out += '<span class="sk-slot" aria-label="빈칸 ' + (idx + 1) + '" style="display:inline-flex;min-width:64px;height:44px;margin:0 4px;vertical-align:middle;border-radius:12px;border:2px dashed #C9C2F7;background:#F8F7FF"></span>';
+          } else out += '<span class="sk-slot" role="img" aria-label="빈칸 ' + (idx + 1) + '" style="display:inline-flex;min-width:64px;height:44px;margin:0 4px;vertical-align:middle;border-radius:12px;border:2px dashed #C9C2F7;background:#F8F7FF"></span>';
         }
       });
       return out;
@@ -541,7 +542,7 @@ function gctx(){
 }
 function gUsed(k){ try{ return mgDailyUsed(k); }catch(e){ return 0; } }
 var MGT = [['mole', '#FFE9E3', 35, '두더지 잡기', '#B33B2E', '미션 카드만 콩!'], ['mem', '#FFF1DB', 36, '짝 맞추기', '#9A5A00', '낱말과 답 짝 찾기'], ['relay', '#E2F6EA', 37, '고양이와 달리기', '#17784A', '고양이와 1:1 대결'], ['pet', '#E6F0FF', 38, '도토리 행운 쿠키', '#1F5FAF', '쓰다듬고 행운 뽑기'], ['claw', '#F1E9FF', 39, '인형 뽑기', '#6236B8', '미션 인형을 집어라']];
-function mgTier(g, lv, tp){ var v = parseInt(localStorage.getItem('kgchk_v3.v1.mg2.tier.' + g + '.' + lv + '.' + (tp === 'special' || !tp ? 'pos' : tp)) || '0', 10); return isNaN(v) ? 0 : Math.max(0, Math.min(5, v)); }
+function mgTier(g, lv, tp){ var v = 0; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.mg2.tier.' + g + '.' + lv + '.' + (tp === 'special' || !tp ? 'pos' : tp)) || '0', 10); }catch(e){ return 0; } return isNaN(v) ? 0 : Math.max(0, Math.min(5, v)); }
 function mgStars(n, size){ var h = ''; for(var i = 0; i < 5; i++) h += '<svg width="' + (size || 12) + '" height="' + (size || 12) + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="' + (i < n ? '#FFC531' : '#DCDDE6') + '"/></svg>'; return '<span style="display:inline-flex;gap:1px;vertical-align:middle">' + h + '</span>'; }
 /* 게임 고르기(시안 17) — 게임은 앱의 미니게임(난이도 1~5 클리어, 해설, 하루 XP 3번)을 그대로 연다 */
 function gamesView(){
@@ -670,7 +671,9 @@ function realDraw(){
   }
   var ik = itemKey();
   if(ik !== SK.key){ SK.key = ik; SK.sel = null; SK.flash = null; clearDlg(); if(SK.sheet === 'hint') SK.sheet = null; }
-  var foc = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute('data-write-input');
+  var ae = document.activeElement, had = !!box.querySelector('.sk-sheet');
+  if(!had && ae && box.contains(ae)) SK.opener = focusSel(ae);
+  var foc = ae && ae.hasAttribute && ae.hasAttribute('data-write-input');
   var caret = foc ? document.activeElement.selectionStart : null;
   box.innerHTML = view();
   SK.last = k;
@@ -680,6 +683,15 @@ function realDraw(){
   } else { try{ window.scrollTo(0, y); }catch(e){} }
   try{ keepScroll = false; }catch(e){}
   afterDraw(foc, caret);
+  var sh = box.querySelector('.sk-sheet');
+  if(sh && !had){ try{ (sh.querySelector('button,[role=button],a,[tabindex]') || sh).focus({ preventScroll: true }); }catch(e){} }
+  else if(!sh && had && SK.opener){ try{ var o = box.querySelector(SK.opener); if(o) o.focus({ preventScroll: true }); }catch(e){} SK.opener = null; }
+  else if(!sh && k !== prev && state.view === 'quiz' && !SK.page){ var dn = box.querySelector('[data-sk="dnext"]'); if(dn && !box.querySelector('[data-write-input]')){ try{ dn.focus({ preventScroll: true }); }catch(e){} } }
+}
+function focusSel(el){
+  var a = ['data-sk', 'data-act', 'data-id', 'data-p', 'data-v', 'data-lv'], s = '';
+  a.forEach(function(n){ if(el.hasAttribute(n)) s += '[' + n + '="' + String(el.getAttribute(n)).replace(/["\\]/g, '') + '"]'; });
+  return s || null;
 }
 function scrollToNow(prev){
   try{
@@ -698,7 +710,7 @@ function afterDraw(foc, caret){
   if(it && it.type === 'dialog' && !last && !SK.sheet && !dialogReady(it)){
     clearDlg();
     var at = itemKey(), step = run.lineStep;
-    SK.timer = setTimeout(function(){ SK.timer = null; if(itemKey() !== at || last || run.lineStep !== step || SK.page || state.view !== 'quiz') return; act('dialog-next'); }, calm() ? 500 : 1150);
+    SK.timer = setTimeout(function(){ SK.timer = null; if(!run || itemKey() !== at || last || run.lineStep !== step || SK.page || SK.sheet || state.sheet || state.view !== 'quiz') return; act('dialog-next'); }, calm() ? 500 : 1150);
   }
 }
 
@@ -721,8 +733,8 @@ function skAct(a, el){
       if(to === 'map'){ state.view = 'map'; state.resultCtx = null; }
       else state.view = 'home';
       window.render(); return;
-    case 'page': SK.back = state.view; SK.page = el.getAttribute('data-p'); SK.sheet = null; skDraw(); return;
-    case 'page-close': SK.page = null; skDraw(); return;
+    case 'page': var np = el.getAttribute('data-p'); if(SK.page && SK.page !== np) SK.backPage = SK.page; else if(!SK.page) SK.backPage = null; SK.page = np; SK.sheet = null; skDraw(); return;
+    case 'page-close': SK.page = SK.backPage || null; SK.backPage = null; skDraw(); return;
     case 'lv':
       var lv = +el.getAttribute('data-lv');
       if(!levelUnlocked(lv)){ sktoast(levelInfo(lv - 1).name + ' 핵심 단계를 80% 이상 끝내거나 설정에서 모든 단계 바로 열기를 켜 주세요'); return; }
@@ -739,7 +751,7 @@ function skAct(a, el){
       var id = +el.getAttribute('data-id'), m = STAGE_BY_ID[id];
       if(m){ state.view = 'map'; state.level = m.level; }
       act('open-stage', { 'data-id': id }); return;
-    case 'hint': SK.sheet = 'hint'; skDraw(); return;
+    case 'hint': clearDlg(); SK.sheet = 'hint'; skDraw(); return;
     case 'sel':
       if(last || !it) return;
       if(it.type === 'stack') SK.sel = el.getAttribute('data-v');
@@ -751,7 +763,7 @@ function skAct(a, el){
       if(last || !it || it.type !== 'stack' || SK.sel === null || SK.flash !== null) return;
       var d = run.draft, c5 = d.cards[d.idx], v = SK.sel, ok = c5 && c5.pos === v, at = itemKey(), idx = d.idx;
       SK.flash = !!ok; skDraw();
-      setTimeout(function(){ if(itemKey() !== at || last || run.draft.idx !== idx) return; SK.flash = null; SK.sel = null; act('stack-pick', { 'data-v': v }); }, calm() ? 300 : (ok ? 650 : 1300));
+      setTimeout(function(){ if(!run || !run.draft || state.view !== 'quiz' || itemKey() !== at || last || run.draft.idx !== idx){ SK.flash = null; return; } if(SK.page || SK.sheet){ SK.flash = null; SK.sel = v; return; } SK.flash = null; SK.sel = null; act('stack-pick', { 'data-v': v }); }, calm() ? 300 : (ok ? 650 : 1300));
       return;
     case 'dnext': clearDlg(); act('dialog-next'); return;
     case 'skip': if(!last && it){ try{ gradeItem(it, false, null, ''); }catch(e){} } return;
@@ -842,6 +854,6 @@ function late(){ if(!window.render.__sk || !window.render.__rd) install(true); t
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', late); else setTimeout(late, 0);
 window.addEventListener('load', function(){ if(!window.render.__sk || !window.render.__rd){ install(true); try{ window.render(); }catch(e){} } });
 /* 오늘의 퀘스트 남은 시간·하트 표시를 1분마다 새로 그림(퀘스트 화면) */
-setInterval(function(){ if(root.hasAttribute('data-sk') && !SK.page && state.view === 'quest'){ try{ realDraw(); }catch(e){} } }, 60000);
+setInterval(function(){ if(!document.hidden && root.hasAttribute('data-sk') && !SK.page && state.view === 'quest'){ try{ realDraw(); }catch(e){} } }, 60000);
 window.KGSkin = { SK: SK, draw: skDraw, on: ON };
 })();

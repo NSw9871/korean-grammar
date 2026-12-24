@@ -23,7 +23,7 @@
     var list = slots(tr).filter(function(el){ return !el.classList.contains("od-hole"); });
     var before = list[idx] || null;
     var first = {}; slots(tr).forEach(function(el){ first[el.getAttribute("data-k")] = el.getBoundingClientRect(); });
-    if(before) tr.insertBefore(S.hole, before); else tr.appendChild(S.hole);
+    if(before) tr.insertBefore(S.hole, before); else { var gap = tr.querySelector(":scope > span:not([data-act])"); tr.insertBefore(S.hole, gap || null); }
     slots(tr).forEach(function(el){
       var k = el.getAttribute("data-k"), a = first[k]; if(!a || el === S.hole) return;
       var b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
@@ -52,7 +52,8 @@
   }
   function move(e){
     S.ghost.style.transform = "translate(" + (e.clientX - S.dx) + "px," + (e.clientY - S.dy) + "px) rotate(-2deg) scale(1.06)";
-    var tr = tray(), tb = tr.getBoundingClientRect();
+    var tr = tray(); if(!tr || !S.hole){ S.over = "out"; return; }
+    var tb = tr.getBoundingClientRect();
     var inTray = e.clientX > tb.left - 20 && e.clientX < tb.right + 20 && e.clientY > tb.top - 24 && e.clientY < tb.bottom + 24;
     var full = S.kind === "pool" && run.draft.placed.length >= currentItem().answer.length;
     if(inTray && !full){
@@ -66,9 +67,10 @@
     tr.classList.toggle("od-over", S.over === "tray");
   }
   function end(){
-    var tr = tray(), d = run.draft;
+    var tr = tray(), d = run && run.draft;
     var idx = -1;
-    if(S.over === "tray"){ idx = slots(tr).indexOf(S.hole); }
+    if(!d){ if(S.ghost) S.ghost.remove(); document.documentElement.classList.remove("od-dragging"); return; }
+    if(S.over === "tray" && tr){ idx = slots(tr).indexOf(S.hole); }
     if(S.ghost) S.ghost.remove();
     document.documentElement.classList.remove("od-dragging");
     if(tr) tr.classList.remove("od-over");
