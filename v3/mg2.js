@@ -85,12 +85,12 @@ var DIFF = {
 };
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
-function tierKey(g, lv, tp){ return "kg.v2.mg2.tier." + g + "." + lv + "." + ctxTp(tp); }
+function tierKey(g, lv, tp){ return "kgchk_v3.v1.mg2.tier." + g + "." + lv + "." + ctxTp(tp); }
 function tierGet(g, lv, tp){ var v = num(tierKey(g, lv, tp)); return Math.max(0, Math.min(5, v)); }
 function starsRow(n, cls){ var h = ""; for(var i = 0; i < 5; i++) h += STAR(i < n).replace('class="', 'class="' + (cls || "") + " "); return h; }
 function pool(){ return mgPoolOf(S.ctx); }
 function labelsOf(p){ return poolLabels(p); }
-function bestKey(g){ return "kg.v2.mg2.best." + g + "." + S.ctx.level + "." + S.ctx.topic; }
+function bestKey(g){ return "kgchk_v3.v1.mg2.best." + g + "." + S.ctx.level + "." + S.ctx.topic; }
 
 /* 문제 하나: 낱말 하나와 보기 n개 */
 function makeQ(P, n, trapProb, used){

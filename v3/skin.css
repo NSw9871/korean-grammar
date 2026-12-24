@@ -120,3 +120,6 @@ html[data-sk] #chkbar{position:relative!important}
 #sk .od-hole{border-radius:14px;border:2px dashed #6B5BEF;background:#F4F2FF}
 #sk .sk-tray.od-over{background:#F8F7FF;border-radius:14px}
 #sk .od-lifted{opacity:.35}
+#sk .sk-gicon svg{width:40px;height:40px}
+/* 문항 종류별 테스트(?test)의 '테스트 목록' 단추가 채점 판을 가리지 않게 */
+html[data-sk] .tt-fab{bottom:auto;top:120px;left:auto;right:12px}
