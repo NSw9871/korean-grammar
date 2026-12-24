@@ -147,7 +147,7 @@ function mapView(){
   var H = y + 40;
   var d = 'M ' + pts[0].x + ' ' + (pts[0].y - 50) + ' L ' + pts[0].x + ' ' + pts[0].y;
   for(var i = 1; i < pts.length; i++){ var a = pts[i - 1], b = pts[i], my = (a.y + b.y) / 2; d += ' C ' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y; }
-  d += ' C ' + pts[pts.length - 1].x + ' ' + (pts[pts.length - 1].y + 60) + ' 70 ' + (H - 20) + ' 50 ' + (H + 40);
+  d += ' C ' + pts[pts.length - 1].x + ' ' + (pts[pts.length - 1].y + 60) + ' ' + Math.round(70 * KX) + ' ' + (H - 20) + ' ' + Math.round(50 * KX) + ' ' + (H + 40);
   var nodes = '<svg width="' + MW + '" height="' + H + '" viewBox="0 0 ' + MW + ' ' + H + '" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="' + d + '" fill="none" stroke="#E6E3FA" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>';
   var regI = 0, chI = 0, nReg = stagesOf(lv, c).length;
   pts.forEach(function(p){
@@ -178,7 +178,7 @@ function mapView(){
       var fx = p.x < MW / 2 ? Math.min(p.x + 76, MW - 110) : Math.max(p.x - 162, 20);
       nodes += '<img src="' + P(meWho(), 'talk', 'full') + '" alt="" style="position:absolute;left:' + fx + 'px;top:' + (p.y - 30) + 'px;width:86px;height:102px;object-fit:cover;object-position:50% 0;border-radius:28px;box-shadow:0 6px 16px rgba(30,32,48,.10);background:#fff">';
       var round = Math.min(3, tierOf(s.id) + 1), best = bestOf(s.id);
-      nodes += '<div class="sk-card" style="position:absolute;left:24px;right:24px;top:' + (p.y + (s.sp ? 70 : 72)) + 'px;padding:16px 16px 16px 18px;border:2px solid #DCD6FF;display:flex;align-items:center;gap:12px;animation:sk-pop .3s"><span style="position:absolute;left:' + Math.max(20, Math.min(306, p.x - 34)) + 'px;top:-11px;width:20px;height:20px;background:#fff;border-left:2px solid #DCD6FF;border-top:2px solid #DCD6FF;transform:rotate(45deg)"></span><div style="flex:1;min-width:0"><span class="sk-tag" style="height:24px;font-size:12px">' + E(s.sp ? spLabel(s.sp) + ' 스페셜' : s.order + '단계') + '</span><p style="font-size:17px;font-weight:900;margin-top:6px">' + lbl + '</p><p class="sk-sub" style="margin-top:2px">' + round + '회차 · ' + roundCount(s, round) + '문항 · ' + (best ? '최고 ' + best + '점' : '최고 점수 없음') + '</p></div><a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" class="sk-btn sk-b-pri" style="height:48px;font-size:15px;padding:0 16px;flex:none">시작</a></div>';
+      nodes += '<div class="sk-card" style="position:absolute;left:24px;right:24px;top:' + (p.y + (s.sp ? 70 : 72)) + 'px;padding:16px 16px 16px 18px;border:2px solid #DCD6FF;display:flex;align-items:center;gap:12px;animation:sk-pop .3s"><span style="position:absolute;left:' + Math.max(20, Math.min(MW - 84, p.x - 34)) + 'px;top:-11px;width:20px;height:20px;background:#fff;border-left:2px solid #DCD6FF;border-top:2px solid #DCD6FF;transform:rotate(45deg)"></span><div style="flex:1;min-width:0"><span class="sk-tag" style="height:24px;font-size:12px">' + E(s.sp ? spLabel(s.sp) + ' 스페셜' : s.order + '단계') + '</span><p style="font-size:17px;font-weight:900;margin-top:6px">' + lbl + '</p><p class="sk-sub" style="margin-top:2px">' + round + '회차 · ' + roundCount(s, round) + '문항 · ' + (best ? '최고 ' + best + '점' : '최고 점수 없음') + '</p></div><a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" class="sk-btn sk-b-pri" style="height:48px;font-size:15px;padding:0 16px;flex:none">시작</a></div>';
     }
   });
   h += '<div class="sk-mapwrap" id="skMap" style="width:' + MW + 'px;height:' + H + 'px">' + nodes + '</div>';
@@ -291,7 +291,7 @@ function dlgLine(ln, cast, anim, old){
 }
 function quizView(){
   var it = curIt(); if(!it) return resultView();
-  var h = '<div class="sk-ph" style="padding-bottom:' + (last ? 340 : 130) + 'px">' + qtop() + qmeta();
+  var h = '<div class="sk-ph" style="padding-bottom:calc(' + (last ? 340 : 130) + 'px + env(safe-area-inset-bottom))">' + qtop() + qmeta();
   var old = isOld(), tp = it.type;
   if(tp === 'mc'){
     if(it.sent) h += bubble(it.q) + card(tagHTML(it.tag) + '<p style="font-size:' + (old ? 21 : 17) + 'px;line-height:1.75;margin-top:' + (it.tag ? 10 : 0) + 'px;' + (old ? 'color:#3A2A1C;font-weight:500' : '') + '">' + it.sent.map(Rt).join('<br>') + '</p>');
@@ -725,7 +725,7 @@ function skAct(a, el){
   switch(a){
     case 'tab':
       var to = el.getAttribute('data-to');
-      SK.sheet = null;
+      SK.sheet = null; SK.backPage = null; SK.back = null;
       if(to === 'me'){ SK.page = null; act('avatar-open'); return; }
       if(to === 'games'){ SK.page = 'games'; SK.gctx = null; skDraw(); return; }
       if(to === 'record'){ SK.page = 'record'; skDraw(); return; }
@@ -733,8 +733,8 @@ function skAct(a, el){
       if(to === 'map'){ state.view = 'map'; state.resultCtx = null; }
       else state.view = 'home';
       window.render(); return;
-    case 'page': var np = el.getAttribute('data-p'); if(SK.page && SK.page !== np) SK.backPage = SK.page; else if(!SK.page) SK.backPage = null; SK.page = np; SK.sheet = null; skDraw(); return;
-    case 'page-close': SK.page = SK.backPage || null; SK.backPage = null; skDraw(); return;
+    case 'page': var np = el.getAttribute('data-p'); if(SK.page && SK.page !== np) SK.backPage = SK.page; else if(!SK.page){ SK.back = state.view; SK.backPage = null; } SK.page = np; SK.sheet = null; skDraw(); return;
+    case 'page-close': SK.page = SK.backPage || null; SK.backPage = null; if(!SK.page) SK.back = null; skDraw(); return;
     case 'lv':
       var lv = +el.getAttribute('data-lv');
       if(!levelUnlocked(lv)){ sktoast(levelInfo(lv - 1).name + ' 핵심 단계를 80% 이상 끝내거나 설정에서 모든 단계 바로 열기를 켜 주세요'); return; }

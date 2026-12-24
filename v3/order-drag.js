@@ -52,7 +52,7 @@
   }
   function move(e){
     S.ghost.style.transform = "translate(" + (e.clientX - S.dx) + "px," + (e.clientY - S.dy) + "px) rotate(-2deg) scale(1.06)";
-    var tr = tray(); if(!tr || !S.hole){ S.over = "out"; return; }
+    var tr = tray(); if(!tr || !S.hole){ S.over = "out"; if(S.ghost) S.ghost.style.opacity = "0"; return; }
     var tb = tr.getBoundingClientRect();
     var inTray = e.clientX > tb.left - 20 && e.clientX < tb.right + 20 && e.clientY > tb.top - 24 && e.clientY < tb.bottom + 24;
     var full = S.kind === "pool" && run.draft.placed.length >= currentItem().answer.length;
