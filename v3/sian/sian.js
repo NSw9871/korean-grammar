@@ -9,7 +9,8 @@ function rich(s){ return esc(s).replace(/\[\[(.+?)\]\]/g, '<span class="ul">$1</
 function plain(s){ return String(s == null ? '' : s).replace(/\[\[|\]\]/g, ''); }
 function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
-var IMG = { me: 'img/student.webp', hajun: 'img/hajun.webp', dohyun: 'img/dohyun.webp', mom: 'img/mom.webp', dad: 'img/dad.webp', tm: 'img/tmale.webp', tf: 'img/tfemale.webp' };
+function P(who, mood, kind){ return '../img/poses/' + who + '_' + (mood || 'talk') + '_' + (kind || 'face') + '.webp'; }
+var IMG = { me: P('seoyun'), hajun: P('hajun'), dohyun: 'img/dohyun.webp', mom: 'img/mom.webp', dad: 'img/dad.webp', tm: 'img/tmale.webp', tf: 'img/tfemale.webp' };
 function face(src, size, extra){ return '<img class="face" src="' + src + '" alt="" style="width:' + size + 'px;height:' + size + 'px;box-shadow:0 0 0 3px #fff;' + (extra || '') + '">'; }
 
 var TOPICS = [
@@ -195,7 +196,7 @@ function mapView(){
     }
     if(now){
       var fx = p.x < 195 ? Math.min(p.x + 76, 280) : Math.max(p.x - 162, 20);
-      nodes += '<img src="' + IMG.me + '" alt="" style="position:absolute;left:' + fx + 'px;top:' + (p.y - 30) + 'px;width:86px;height:102px;object-fit:cover;border-radius:28px;box-shadow:0 6px 16px rgba(30,32,48,.10);background:#fff">';
+      nodes += '<img src="' + P('seoyun', 'talk', 'full') + '" alt="" style="position:absolute;left:' + fx + 'px;top:' + (p.y - 30) + 'px;width:86px;height:102px;object-fit:cover;border-radius:28px;box-shadow:0 6px 16px rgba(30,32,48,.10);background:#fff">';
       var pp = S.partial && S.partial.id === s.id ? S.partial : null, best = S.best[s.id];
       var round = Math.min(3, (S.done[s.id] || 0) + 1);
       nodes += '<div class="card" style="position:absolute;left:24px;right:24px;top:' + (p.y + (s.sp ? 70 : 72)) + 'px;padding:16px 16px 16px 18px;border:2px solid #DCD6FF;display:flex;align-items:center;gap:12px;animation:pop .3s"><span style="position:absolute;left:' + Math.max(20, Math.min(306, p.x - 34)) + 'px;top:-11px;width:20px;height:20px;background:#fff;border-left:2px solid #DCD6FF;border-top:2px solid #DCD6FF;transform:rotate(45deg)"></span><div style="flex:1;min-width:0"><span class="tag" style="height:24px;font-size:12px">' + (s.sp ? SP[s.sp] + ' 스페셜' : s._no + '단계') + '</span><p style="font-size:17px;font-weight:900;margin-top:6px">' + esc(s.title) + '</p><p class="sub" style="margin-top:2px">' + round + '회차 ' + (pp ? pp.i : 0) + '/' + (pp ? pp.len : Math.min(10, stageItems(s, round).length)) + ' · ' + (best ? '최고 ' + best + '점' : '최고 점수 없음') + '</p></div><a data-a="open-stage" data-id="' + s.id + '" class="btn b-pri" style="height:48px;font-size:15px;padding:0 16px;flex:none">시작</a></div>';
@@ -287,7 +288,8 @@ function qmeta(){
 }
 function isOld(){ return stTopic(R.st) === 'mk'; }
 function bubble(text, who){
-  return '<div style="display:flex;align-items:flex-end;gap:10px;padding:14px 18px 0">' + face(who || (isOld() ? IMG.hajun : IMG.me), 52) + '<div class="bub" style="font-weight:700;font-size:17px">' + rich(text) + '</div></div>';
+  var mood = R && R.last ? (R.last.ok ? 'joy' : 'sad') : 'talk';
+  return '<div style="display:flex;align-items:flex-end;gap:10px;padding:14px 18px 0">' + face(who || P(isOld() ? 'hajun' : 'seoyun', mood), 52, mood !== 'talk' ? 'animation:' + (mood === 'joy' ? 'hop' : 'shake') + ' .45s' : '') + '<div class="bub" style="font-weight:700;font-size:17px">' + rich(text) + '</div></div>';
 }
 function tagHTML(txt, old){ return txt ? '<span class="tag" style="height:24px;font-size:12px' + (old ? ';background:#F1E4CF;color:#6B4426' : '') + '">' + esc(txt) + '</span>' : ''; }
 function card(inner, extra){ return '<div class="card' + (isOld() ? ' old' : '') + '" style="margin:14px 18px 0;padding:16px 18px;' + (isOld() ? 'background:#FBF7EF;' : '') + (extra || '') + '">' + inner + '</div>'; }
@@ -535,7 +537,7 @@ function resultView(){
   var st = R.st, t = T(stTopic(st));
   var conf = [[40, 70, 10, '#FFC531'], [330, 90, 12, '#6B5BEF'], [70, 200, 8, '#F0565B'], [318, 220, 10, '#18B47B'], [190, 50, 8, '#2D9CDB'], [110, 120, 14, '#C9C1FF'], [285, 150, 7, '#FFC531']];
   var h = '<div class="ph scr" style="align-items:center;overflow:hidden">' + (pct >= 70 ? conf.map(function(q){ return '<i aria-hidden="true" style="position:absolute;left:' + (q[0] / 390 * 100) + '%;top:' + q[1] + 'px;width:' + q[2] + 'px;height:' + q[2] + 'px;border-radius:3px;background:' + q[3] + ';transform:rotate(25deg);animation:pop .5s ' + (Math.random() * .4).toFixed(2) + 's both"></i>'; }).join('') : '');
-  h += '<div style="position:relative;margin-top:70px;width:170px;height:170px;border-radius:50%;background:#EEEBFF;display:flex;align-items:center;justify-content:center;animation:pop .45s">' + face(IMG.me, 146) + '<span style="position:absolute;right:-6px;bottom:6px;background:#FFC531;color:#5A3A00;font-weight:900;border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 #E0A100">' + pct + '점</span></div>';
+  h += '<div style="position:relative;margin-top:70px;width:170px;height:170px;border-radius:50%;background:#EEEBFF;display:flex;align-items:center;justify-content:center;animation:pop .45s">' + face(P('seoyun', pct === 100 ? 'cheer' : pct >= 80 ? 'joy' : pct < 50 ? 'sad' : 'talk', 'full'), 146) + '<span style="position:absolute;right:-6px;bottom:6px;background:#FFC531;color:#5A3A00;font-weight:900;border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 #E0A100">' + pct + '점</span></div>';
   h += '<div style="display:flex;gap:6px;margin-top:20px">' + [0, 1, 2].map(function(i){ var s = IC(i === 1 ? 73 : 72); if(i >= stars) s = IC(74).replace(i === 1 ? 'width="40" height="40"' : 'x', i === 1 ? 'width="46" height="46"' : 'x'); return '<span style="animation:pop .4s ' + (0.3 + i * 0.15) + 's both">' + s + '</span>'; }).join('') + '</div>';
   h += '<h1 style="font-size:28px;font-weight:900;margin-top:10px">' + title + '</h1><p class="sub" style="margin-top:4px;font-size:14px">' + esc(t.name) + ' · ' + esc(st.sp ? SP[st.sp] + ' 스페셜' : LV[st.level] + ' ' + st._no + '단계') + ' · ' + R.round + '회차 · 정답 ' + c + '/' + R.len + '</p>';
   var mm = Math.floor(R.secs / 60), ss = ('0' + (R.secs % 60)).slice(-2);
@@ -592,8 +594,8 @@ function gq(n){
 function gHead(title, chipTxt, chipCol, icon){
   return '<div style="display:flex;align-items:center;gap:8px;padding:14px 12px 0"><a data-a="g-quit" class="ib" aria-label="게임 그만하기" style="cursor:pointer">' + IC(11) + '</a><h1 style="flex:1;font-size:18px;font-weight:900">' + title + '</h1><span class="card" style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:12px;font-weight:900;font-size:15px;color:' + chipCol + '">' + IC(icon) + '<span data-gt>' + chipTxt + '</span></span></div>';
 }
-function gEnd(msg, sub){
-  return '<div class="sheetbg" style="background:rgba(24,24,40,.35)"></div><section class="sheet" style="text-align:center;padding:26px 20px 30px">' + face(IMG.me, 90, 'margin:0 auto') + '<h1 style="font-size:24px;font-weight:900;margin-top:14px">' + msg + '</h1><p class="sub" style="margin-top:6px;font-size:14px">' + sub + '</p><div style="display:flex;gap:10px;margin-top:20px"><a data-a="g-quit" class="btn b-gho" style="flex:1">미니게임으로</a><a data-a="g-again" class="btn b-pri" style="flex:1.3">다시 하기</a></div></section>';
+function gEnd(msg, sub, mood){
+  return '<div class="sheetbg" style="background:rgba(24,24,40,.35)"></div><section class="sheet" style="text-align:center;padding:26px 20px 30px">' + face(P('seoyun', mood || 'joy', 'full'), 110, 'margin:0 auto;animation:pop .4s') + '<h1 style="font-size:24px;font-weight:900;margin-top:14px">' + msg + '</h1><p class="sub" style="margin-top:6px;font-size:14px">' + sub + '</p><div style="display:flex;gap:10px;margin-top:20px"><a data-a="g-quit" class="btn b-gho" style="flex:1">미니게임으로</a><a data-a="g-again" class="btn b-pri" style="flex:1.3">다시 하기</a></div></section>';
 }
 function startGame(g){
   stopGame();
@@ -618,7 +620,7 @@ function gameView(){
     h += '<div style="padding:14px 18px 0;display:flex;flex-direction:column;gap:10px"><p class="lbl" style="padding-left:4px">나</p><div style="display:flex;gap:6px;padding:6px;border-radius:18px;background:#D4F0DE">' + lane('me') + '</div><p class="lbl" style="padding-left:4px">고양이</p><div style="display:flex;gap:6px;padding:6px;border-radius:18px;background:#E4E5EE">' + lane('cat') + '</div></div>';
     h += '<div class="card" style="margin:18px 18px 0;padding:18px;text-align:center"><p class="lbl">한 문제 맞히면 한 칸!</p><p style="font-size:24px;font-weight:900;margin-top:8px"><span class="ul">' + esc(G.q.w) + '</span></p><p class="sub" style="margin-top:4px">이 말의 ' + (S.gTp === 'syn' ? '문장 성분' : S.gTp === 'morph' ? '형태소 갈래' : '품사') + '는?</p></div>';
     h += '<div style="display:flex;flex-direction:column;gap:10px;padding:14px 18px 0">' + G.q.opts.map(function(o, i){ var cls = 'opt' + (G.flash && G.flash.v === o ? (G.flash.ok ? ' ok' : ' no') : ''); return '<button class="' + cls + '" type="button" data-a="r-ans" data-v="' + esc(o) + '">' + key(i + 1) + '<span>' + esc(o) + '</span></button>'; }).join('') + '</div>';
-    if(G.over) h += gEnd(G.over === 'win' ? '이겼어요!' : '고양이가 먼저 왔어요', '맞힌 문제 ' + G.score + '개');
+    if(G.over) h += gEnd(G.over === 'win' ? '이겼어요!' : '고양이가 먼저 왔어요', '맞힌 문제 ' + G.score + '개', G.over === 'win' ? 'cheer' : 'sad');
     h += '</div>';
   }
   if(g === 'claw'){
