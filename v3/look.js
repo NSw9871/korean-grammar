@@ -249,6 +249,7 @@
     wrap.parentNode.insertBefore(st, wrap.nextSibling);
   }
 
+  var renderHooked = false;
   function boot(){
     if(typeof window.renderWinterQuest === 'function' && !window.renderWinterQuest.__lk){
       var oq = window.renderWinterQuest;
@@ -260,7 +261,8 @@
       var wb = function(){ var o = ob.apply(this, arguments); if(!designOn()) return o; try{ return mapBarLook(o); }catch(e){ return o; } };
       wb.__lk = true; window.courseBarHTML = wb;
     }
-    if(typeof window.render === 'function' && !window.render.__lkAfter){
+    if(typeof window.render === 'function' && !renderHooked){
+      renderHooked = true;
       var or = window.render;
       var wr = function(){ var r = or.apply(this, arguments); try{ mapNowCard(); }catch(e){} try{ quizPost(); }catch(e){} try{ mcSetup(); }catch(e){} try{ resultPost(); }catch(e){} return r; };
       wr.__lkAfter = true; wr.__rdMotion = or.__rdMotion; window.render = wr;
@@ -269,7 +271,8 @@
     var orig = window.renderHome;
     var w = function(){ if(!designOn()) return orig.apply(this, arguments); try{ return renderHomeLook(); }catch(e){ try{ console.warn('look home', e); }catch(e2){} return orig.apply(this, arguments); } };
     w.__lk = true; window.renderHome = w;
-    try{ if(state.view === 'home') render(); }catch(e){}
   }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  /* 원래 함수들은 이미 위에서 정의돼 있으므로 바로 감싼다(첫 화면 kgInit 전에) */
+  boot();
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 })();
