@@ -198,6 +198,28 @@
     var target = null;
     Array.prototype.forEach.call(list, function(el){ var w = el.querySelector(".w"); if(((w || el).textContent.trim()) === pf.text) target = el; });
     if(!target || !target.animate) return;
+    /* 3차 베타(12-24): 빈칸 채우기는 빈칸 자체를 움직이지 않고, 보기 카드 모양의 그림자를 날려 빈칸 한가운데에 내려놓는다.
+       (빈칸을 통째로 옮기면 넓은 칸이 바로 앞 글자, 예: 1902g4의 '아'를 잠깐 가렸음) */
+    if(pf.act === "chip"){
+      var tr = target.getBoundingClientRect();
+      var g = document.createElement("span");
+      g.className = "fx-fly-ghost"; g.textContent = pf.text;
+      g.style.left = pf.rect.left + "px"; g.style.top = pf.rect.top + "px";
+      g.style.width = pf.rect.width + "px"; g.style.height = pf.rect.height + "px";
+      if(!document.body) return;
+      document.body.appendChild(g);
+      var gx = (tr.left + tr.width / 2) - (pf.rect.left + pf.rect.width / 2);
+      var gy = (tr.top + tr.height / 2) - (pf.rect.top + pf.rect.height / 2);
+      target.style.visibility = "hidden";
+      var an = g.animate([
+        { transform: "translate(0,0) scale(1)", opacity: 1 },
+        { transform: "translate(" + (gx * .5) + "px," + (gy * .5 - 28) + "px) scale(1.08)", opacity: 1, offset: .55 },
+        { transform: "translate(" + gx + "px," + gy + "px) scale(.9)", opacity: .6 }
+      ], { duration: 380, easing: "cubic-bezier(.3,.9,.4,1)" });
+      var done = function(){ if(g.parentNode) g.remove(); target.style.visibility = ""; if(target.animate) target.animate([{ transform: "scale(.85)" }, { transform: "scale(1.06)", offset: .6 }, { transform: "none" }], { duration: 260, easing: "ease-out" }); };
+      an.onfinish = done; setTimeout(function(){ if(g.parentNode) done(); }, 700);
+      return;
+    }
     var r = target.getBoundingClientRect();
     var dx = pf.rect.left - r.left, dy = pf.rect.top - r.top;
     target.animate([

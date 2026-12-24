@@ -149,3 +149,6 @@ body .stk-cword.stk-cword-ex u{text-decoration:none;font-weight:900;box-shadow:i
 .od-lifted{opacity:.35}
 .tray.od-over{border-color:var(--u-main,#58c322);background:rgba(88,195,34,.06)}
 html.od-dragging,html.od-dragging body{overscroll-behavior:none}
+
+/* 3차 베타: 빈칸에 날아가는 보기 카드 그림자 */
+.fx-fly-ghost{position:fixed;z-index:70;pointer-events:none;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;background:#6B5BEF;color:#fff;font-weight:900;font-size:17px;box-shadow:0 8px 18px rgba(0,0,0,.18)}
