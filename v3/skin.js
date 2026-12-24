@@ -802,6 +802,18 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){
   if(!root.hasAttribute('data-sk') || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.key === 'Escape' && (SK.sheet || state.sheet)){ skAct('close', box); return; }
+  if(e.key === 'Tab'){ /* 열린 시트 안에서만 Tab이 돌게 */
+    var sh = box.querySelector('.sk-sheet');
+    if(sh){
+      var f = Array.prototype.filter.call(sh.querySelectorAll('button:not([disabled]),[role=button],a[tabindex],input,textarea,[tabindex="0"]'), function(x){ return x.offsetParent !== null || x === document.activeElement; });
+      if(f.length){
+        var i = f.indexOf(document.activeElement);
+        if(e.shiftKey && (i <= 0)){ e.preventDefault(); f[f.length - 1].focus(); }
+        else if(!e.shiftKey && (i === -1 || i === f.length - 1)){ e.preventDefault(); f[0].focus(); }
+      }
+      return;
+    }
+  }
   if(SK.page || state.view !== 'quiz') return;
   var tag = e.target && e.target.tagName;
   if(tag === 'INPUT' || tag === 'TEXTAREA') return;
