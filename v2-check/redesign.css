@@ -131,19 +131,32 @@ html[data-rd] .vp-card{background:#fff!important;border:0!important;border-radiu
 html[data-rd] .vp-field input,html[data-rd] .vp-field textarea{border:2px solid #6B5BEF!important;border-radius:14px!important;background:#F6F4FF!important}
 
 /* ---------- 채점 판(맞음/틀림) ---------- */
-html[data-rd] .fb{position:sticky;bottom:0;z-index:5;border:0!important;border-radius:26px 26px 0 0!important;background:#E7F8F0!important;margin:14px -4px 0!important;padding:18px 16px 20px!important;box-shadow:0 -8px 24px rgba(15,138,92,.12)!important}
-html[data-rd] .fb.wrong{background:#FDEDED!important;box-shadow:0 -8px 24px rgba(201,56,61,.12)!important}
+html[data-rd] .fb{border:0!important;border-radius:24px!important;background:#E7F8F0!important}
+html[data-rd] .fb.wrong{background:#FDEDED!important}
+html[data-rd] .fb.fx-sheet{border:0!important;border-radius:26px 26px 0 0!important;padding:18px 18px calc(18px + env(safe-area-inset-bottom))!important;box-shadow:0 -8px 24px rgba(15,138,92,.14)!important}
+html[data-rd] .fb.fx-sheet.correct{background:#E7F8F0!important}
+html[data-rd] .fb.fx-sheet.wrong{background:#FDEDED!important;box-shadow:0 -8px 24px rgba(201,56,61,.14)!important}
 html[data-rd] .fb .badge{width:40px!important;height:40px!important;background:#18B47B!important;color:#fff!important;box-shadow:0 3px 0 #0F8A5C}
 html[data-rd] .fb.wrong .badge{background:#E5484D!important;box-shadow:0 3px 0 #B8353A}
 html[data-rd] .fb .head h4{font-size:21px!important;font-weight:900;color:#0B7A51}
 html[data-rd] .fb.wrong .head h4{color:#A52A30}
 html[data-rd] .fb .gain{color:#0B6A47!important}
+html[data-rd] .fb.wrong .gain{color:#A52A30!important}
+html[data-rd] .fb .answerline{font-size:14px!important;font-weight:700}
 html[data-rd] .fb .exp{background:#fff;border-radius:16px;padding:12px 14px;font-size:14.5px!important}
 html[data-rd] .fb .base{background:#EEEBFF!important;color:#4B3BC9!important}
-html[data-rd] .fb .btn.primary{background:#18B47B!important;box-shadow:0 4px 0 #0F8A5C!important}
-html[data-rd] .fb.wrong .btn.primary{background:#E5484D!important;box-shadow:0 4px 0 #B8353A!important}
-html[data-rd] .fb .btn.ghost{color:#0B7A51!important;border-color:#BFEBD8!important;box-shadow:0 4px 0 #BFEBD8!important}
-html[data-rd] .fb.wrong .btn.ghost{color:#A52A30!important;border-color:#F6C9CB!important;box-shadow:0 4px 0 #F6C9CB!important}
+html[data-rd] .fb .btn{min-height:52px}
+html[data-rd] .fb .btn.ghost,html[data-rd] .fb .expbtn{background:#fff!important;color:#0B7A51!important;border:2px solid #BFEBD8!important;box-shadow:0 4px 0 #BFEBD8!important}
+html[data-rd] .fb.wrong .btn.ghost,html[data-rd] .fb.wrong .expbtn{color:#A52A30!important;border-color:#F6C9CB!important;box-shadow:0 4px 0 #F6C9CB!important}
+html[data-rd] .fb .fb-next,html[data-rd] .fb .inner>.fb-next,html[data-rd] .fb .btn.primary{background:#18B47B!important;color:#fff!important;border:0!important;box-shadow:0 4px 0 #0F8A5C!important}
+html[data-rd] .fb.wrong .fb-next,html[data-rd] .fb.wrong .inner>.fb-next,html[data-rd] .fb.wrong .btn.primary{background:#E5484D!important;box-shadow:0 4px 0 #B8353A!important}
+
+/* 하트 · OX 글자 */
+html[data-rd] #heartChip b{color:#F0565B}
+html[data-rd] #quizScreen .oxb .glyph{font-size:44px;line-height:1}
+html[data-rd] #quizScreen .oxb[data-v="o"] .glyph{color:#6B5BEF}
+html[data-rd] #quizScreen .oxb[data-v="x"] .glyph{color:#E5484D}
+html[data-rd] #quizScreen .oxb .mk{color:#4B3BC9}
 
 /* ---------- 결과 ---------- */
 html[data-rd] .resultcard{background:transparent!important;border:0!important;box-shadow:none!important}
