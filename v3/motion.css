@@ -13,10 +13,11 @@
 #quizScreen .qcard.rd-in{animation:rdin .42s cubic-bezier(.2,.9,.3,1.08)}
 @keyframes rdin{from{transform:translateX(70px);opacity:0}to{transform:none;opacity:1}}
 /* 카드 배열: 빈 자리 */
-#quizScreen .chips .rd-hole{color:transparent!important;background:#E6E4F0!important;border-color:#E6E4F0!important;box-shadow:none!important;pointer-events:none;cursor:default}
-html[data-rd] #quizScreen .tray.fx-cleared .placed{background:#18B47B!important;box-shadow:0 3px 0 #0F8A5C!important}
+html[data-rd] #quizScreen .chips .rd-hole,#quizScreen .chips .rd-hole{color:transparent!important;background:#E6E4F0!important;border-color:#E6E4F0!important;box-shadow:none!important;pointer-events:none;cursor:default}
+html[data-rd] #quizScreen .tray.fx-cleared .placed,html[data-rd] #quizScreen .tray .placed.right{background:#18B47B!important;color:#fff!important;box-shadow:0 3px 0 #0F8A5C!important}
+html[data-rd] #quizScreen .tray .placed.wrong{background:#E5484D!important;color:#fff!important;box-shadow:0 3px 0 #B8353A!important}
 /* 해설 형광펜 */
-.fb .exp .rd-hl{background-image:linear-gradient(#FFD45E,#FFD45E);background-repeat:no-repeat;background-position:0 88%;background-size:0% 38%;transition:background-size .7s ease-in-out;text-decoration:none}
+.fb .exp .rd-hl,html[data-rd] .fb .exp .rd-hl{background-image:linear-gradient(#FFD45E,#FFD45E);background-repeat:no-repeat;background-position:0 88%;background-size:0% 38%;transition:background-size .7s ease-in-out;text-decoration:none}
 .fb .exp .rd-hl.rd-hl-go{background-size:100% 38%}
 /* 만점 축하 */
 .rd-party{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}

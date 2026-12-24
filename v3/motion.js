@@ -86,7 +86,22 @@
     var exp = node.matches && node.matches('.fb .exp') ? node : (node.querySelector ? node.querySelector('.fb .exp:not([data-rd-mark])') : null);
     if(!exp || exp.getAttribute('data-rd-mark')) return;
     exp.setAttribute('data-rd-mark', '1');
-    var marks = $$('.base, b, strong, mark, u, em', exp);
+    /* 해설의 첫 문장(정답의 핵심)에 형광펜, 굵은 글씨가 있으면 그것도 */
+    var tn = null, w = document.createTreeWalker(exp, NodeFilter.SHOW_TEXT, null);
+    while(w.nextNode()){ var n = w.currentNode; if(n.parentNode.closest('.base')) continue; if(n.nodeValue.trim().length > 6){ tn = n; break; } }
+    if(tn){
+      var t = tn.nodeValue, m = /^(\s*)([\s\S]*?(?:다|요)\.)(?=\s|$)/.exec(t) || /^(\s*)([\s\S]*?\.)(?=\s|$)/.exec(t);
+      var lead = m ? m[1] : '', first = m ? m[2] : t;
+      if(first.length <= 160){
+        var sp = document.createElement('span'); sp.className = 'rd-first'; sp.textContent = first;
+        var rest = t.slice(lead.length + first.length);
+        var parent = tn.parentNode;
+        if(lead) parent.insertBefore(document.createTextNode(lead), tn);
+        parent.insertBefore(sp, tn);
+        tn.nodeValue = rest;
+      }
+    }
+    var marks = $$('.rd-first, b, strong, mark, u', exp).filter(function(x){ return !x.closest('.base'); });
     marks.forEach(function(m, i){ m.classList.add('rd-hl'); setTimeout(function(){ m.classList.add('rd-hl-go'); }, 250 + i * 350); });
   }
 
