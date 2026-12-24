@@ -137,7 +137,7 @@
     var orig = window[name];
     if(typeof orig !== 'function' || orig.__rdMotion) return false;
     var w = function(){ var r = orig.apply(this, arguments); try{ after.apply(this, arguments); }catch(e){} return r; };
-    w.__rdMotion = true; window[name] = w; return true;
+    w.__rdMotion = true; w.__lkLog = orig.__lkLog; w.__rd = orig.__rd; w.__lkAfter = orig.__lkAfter; window[name] = w; return true; /* 12-25: 다른 감싸기 표시를 이어받아 기록·진동이 두 번 되지 않게 */
   }
   /* 다음 문제로 넘길 때 지금 카드가 왼쪽으로 빠지고 채점 판이 내려간 뒤 넘김 (시범 페이지와 같게) */
   function slideOutBeforeAdvance(){

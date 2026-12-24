@@ -67,7 +67,7 @@
       try{ if(get('vib', '1') === '1' && navigator.vibrate && !window.last) navigator.vibrate(ok ? 25 : [40, 60, 40]); }catch(e){}
       return orig.apply(this, arguments);
     };
-    wrapped.__rd = true;
+    wrapped.__rd = true; wrapped.__lkLog = orig.__lkLog; wrapped.__rdMotion = orig.__rdMotion; /* 12-25: 기록이 두 번 쌓이지 않게 */
     window.gradeItem = wrapped;
   }
   function hookRender(){

@@ -6,7 +6,7 @@
    채점·문항 데이터는 건드리지 않고 run.draft.placed 순서만 바꾼다. */
 (function(){
   var MOVE = 8, S = null, lastDrop = 0;
-  function tray(){ return document.querySelector("#quizScreen .tray"); }
+  function tray(){ return document.querySelector("#quizScreen .tray, #sk .sk-tray"); } /* 12-25: 새 화면(#sk)에서도 끌어 옮기기 */
   function orderOn(){ var it = window.currentItem && currentItem(); return it && it.type === "order" && run && run.draft && Array.isArray(run.draft.placed); }
   function slots(tr){ return Array.prototype.slice.call(tr.querySelectorAll('[data-act="oplace"], .od-hole')); }
   function insertIndex(tr, x, y){
@@ -86,7 +86,7 @@
   }
   document.addEventListener("pointerdown", function(e){
     if(e.button > 0 || !orderOn()) return;
-    var el = e.target.closest && e.target.closest('#quizScreen [data-act="oplace"], #quizScreen [data-act="ocard"]');
+    var el = e.target.closest && e.target.closest('#quizScreen [data-act="oplace"], #quizScreen [data-act="ocard"], #sk [data-act="oplace"], #sk [data-act="ocard"]');
     if(!el) return;
     S = { el: el, x: e.clientX, y: e.clientY, id: e.pointerId, drag: false,
           kind: el.getAttribute("data-act") === "oplace" ? "placed" : "pool",
@@ -99,7 +99,7 @@
       start(e);
     }
     e.preventDefault();
-    var pool = document.querySelector("#quizScreen .chips");
+    var pool = document.querySelector("#quizScreen .chips, #sk .sk-chips");
     if(pool){ var pr = pool.getBoundingClientRect(); S.overPool = e.clientY > pr.top - 10 && e.clientY < pr.bottom + 10; }
     move(e);
   }, { capture: true, passive: false });
