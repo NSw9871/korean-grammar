@@ -351,3 +351,5 @@ html[data-rd] .kgx-mecard{background:#F4F2FF!important;border:2px solid #C9C1FF!
 .lk-hcol{display:flex;flex-direction:column;gap:3px}
 .lk-heat i{display:block;width:12px;height:12px;border-radius:3px;background:#ECEDF3}
 .lk-heat i.lk-h1{background:#C9C1FF}.lk-heat i.lk-h2{background:#8E7DF4}.lk-heat i.lk-h3{background:#4F3FD0}.lk-heat i.lk-h-1{background:transparent}
+html[data-rd] #mg2{background:#F4F5F9!important}
+html[data-rd] #mg2 .m2-top,html[data-rd] #mg2 .m2-chips{background:#F4F5F9}
