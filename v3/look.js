@@ -249,6 +249,24 @@
     wrap.parentNode.insertBefore(st, wrap.nextSibling);
   }
 
+  /* ===== 학습 기록용 날짜별 기록 (시안 25: 요일별 푼 문제·공부한 날·과목별 정답률) — 12-25부터 새로 모음 ===== */
+  var LOGK = 'kgchk_v3.v1.lk.log', lastGradeAt = 0;
+  function dkey(t){ var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function logRead(){ try{ var o = JSON.parse(store.get(LOGK, '{}') || '{}'); if(!o || typeof o !== 'object') o = {}; o.days = o.days || {}; o.topics = o.topics || {}; o.since = o.since || dkey(Date.now()); return o; }catch(e){ return { days: {}, topics: {}, since: dkey(Date.now()) }; } }
+  function logGrade(it, ok){
+    if(!it) return;
+    var o = logRead(), now = Date.now(), k = dkey(now), d = o.days[k] || (o.days[k] = { g: 0, s: 0, t: 0 });
+    var m = run && STAGE_BY_ID[run.stageId], sp = (m && m.topic === 'special') || /^(dialog|radio|book|write)$/.test(it.type);
+    if(sp) d.s++; else d.g++;
+    var gap = lastGradeAt ? (now - lastGradeAt) / 1000 : 20; lastGradeAt = now;
+    d.t += Math.max(5, Math.min(120, gap));
+    var tp = m ? (m.topic === 'special' ? (m.slotTopic || '') : m.topic) : '';
+    if(tp){ var a = o.topics[tp] || (o.topics[tp] = [0, 0]); if(ok) a[0]++; a[1]++; }
+    var keys = Object.keys(o.days).sort(); while(keys.length > 140){ delete o.days[keys.shift()]; }
+    try{ store.set(LOGK, JSON.stringify(o)); }catch(e){}
+  }
+  window.KGLook = { log: logRead, dkey: dkey };
+
   var renderHooked = false;
   function boot(){
     if(typeof window.renderWinterQuest === 'function' && !window.renderWinterQuest.__lk){
@@ -266,6 +284,11 @@
       var or = window.render;
       var wr = function(){ var r = or.apply(this, arguments); try{ mapNowCard(); }catch(e){} try{ quizPost(); }catch(e){} try{ mcSetup(); }catch(e){} try{ resultPost(); }catch(e){} return r; };
       wr.__lkAfter = true; wr.__rdMotion = or.__rdMotion; window.render = wr;
+    }
+    if(typeof window.gradeItem === 'function' && !window.gradeItem.__lkLog){
+      var og = window.gradeItem;
+      var wg = function(it, ok){ var r = og.apply(this, arguments); try{ logGrade(it, ok); }catch(e){} return r; };
+      wg.__lkLog = true; wg.__rdMotion = og.__rdMotion; wg.__rd = og.__rd; window.gradeItem = wg;
     }
     if(typeof window.renderHome !== 'function' || window.renderHome.__lk) return;
     var orig = window.renderHome;

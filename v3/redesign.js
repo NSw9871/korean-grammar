@@ -144,7 +144,29 @@
         rows += '<div class="rd-crow"><span class="rd-cn">' + c.name + '</span><span class="rd-cb"><i style="width:' + pct + '%;background:' + c.c + '"></i></span><span class="rd-cv">' + d + '/' + list.length + '</span></div>';
       });
     }catch(e){}
-    return '<div class="rd-head"><h2>학습 기록</h2><button type="button" class="rd-x" data-rd="close" aria-label="닫기">✕</button></div>' +
+    /* 12-25 시안대로: 이번 주 학습·푼 문제, 요일별 막대, 과목별 정답률, 공부한 날 */
+    var extra = '';
+    try{
+      var L = window.KGLook ? KGLook.log() : null;
+      if(L){
+        var DAYN = ['일', '월', '화', '수', '목', '금', '토'], now = Date.now(), wk = [], tsec = 0, tq = 0, mx = 1;
+        for(var i = 6; i >= 0; i--){ var t = now - i * 86400000, k = KGLook.dkey(t), d = L.days[k] || { g: 0, s: 0, t: 0 }; wk.push({ n: i === 0 ? '오늘' : DAYN[new Date(t).getDay()], g: d.g, s: d.s }); tsec += d.t || 0; tq += d.g + d.s; mx = Math.max(mx, d.g + d.s); }
+        var hh = Math.floor(tsec / 3600), mm = Math.round((tsec % 3600) / 60);
+        extra += '<div class="lk-rc2"><div class="lk-rcard"><span class="lk-rci" style="background:#E4F1FB;color:#1E6FA8">⏱</span><span><small>이번 주 학습</small><b>' + (hh ? hh + '시간 ' : '') + mm + '분</b></span></div>' +
+          '<div class="lk-rcard"><span class="lk-rci" style="background:#EEEBFF;color:#4B3BC9">✎</span><span><small>이번 주 푼 문제</small><b>' + tq + '개</b></span></div></div>';
+        extra += '<div class="lk-rbox"><div class="lk-rbh"><b>요일별 푼 문제</b><span><i style="background:#6B5BEF"></i>일반형<i style="background:#FFC531"></i>스페셜</span></div><div class="lk-rbars">' + wk.map(function(d){
+          return '<div class="lk-rbar"><div class="lk-rcol">' + (d.g ? '<i style="height:' + Math.max(6, Math.round(d.g * 104 / mx)) + 'px;background:#6B5BEF"></i>' : '') + (d.s ? '<i style="height:' + Math.max(6, Math.round(d.s * 104 / mx)) + 'px;background:#FFC531"></i>' : '') + '</div><span' + (d.n === '오늘' ? ' class="on"' : '') + '>' + d.n + '</span></div>';
+        }).join('') + '</div></div>';
+        var trows = '';
+        COURSES.forEach(function(c){ var a = L.topics[c.id]; if(!a || !a[1]) return; var pc = Math.round(a[0] * 100 / a[1]); trows += '<div class="lk-racc"><span>' + c.name.replace('·바른 문장', '') + '</span><span class="lk-rab"><i style="width:' + pc + '%;background:' + c.c + '"></i></span><b>' + pc + '%</b></div>'; });
+        extra += '<div class="lk-rbox"><b>과목별 정답률</b>' + (trows ? '<div class="lk-raccs">' + trows + '</div>' : '<p class="lk-rnone">문제를 풀면 과목마다 정답률이 쌓여요.</p>') + '</div>';
+        var cells = '', start = new Date(now - 125 * 86400000); start = new Date(start.getFullYear(), start.getMonth(), start.getDate() - start.getDay());
+        for(var w = 0; w < 18; w++){ cells += '<div class="lk-hcol">'; for(var dd = 0; dd < 7; dd++){ var tt = start.getTime() + (w * 7 + dd) * 86400000; var day = L.days[KGLook.dkey(tt)], q = day ? day.g + day.s : 0; var lv = tt > now ? -1 : q >= 30 ? 3 : q >= 10 ? 2 : q > 0 ? 1 : 0; cells += '<i class="lk-h' + lv + '"></i>'; } cells += '</div>'; }
+        extra += '<div class="lk-rbox"><div class="lk-rbh"><b>공부한 날</b><span>최근 18주 · ' + days + '일 연속</span></div><div class="lk-heat">' + cells + '</div>' +
+          '<p class="lk-rnone">날짜별 기록은 ' + L.since.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$2월 $3일') + '부터 모으고 있어요.</p></div>';
+      }
+    }catch(e){}
+    return '<div class="rd-head"><h2>학습 기록</h2><button type="button" class="rd-link lk-rrank" data-x="rank" data-rd="close">🏆 순위표</button><button type="button" class="rd-x" data-rd="close" aria-label="닫기">✕</button></div>' + extra +
       '<div class="rd-stats" style="margin-top:12px">' +
         '<div class="rd-stat"><small>모은 XP</small><b style="color:#9D6700">' + xpv + '</b></div>' +
         '<div class="rd-stat"><small>끝낸 단계</small><b style="color:#4B3BC9">' + done + '</b></div>' +
