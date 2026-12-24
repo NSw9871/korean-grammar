@@ -1,0 +1,101 @@
+/* 3차 베타(12-25): 움직임 시범 페이지(흰 카드 없이 넓게, 큰 글자, 입체 버튼, 말풍선)와 같은 모습으로 문제 화면을 맞춤.
+   화면 모양만 바꾸고 채점·기록·문항은 그대로. 라디오형은 redesign.js가 data-rd를 떼므로 바뀌지 않음. */
+html[data-rd]{--lk-v:#6B5BEF;--lk-vd:#4F3FD0;--lk-vs:#EEEBFF;--lk-g:#18B47B;--lk-gd:#0E8A5D;--lk-gs:#E7F8F0;--lk-r:#E5484D;--lk-rd:#B3262B;--lk-rs:#FDEDED;--lk-line:#E4E3EE;--lk-ink:#1D1B2E;--lk-sub:#6E6B85}
+
+/* 위쪽 줄: 흰 상자 없이 가볍게 */
+html[data-rd] #quizScreen{padding-bottom:96px!important}
+html[data-rd] #quizScreen .qhead{gap:10px!important;margin:4px 0 4px!important}
+html[data-rd] #quizScreen .qhead .iconbtn{background:transparent!important;box-shadow:none!important;color:#A9A6BD!important;font-size:24px!important;width:36px!important;min-width:36px!important;padding:0!important}
+html[data-rd] #quizScreen .qhead .meta b{font-size:15px!important}
+html[data-rd] #quizScreen .qhead .meta span{font-size:12px!important;color:var(--lk-sub)!important}
+html[data-rd] #quizScreen .qhead .chip.plain{background:transparent!important;box-shadow:none!important;padding:0 2px!important;font-weight:900!important}
+html[data-rd] #quizScreen .qhead #heartChip{color:var(--lk-r)!important;letter-spacing:-1px}
+
+/* 진행 막대: 굵은 한 줄 + 윗면 빛 */
+html[data-rd] #quizScreen .bar{position:relative;gap:0!important;height:14px;margin:6px 0 14px!important;border-radius:9px;overflow:hidden;background:#E2E0EE}
+html[data-rd] #quizScreen .bar i{height:14px!important;border-radius:0!important;background:transparent!important;transition:background-color .35s}
+html[data-rd] #quizScreen .bar i.on{background:var(--lk-v)!important}
+html[data-rd] #quizScreen .bar i.bad{background:var(--lk-r)!important}
+html[data-rd] #quizScreen .bar i.cur{background:#CFC8FF!important}
+html[data-rd] #quizScreen .bar::after{content:"";position:absolute;left:8px;right:8px;top:3px;height:4px;border-radius:3px;background:rgba(255,255,255,.4);pointer-events:none}
+
+/* 문제 카드: 흰 상자 없이 화면에 바로 */
+html[data-rd] #quizScreen .qcard{background:transparent!important;box-shadow:none!important;border:0!important;padding:0 2px!important;border-radius:0!important}
+html[data-rd] #quizScreen .qtop{margin-bottom:8px!important}
+html[data-rd] #quizScreen .qtop .tag{display:none!important}
+html[data-rd] #quizScreen .qtop .tag.num{display:inline-block!important;background:transparent!important;border:0!important;padding:0!important;color:var(--lk-v)!important;font-size:13px!important;font-weight:900!important}
+
+/* 캐릭터 + 말풍선: 캐릭터는 늘 왼쪽, 말풍선에 꼬리 */
+html[data-rd] #quizScreen .fx-ask,html[data-rd] #quizScreen .fx-ask.student{flex-direction:row!important;align-items:flex-end!important;gap:10px!important;margin:2px 0 16px!important}
+html[data-rd] #quizScreen .fx-ask .fx-ask-face{flex:0 0 76px!important;width:76px!important;height:auto!important;max-height:96px;transform-origin:50% 100%}
+html[data-rd] #quizScreen .fx-ask p.qtext.fx-ask-bub,html[data-rd] #quizScreen .fx-ask.student p.qtext.fx-ask-bub{background:#fff!important;border:2px solid var(--lk-line)!important;border-radius:18px!important;padding:11px 14px!important;font-size:18px!important;font-weight:800!important;line-height:1.5!important;color:var(--lk-ink)!important;min-height:52px;overflow:visible!important}
+html[data-rd] #quizScreen .fx-ask p.qtext.fx-ask-bub::before{content:"";position:absolute;left:-9px;bottom:16px;width:14px;height:14px;background:#fff;border-left:2px solid var(--lk-line);border-bottom:2px solid var(--lk-line);transform:rotate(45deg)}
+@media(max-width:380px){html[data-rd] #quizScreen .fx-ask .fx-ask-face{flex-basis:60px!important;width:60px!important}}
+/* 캐릭터가 없는 문제(긴 지문 등)의 질문은 크고 굵게 */
+html[data-rd] #quizScreen .qcard>p.qtext{font-size:19px!important;font-weight:800!important;line-height:1.5!important;color:var(--lk-ink)!important;margin:2px 0 14px!important}
+
+/* 고르기 보기: 한 줄에 하나, 크고 굵게, 아래가 두꺼운 입체 */
+html[data-rd] #quizScreen .qcard .opts[data-cols]{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+html[data-rd] #quizScreen .opt{border:2px solid var(--lk-line)!important;border-bottom-width:5px!important;box-shadow:none!important;border-radius:16px!important;padding:13px 16px!important;min-height:56px!important;font-size:17px!important;font-weight:700!important;color:var(--lk-ink)!important;text-align:left!important;justify-content:flex-start!important;gap:10px!important}
+html[data-rd] #quizScreen .qcard .opts[data-cols]>.opt{padding:13px 16px!important;font-size:17px!important}
+html[data-rd] #quizScreen .opt .n{flex:0 0 auto;width:26px!important;height:26px!important;font-size:13px!important;font-weight:900!important;border-radius:9px!important;background:var(--lk-vs)!important;color:var(--lk-vd)!important;display:inline-grid;place-items:center}
+html[data-rd] #quizScreen .opt:active:not([disabled]){transform:translateY(2px)!important;border-bottom-width:3px!important;box-shadow:none!important}
+html[data-rd] #quizScreen .opt.right{border-color:var(--lk-g)!important;background:var(--lk-gs)!important;color:var(--lk-gd)!important}
+html[data-rd] #quizScreen .opt.right .n{background:var(--lk-g)!important;color:#fff!important}
+html[data-rd] #quizScreen .opt.wrong{border-color:var(--lk-r)!important;background:var(--lk-rs)!important;color:var(--lk-r)!important}
+html[data-rd] #quizScreen .opt.wrong .n{background:var(--lk-r)!important;color:#fff!important}
+html[data-rd] #quizScreen .opt[disabled]:not(.right):not(.wrong){opacity:.75}
+
+/* O·X 버튼 */
+html[data-rd] #quizScreen .oxb{border:2px solid var(--lk-line)!important;border-bottom-width:6px!important;box-shadow:none!important;border-radius:22px!important}
+html[data-rd] #quizScreen .oxb.right{border-color:var(--lk-g)!important}
+html[data-rd] #quizScreen .oxb.wrong{border-color:var(--lk-r)!important}
+
+/* 빈칸 문장: 흰 판에 큰 글씨, 빈칸은 밑줄 */
+html[data-rd] #quizScreen .blanksent{background:#fff;border:2px solid var(--lk-line);border-radius:18px;padding:14px 16px;font-size:18px!important;font-weight:600;line-height:2.1!important;color:var(--lk-ink)}
+html[data-rd] #quizScreen .blanksent .slot.empty{min-width:84px;border:0!important;border-bottom:3px solid var(--lk-v)!important;border-radius:0!important;background:transparent!important;vertical-align:baseline}
+html[data-rd] #quizScreen .blanksent .slot:not(.empty){font-size:17px!important;font-weight:800!important;border-radius:12px!important;box-shadow:0 3px 0 var(--lk-vd)!important}
+html[data-rd] #quizScreen .blanksent .slot.right{box-shadow:0 3px 0 var(--lk-gd)!important}
+html[data-rd] #quizScreen .blanksent .slot.wrong{box-shadow:0 3px 0 var(--lk-rd)!important}
+
+/* 보기·카드 칩: 아래가 두꺼운 입체 */
+html[data-rd] #quizScreen .chiplabel{font-size:12.5px!important;color:var(--lk-sub)!important;margin:14px 0 8px!important}
+html[data-rd] #quizScreen .chips{gap:8px!important}
+html[data-rd] #quizScreen .chipbtn{border:2px solid var(--lk-line)!important;border-bottom-width:4px!important;box-shadow:none!important;border-radius:12px!important;padding:8px 14px!important;font-size:17px!important;font-weight:700!important;color:var(--lk-ink)!important}
+html[data-rd] #quizScreen .chipbtn:active{transform:translateY(2px);border-bottom-width:2px!important}
+html[data-rd] #quizScreen .chips .rd-hole{border:0!important;border-bottom:0!important}
+
+/* 카드 배열 답 줄: 공책 줄처럼 */
+html[data-rd] #quizScreen .tray{min-height:112px!important;border:0!important;border-bottom:2px solid var(--lk-line)!important;border-radius:0!important;padding:8px 0!important;gap:8px!important;align-content:flex-start;background:repeating-linear-gradient(transparent 0 54px,var(--lk-line) 54px 56px)!important}
+html[data-rd] #quizScreen .tray .emptyline{font-size:13px!important;color:#A9A6BD!important;padding-top:6px}
+html[data-rd] #quizScreen .tray .placed{font-size:17px!important;font-weight:700!important;padding:8px 14px!important;border-radius:12px!important}
+html[data-rd] #quizScreen .condbox{border-radius:14px!important;font-size:14px!important;padding:10px 12px!important;background:var(--lk-vs)!important;color:var(--lk-vd)!important}
+
+/* 확인 버튼: 화면 아래에 붙는 큰 입체 버튼 */
+html[data-rd] #quizScreen .qcard .btn.primary{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;width:100%;min-height:54px!important;font-size:17px!important;font-weight:900!important;border-radius:16px!important;background:var(--lk-v)!important;box-shadow:0 5px 0 var(--lk-vd)!important}
+html[data-rd] #quizScreen .qcard .btn.primary:disabled{background:#E2E0EE!important;color:#A9A6BD!important;box-shadow:0 5px 0 #CFCDE0!important;opacity:1!important}
+html[data-rd] #quizScreen .qcard .btn.primary:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--lk-vd)!important}
+html[data-rd] #quizScreen .qcard .btn.ghost.sm{min-height:54px!important;border-radius:16px!important}
+html[data-rd] #quizScreen .hint{font-size:12.5px!important;color:var(--lk-sub)!important}
+
+/* 짝짓기 */
+html[data-rd] #quizScreen [class*="match"] button,html[data-rd] #quizScreen .mbtn{border-bottom-width:4px!important;border-radius:14px!important;font-weight:700!important}
+
+/* 채점 판: 동그란 표시 + 큰 제목 + 큰 계속하기 버튼 */
+html[data-rd] .fb.fx-sheet{padding:20px 18px calc(22px + env(safe-area-inset-bottom))!important;border-radius:26px 26px 0 0!important}
+html[data-rd] .fb.fx-sheet .head{gap:10px!important;margin-bottom:10px!important}
+html[data-rd] .fb.fx-sheet .badge{width:32px!important;height:32px!important;font-size:18px!important;box-shadow:none!important}
+html[data-rd] .fb.wrong .badge{background:var(--lk-r)!important}
+html[data-rd] .fb.fx-sheet .head .winter-sr-only{font-size:21px!important}
+html[data-rd] .fb.fx-sheet .fx-sheet-row .btn{min-height:54px!important;border-radius:16px!important;font-size:17px!important;font-weight:900!important}
+html[data-rd] .fb.fx-sheet .fx-sheet-row .fb-next{box-shadow:0 5px 0 var(--lk-gd)!important}
+html[data-rd] .fb.fx-sheet.wrong .fx-sheet-row .fb-next{box-shadow:0 5px 0 var(--lk-rd)!important}
+
+/* 테스트 목록 버튼은 채점 판이 올라오면 숨김 */
+body:has(.fb.fx-sheet) .tt-fab{display:none!important}
+
+/* 문제 카드 넘기기: 옆으로 빠지고 새 카드가 밀려 들어옴 */
+@keyframes lkout{to{transform:translateX(-110%);opacity:0}}
+html[data-rd] #quizScreen .qcard.lk-out{animation:lkout .3s ease-in forwards}
+html[data-calm] #quizScreen .qcard.lk-out{animation:none}
+@media(prefers-reduced-motion:reduce){html[data-rd] #quizScreen .qcard.lk-out{animation:none}}

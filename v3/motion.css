@@ -10,8 +10,8 @@
 @keyframes rdseg{40%{transform:scaleY(1.9)}}
 .rd-combo{position:fixed;z-index:70;transform:translateX(-50%);pointer-events:none;font:900 15px/1 "Noto Sans KR",sans-serif;color:#6B5BEF;background:#fff;border-radius:99px;padding:7px 14px;box-shadow:0 6px 16px rgba(107,91,239,.25);animation:rdcombo 1.25s ease-out forwards}
 @keyframes rdcombo{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}22%{opacity:1;transform:translate(-50%,0) scale(1.18)}40%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
-#quizScreen .qcard.rd-in{animation:rdin .42s cubic-bezier(.2,.9,.3,1.08)}
-@keyframes rdin{from{transform:translateX(70px);opacity:0}to{transform:none;opacity:1}}
+#quizScreen .qcard.rd-in{animation:rdin .45s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes rdin{from{transform:translateX(100%);opacity:.3}to{transform:none;opacity:1}}
 /* 카드 배열: 빈 자리 */
 html[data-rd] #quizScreen .chips .rd-hole,#quizScreen .chips .rd-hole{color:transparent!important;background:#E6E4F0!important;border-color:#E6E4F0!important;box-shadow:none!important;pointer-events:none;cursor:default}
 html[data-rd] #quizScreen .tray.fx-cleared .placed,html[data-rd] #quizScreen .tray .placed.right{background:#18B47B!important;color:#fff!important;box-shadow:0 3px 0 #0F8A5C!important}
@@ -33,3 +33,6 @@ html[data-rd] .fx-ask .fx-shake{animation:rdsad .6s ease-in-out both}
 html[data-calm] .rd-pop,html[data-calm] .rd-shake,html[data-calm] .rd-flash,html[data-calm] #qBar i,html[data-calm] .rd-combo,html[data-calm] .qcard.rd-in{animation:none!important}
 html[data-calm] .fb .exp .rd-hl{transition:none}
 @media(prefers-reduced-motion:reduce){.rd-pop,.rd-shake,.rd-flash,#qBar i,.rd-combo,#quizScreen .qcard.rd-in,.rd-party i,.rd-perfect{animation:none!important}.fb .exp .rd-hl{transition:none}}
+
+html[data-rd] .fb.fx-sheet.lk-down{transform:translateY(110%)!important;transition:transform .25s ease-in!important}
+#quizScreen{overflow-x:clip}

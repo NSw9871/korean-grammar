@@ -91,10 +91,8 @@
   var lastAsk = null, askTurn = 0;
   function roomy(len){
     var w = window.innerWidth || 800;
-    if(len > 140) return false;
-    if(w < 380 && len > 50) return false;
-    if(w < 480 && len > 90) return false;
-    return true;
+    /* 3차 베타: 휴대폰에서도 캐릭터가 말풍선으로 묻게 (말풍선이 넓게 늘어남) */
+    return len <= 220;
   }
   function doAsker(root){
     var card = root.matches && root.matches(".qcard") ? root : (root.querySelector ? root.querySelector(".qcard:not([data-fx-ask])") : null);

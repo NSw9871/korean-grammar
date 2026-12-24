@@ -139,10 +139,28 @@
     var w = function(){ var r = orig.apply(this, arguments); try{ after.apply(this, arguments); }catch(e){} return r; };
     w.__rdMotion = true; window[name] = w; return true;
   }
+  /* 다음 문제로 넘길 때 지금 카드가 왼쪽으로 빠지고 채점 판이 내려간 뒤 넘김 (시범 페이지와 같게) */
+  function slideOutBeforeAdvance(){
+    var orig = window.advance;
+    if(typeof orig !== 'function' || orig.__lkOut) return;
+    var busy = false;
+    var w = function(){
+      var self = this, args = arguments;
+      if(busy) return;
+      var card = document.querySelector('#quizScreen .qcard');
+      if(calm() || !card || !document.documentElement.hasAttribute('data-rd')) return orig.apply(self, args);
+      busy = true;
+      card.classList.add('lk-out');
+      var fb = document.querySelector('.fb.fx-sheet'); if(fb) fb.classList.add('lk-down');
+      setTimeout(function(){ busy = false; orig.apply(self, args); }, 270);
+    };
+    w.__lkOut = true; w.__rdMotion = true; window.advance = w;
+  }
   function boot(){
     hook('gradeItem', function(){ afterGrade(); });
     hook('advance', function(){ slideIn(); });
     hook('render', function(){ try{ orderHoles(); }catch(e){} });
+    slideOutBeforeAdvance();
     if(!document.body) return;
     new MutationObserver(function(muts){
       for(var i = 0; i < muts.length; i++){
