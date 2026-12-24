@@ -43,7 +43,7 @@
         if(!svg.getAttribute('data-pw')){
           svg.setAttribute('data-pw', w);
           /* 예전 그림에 맞춰 그린 입·눈물 덧그림은 새 그림과 안 맞아서 뺀다 */
-          Array.prototype.forEach.call(svg.children, function(c){ if(c !== im) c.remove(); });
+          Array.prototype.slice.call(svg.children).forEach(function(c){ if(c !== im) c.remove(); });
           var vb = (svg.getAttribute('viewBox') || '0 0 100 100').split(/\s+/).map(Number), s = Math.max(vb[2], vb[3]);
           svg.setAttribute('viewBox', ((vb[2] - s) / 2) + ' ' + ((vb[3] - s) / 2) + ' ' + s + ' ' + s);
           im.setAttribute('x', 0); im.setAttribute('y', 0); im.setAttribute('width', vb[2]); im.setAttribute('height', vb[3]);
