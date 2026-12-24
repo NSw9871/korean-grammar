@@ -99,3 +99,14 @@ body:has(.fb.fx-sheet) .tt-fab{display:none!important}
 html[data-rd] #quizScreen .qcard.lk-out{animation:lkout .3s ease-in forwards}
 html[data-calm] #quizScreen .qcard.lk-out{animation:none}
 @media(prefers-reduced-motion:reduce){html[data-rd] #quizScreen .qcard.lk-out{animation:none}}
+
+/* 12-25 고침: 캐릭터 둘레 흰 동그라미 없애기, 하트 시계 글자 간격 */
+html[data-rd] #quizScreen .fx-ask .fx-ask-face{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+html[data-rd] #quizScreen .qhead #heartChip{letter-spacing:normal}
+html[data-rd] #quizScreen .qhead #heartChip b{margin-right:-1px}
+
+/* 결과 화면 칸: 흰 칸에 큰 보라 숫자, 아래 작은 이름 (시범 페이지와 같게) */
+html[data-rd] .resultcard .winter-stats{gap:10px!important}
+html[data-rd] .resultcard .winter-stat{display:flex!important;flex-direction:column-reverse;border:2px solid #E4E3EE!important;border-radius:16px!important;box-shadow:none!important;padding:10px 4px 8px!important}
+html[data-rd] .resultcard .winter-stat small{background:transparent!important;color:#6E6B85!important;padding:0!important;font-size:13px!important;font-weight:700!important}
+html[data-rd] .resultcard .winter-stat strong{color:#6B5BEF!important;padding:0 0 2px!important;font-size:26px!important}
