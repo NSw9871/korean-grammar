@@ -103,13 +103,15 @@ html[data-rd] .slot{border-radius:12px!important;border:2px dashed #C9C2F7!impor
 html[data-rd] .slot:not(.empty){background:#6B5BEF!important;color:#fff!important;border:2px solid #6B5BEF!important}
 html[data-rd] .slot.wrong{background:#FDF0F0!important;color:#8F2328!important;border-color:#E5484D!important}
 html[data-rd] .slot.right{background:#18B47B!important;border-color:#18B47B!important}
-html[data-rd] .mleft,html[data-rd] .mright{border-radius:16px!important;border:2px solid #E8E9F0!important;box-shadow:0 3px 0 #E8E9F0!important;min-height:54px!important;background:#fff!important}
+html[data-rd] .mleft,html[data-rd] .mright{border-radius:16px!important;border:2px solid #E8E9F0;box-shadow:0 3px 0 #E8E9F0;min-height:54px!important}
+html[data-rd] .matchwrap .mleft[aria-pressed="true"],html[data-rd] .matchwrap .mright[aria-pressed="true"]{border-color:#6B5BEF!important;box-shadow:0 0 0 3px rgba(107,91,239,.25),0 2px 0 #6B5BEF!important}
+html[data-rd] .matchwrap .mright[aria-pressed="true"]:not([data-pair]),html[data-rd] .matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#F4F2FF!important}
 html[data-rd] .mleft.sel{border-color:#6B5BEF!important;background:#F4F2FF!important;box-shadow:0 3px 0 #6B5BEF!important}
 html[data-rd] .mleft.right,html[data-rd] .mright.right{border-color:#18B47B!important;background:#EBF9F3!important;box-shadow:0 3px 0 #18B47B!important}
 html[data-rd] .mleft.wrong,html[data-rd] .mright.wrong{border-color:#E5484D!important;background:#FDF0F0!important;box-shadow:0 3px 0 #E5484D!important}
 html[data-rd] body .stk-card{background:#fff!important;border:2px solid #E3E0F7!important;border-radius:26px!important;box-shadow:0 10px 0 #EAE6FF,0 18px 0 #DCD6FF!important;text-align:center}
 html[data-rd] .stk-cword{font-size:40px!important;color:#3B2DB8}
-html[data-rd] .stk-choice{border-radius:16px!important;border:2px solid #E8E9F0!important;box-shadow:0 3px 0 #E8E9F0!important;background:#fff!important}
+html[data-rd] .stk-choice{border-radius:16px!important;border:2px solid #E8E9F0;box-shadow:0 3px 0 #E8E9F0}
 html[data-rd] .stk-dot.ok{background:#18B47B!important;border-color:#18B47B!important}
 html[data-rd] .stk-dot.now{background:#C9C1FF!important;border-color:#6B5BEF!important}
 
