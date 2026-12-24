@@ -198,6 +198,15 @@
     var target = null;
     Array.prototype.forEach.call(list, function(el){ var w = el.querySelector(".w"); if(((w || el).textContent.trim()) === pf.text) target = el; });
     if(!target || !target.animate) return;
+    /* 빈칸: 보기 칸이 문장 위를 가로질러 날아오면 빈칸 앞 글자(예: ‘아___다’의 ‘아’)를 잠깐 가리므로, 제자리에서만 살짝 튀어나오게 한다 */
+    if(pf.act === "chip"){
+      target.animate([
+        { transform: "scale(.7)", opacity: .4 },
+        { transform: "scale(1.04)", opacity: 1, offset: .6 },
+        { transform: "none", opacity: 1 }
+      ], { duration: 260, easing: "cubic-bezier(.3,.9,.4,1.05)" });
+      return;
+    }
     var r = target.getBoundingClientRect();
     var dx = pf.rect.left - r.left, dy = pf.rect.top - r.top;
     target.animate([
