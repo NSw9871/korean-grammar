@@ -90,6 +90,9 @@
       '.tt-fab{position:fixed;left:12px;bottom:96px;z-index:89;display:none;border:0;border-radius:99px;padding:10px 16px;background:#FFC531;color:#5A3D00;font:900 14px "Noto Sans KR",sans-serif;box-shadow:0 4px 0 #E0A100;cursor:pointer}';
     document.head.appendChild(css);
     build(); showPanel();
+    /* ?test=단계:문항 으로 열면 그 문항을 바로 연다 (예: ?test=1902:1902g4) */
+    var mm = /[?&]test=(\d+):([\w]+)/.exec(location.search);
+    if(mm){ LIST.push({ t: '지정 문항', stage: +mm[1], id: mm[2] }); play(LIST.length - 1); }
     var bar = document.querySelector('#chkbar span'); if(bar) bar.textContent = '🧪 3차 베타 · 문항 종류별 테스트 (기록 저장 안 함)';
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 0); }); else setTimeout(boot, 0);
