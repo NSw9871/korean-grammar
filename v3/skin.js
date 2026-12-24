@@ -684,7 +684,7 @@ function realDraw(){
   try{ keepScroll = false; }catch(e){}
   afterDraw(foc, caret);
   var sh = box.querySelector('.sk-sheet');
-  if(sh && !had){ try{ (sh.querySelector('button,[role=button],a,[tabindex]') || sh).focus({ preventScroll: true }); }catch(e){} }
+  if(sh && !had){ try{ (sh.querySelector('button:not([disabled]),[role=button],a[tabindex="0"],[tabindex="0"]') || sh).focus({ preventScroll: true }); }catch(e){} }
   else if(!sh && had && SK.opener){ try{ var o = box.querySelector(SK.opener); if(o) o.focus({ preventScroll: true }); }catch(e){} SK.opener = null; }
   else if(!sh && k !== prev && state.view === 'quiz' && !SK.page){ var dn = box.querySelector('[data-sk="dnext"]'); if(dn && !box.querySelector('[data-write-input]')){ try{ dn.focus({ preventScroll: true }); }catch(e){} } }
 }
@@ -805,8 +805,9 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Tab'){ /* 열린 시트 안에서만 Tab이 돌게 */
     var sh = box.querySelector('.sk-sheet');
     if(sh){
-      var f = Array.prototype.filter.call(sh.querySelectorAll('button:not([disabled]),[role=button],a[tabindex],input,textarea,[tabindex="0"]'), function(x){ return x.offsetParent !== null || x === document.activeElement; });
-      if(f.length){
+      var f = Array.prototype.filter.call(sh.querySelectorAll('button:not([disabled]),[role=button],a[tabindex="0"],input:not([disabled]),textarea:not([disabled]),[tabindex="0"]'), function(x){ return x.offsetParent !== null || x === document.activeElement; });
+      if(!f.length){ e.preventDefault(); return; }
+      {
         var i = f.indexOf(document.activeElement);
         if(e.shiftKey && (i <= 0)){ e.preventDefault(); f[f.length - 1].focus(); }
         else if(!e.shiftKey && (i === -1 || i === f.length - 1)){ e.preventDefault(); f[0].focus(); }
@@ -818,6 +819,9 @@ document.addEventListener('keydown', function(e){
   var tag = e.target && e.target.tagName;
   if(tag === 'INPUT' || tag === 'TEXTAREA') return;
   if(e.key === 'Enter'){
+    /* 포커스가 다른 단추에 있으면 그 단추가 눌리게 둔다(고른 보기에서 엔터는 확인) */
+    var ft = e.target;
+    if(ft && ft !== document.body && box.contains(ft) && (ft.tagName === 'BUTTON' || ft.tagName === 'A' || ft.getAttribute('role') === 'button') && !(ft.getAttribute('data-sk') === 'sel' && ft.getAttribute('aria-pressed') === 'true') && !ft.matches('.sk-fxb *, .sk-fbs *')) return;
     var b = box.querySelector('.sk-fbs [data-act="continue"]') || box.querySelector('.sk-fxb button:not([disabled])[data-act],.sk-fxb button:not([disabled])[data-sk="scheck"]');
     if(b && !e.repeat){ e.preventDefault(); b.click(); }
     return;
