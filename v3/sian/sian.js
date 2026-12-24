@@ -840,6 +840,6 @@ try{ history.pushState({}, ''); }catch(e){}
 /* 시작 */
 S.view = 'home';
 render();
-loadLevel(S.level).then(render);
+loadLevel(S.level).then(function(){ render(); var m = location.search.match(/[?&]t=(\w+)/); if(m) testType(m[1]); var gm = location.search.match(/[?&]g=(\w+)/); if(gm) startGame(gm[1]); });
 window.SIAN = { S: S, go: go, render: render, testType: testType, get R(){ return R; } };
 })();

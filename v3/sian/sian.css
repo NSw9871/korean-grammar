@@ -39,7 +39,7 @@ a,button{touch-action:manipulation}
 @keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes dot{0%,80%,100%{opacity:.3}40%{opacity:1}}
 @keyframes halo{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:.55}}
-.scr{animation:slideIn .28s cubic-bezier(.2,.8,.2,1)}
+.scr{animation:fadeIn .25s ease-out}
 .shake{animation:shake .4s}
 .hop{animation:hop .45s}
 .fbs{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:480px;bottom:0;z-index:30;animation:up .3s cubic-bezier(.2,.8,.2,1)}
