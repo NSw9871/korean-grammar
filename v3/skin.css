@@ -130,3 +130,5 @@ html[data-sk] .tt-fab{bottom:auto;top:120px;left:auto;right:12px}
 #sk .sk-fxb,#sk .sk-fbs{padding-bottom:calc(26px + env(safe-area-inset-bottom))!important}
 #sk .sk-sheet{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 #sk .sk-ph{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+/* 화면 읽기 프로그램용 숨김 글 */
+#sk .sk-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

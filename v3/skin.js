@@ -202,7 +202,8 @@ function conceptOf(st){
   if(window.VP_STAGES && VP_STAGES[st.id]) c = { head: '뜻을 보고 알맞은 낱말 쓰기', blocks: [
     { b: '뜻풀이와 예문', p: '위에 나온 뜻풀이를 읽고, 아래 예문의 빈칸에 들어갈 낱말을 직접 써요.' },
     { b: '첫 글자 힌트', p: '숫자 1을 누르거나 빈칸에서 엔터를 누르면 첫 글자가 들어가요. 힌트를 쓰면 그 문항은 0점이에요.' },
-    { b: '회차', p: '회차가 올라갈수록 어려운 낱말이 나오고, 80점 이상이면 다음 회차가 열려요.' }] };
+    { b: '한 번 더 기회', p: "자음·모음 하나를 틀렸거나 끝 글자 '다'를 틀리면 한 번 다시 쓸 수 있어요." },
+    { b: '회차', p: '회차가 올라갈수록 어려운 낱말이 나오고, 15개 중 10개씩 무작위로 나와요. 80점 이상이면 다음 회차가 열려요.' }] };
   return c;
 }
 var ROUND_SUB = ['', '기본 문제', '응용·함정', '고난도'];
@@ -211,6 +212,7 @@ function stageSheet(st){
   var c = conceptOf(st), tp = stTopicOf(st), open = st.status === 'ready' && isStageOpen(st);
   var h = '<div class="sk-sheetbg" data-sk="close"></div><section class="sk-sheet" role="dialog" aria-modal="true" aria-label="' + E(stTitle(st)) + '" style="display:flex;flex-direction:column">' + grip();
   h += '<div style="display:flex;align-items:flex-start;gap:8px;margin-top:12px"><div style="flex:1;min-width:0"><span class="sk-tag">' + E(levelInfo(st.level).name) + ' · ' + E(cName(tp)) + ' · ' + E(st.sp ? spLabel(st.sp) + ' 스페셜' : st.order + '단계') + '</span><h1 style="font-size:24px;font-weight:900;margin-top:10px">' + E(stTitle(st)) + '</h1><p class="sk-sub" style="margin-top:3px">' + E(st.sub || '') + '</p></div><a data-sk="close" role="button" tabindex="0" class="sk-ib" aria-label="닫기" style="background:#F1F2F6;border-radius:50%;cursor:pointer">' + IC(79) + '</a></div>';
+  if(st.sp === 'write' && !(window.VP_STAGES && VP_STAGES[st.id]) && !(st.items || []).some(function(x){ return x.vocabKind; })) h += '<p class="sk-sub" style="margin-top:10px;line-height:1.5">현재는 기존 문법 연습이에요. 고사성어·격언·한자어·순우리말 퀴즈는 준비 중이에요.</p>';
   if(c.head || (c.blocks || []).length){
     h += '<div style="margin-top:14px;background:#F4F2FF;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px"><p style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:900;color:#3B2DB8">' + IC(80) + E(c.head || '') + '</p>' +
       (c.blocks || []).map(function(b){ return '<div style="background:#fff;border-radius:14px;padding:11px 13px"><p style="font-size:13px;font-weight:900;color:#4B3BC9">' + E(b.b) + '</p><p style="font-size:14px;line-height:1.5;margin-top:2px">' + E(b.p) + '</p></div>'; }).join('') +
@@ -246,7 +248,10 @@ function heartWait(){ try{ var h = heartsSync(); if(h.free || h.hearts >= HEART_
 function qmeta(){
   var m = stageNow();
   var left = cName(stTopicOf(m)) + ' · ' + stLabel(m) + ' · ' + run.round + '회차';
-  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span><span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>';
+  var hits = run.hits || [], dots = '';
+  if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#E5484D' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
+  var stk = run.streak >= 2 ? '<span style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
@@ -263,12 +268,13 @@ function foot(label, on, attrs, hint){
 }
 function key(n){ return '<span class="sk-key">' + n + '</span>'; }
 function CHK(ok){ return '<span style="margin-left:auto;width:26px;height:26px;border-radius:50%;background:' + (ok ? '#18B47B' : '#E5484D') + ';color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + IC(ok ? 14 : 17) + '</span>'; }
+function oxBadge(isAns, isMine){ if(!isAns && !isMine) return ''; var t = isAns ? (isMine ? '정답 · 내 답' : '정답') : '내 답'; return '<span style="position:absolute;right:10px;top:10px;font-size:12px;font-weight:900;border-radius:10px;padding:3px 8px;color:#fff;background:' + (isAns ? '#18B47B' : '#E5484D') + '">' + t + '</span>'; }
 function optLabel(it, i){ return it._quizSourceLabels ? String.fromCharCode(65 + i) : String(i + 1); }
 function optsHTML(it, cols, pad){
   var picked = last && typeof last.picked === 'number' ? last.picked : null;
   return '<div style="display:' + (cols ? 'grid;grid-template-columns:repeat(2,minmax(0,1fr))' : 'flex;flex-direction:column') + ';gap:10px;padding:' + (pad || (cols ? '12px' : '16px')) + ' 18px 0">' + it.options.map(function(o, i){
     var cls = 'sk-opt', mark = '';
-    if(last){ if(i === it.a){ cls += ' sk-ok'; mark = CHK(true); } else if(i === picked){ cls += ' sk-no'; mark = CHK(false); } }
+    if(last){ if(i === it.a){ cls += ' sk-ok'; mark = CHK(true) + '<span class="sk-sr"> · 정답 보기' + (i === picked ? ' · 선택한 보기' : '') + '</span>'; } else if(i === picked){ cls += ' sk-no'; mark = CHK(false) + '<span class="sk-sr"> · 선택한 보기</span>'; } }
     else if(SK.sel === i) cls += ' sk-sel';
     return '<button class="' + cls + '" type="button" data-sk="sel" data-i="' + i + '"' + (last ? ' disabled' : '') + ' aria-pressed="' + (SK.sel === i) + '">' + key(optLabel(it, i)) + '<span>' + Rt(o) + '</span>' + mark + '</button>';
   }).join('') + '</div>';
@@ -305,7 +311,7 @@ function quizView(){
       var st = 'border:2.5px solid #E8E9F0;background:#fff;box-shadow:0 5px 0 #E8E9F0;color:#1E2030';
       if(last){ if(o[0] === !!it.a) st = 'border:2.5px solid #18B47B;background:#EBF9F3;box-shadow:0 5px 0 #18B47B;color:#0B7A51'; else if(picked === o[0]) st = 'border:2.5px solid #E5484D;background:#FDF0F0;box-shadow:0 5px 0 #E5484D;color:#A52A30'; }
       else if(SK.sel === o[4]) st = 'border:2.5px solid #6B5BEF;background:#F4F2FF;box-shadow:0 5px 0 #6B5BEF;color:#3B2DB8';
-      return '<button type="button" data-sk="sel" data-i="' + o[4] + '"' + (last ? ' disabled' : '') + ' aria-pressed="' + (SK.sel === o[4]) + '" style="position:relative;height:140px;border-radius:26px;' + st + ';font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span class="sk-key" style="position:absolute;left:12px;top:12px">' + o[1] + '</span>' + IC(o[2]) + '<b style="font-size:16px">' + o[3] + '</b></button>';
+      return '<button type="button" data-sk="sel" data-i="' + o[4] + '"' + (last ? ' disabled' : '') + ' aria-pressed="' + (SK.sel === o[4]) + '" style="position:relative;height:140px;border-radius:26px;' + st + ';font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span class="sk-key" style="position:absolute;left:12px;top:12px">' + o[1] + '</span>' + IC(o[2]) + '<b style="font-size:16px">' + o[3] + '</b>' + (last ? oxBadge(o[0] === !!it.a, picked === o[0]) : '') + '</button>';
     }).join('') + '</div>' + foot('확인', SK.sel !== null, 'data-act="ox" data-v="' + (SK.sel || '') + '"');
   }
   else if(tp === 'blank'){
@@ -345,7 +351,7 @@ function quizView(){
       return '<button type="button"' + (last ? ' disabled' : ' data-act="oplace" data-p="' + p + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:48px;padding:0 14px;border:0;border-radius:14px;background:' + bg + ';color:#fff;font:inherit;font-size:18px;font-weight:700;box-shadow:0 3px 0 ' + sh + ';animation:sk-pop .25s">' + E(it.cards[ci]) + '</button>';
     }).join('');
     for(var e = d3.placed.length; e < it.answer.length; e++) tray += '<span style="display:inline-block;width:58px;height:48px;border-radius:14px;border:2px dashed #C9C2F7;background:#F8F7FF"></span>';
-    h += bubble(it.q) + card((it.cond ? '<p class="sk-lbl">조건</p><p style="margin-top:6px;font-size:15px;font-weight:700;color:#3B2DB8;background:#F4F2FF;border-radius:12px;padding:10px 12px">' + E(it.cond) + '</p>' : '') + '<div class="sk-tray" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:' + (it.cond ? 16 : 0) + 'px;padding:14px 0 16px;border-bottom:2px solid #ECEDF3;min-height:80px">' + tray + '</div>', 'padding:18px');
+    h += bubble(it.q) + card((it.cond ? '<p class="sk-lbl" style="display:flex;justify-content:space-between"><span>조건</span><span>' + run.draft.placed.length + ' / ' + it.answer.length + '</span></p><p style="margin-top:6px;font-size:15px;font-weight:700;color:#3B2DB8;background:#F4F2FF;border-radius:12px;padding:10px 12px">' + E(it.cond) + '</p>' : '') + '<div class="sk-tray" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:' + (it.cond ? 16 : 0) + 'px;padding:14px 0 16px;border-bottom:2px solid #ECEDF3;min-height:80px">' + tray + '</div>', 'padding:18px');
     if(last && !last.correct) h += card('<p class="sk-lbl">정답</p><p style="font-size:17px;font-weight:700;margin-top:4px">' + E(it.answer.map(function(i){ return it.cards[i]; }).join(' ')) + '</p>', 'padding:14px 18px');
     if(!last){
       h += '<div class="sk-chips" style="display:flex;flex-wrap:wrap;gap:10px;padding:22px 18px 0">' + d3.pool.map(function(ci){
@@ -368,7 +374,8 @@ function quizView(){
           st = ok ? 'background:#EBF9F3;border:2px solid #A6E3C9;color:#0B7A51' : 'background:#FDF0F0;border:2px solid #F3B1B4;color:#A52A30';
         } else if(!last && c[5]) st = 'background:#F4F2FF;border:2px solid #6B5BEF;box-shadow:0 3px 0 #6B5BEF';
         else if(c[4] !== null){ var pc = PAST[c[4] % PAST.length]; st = 'background:' + pc[0] + ';border:2px solid ' + pc[1]; }
-        cells += '<button type="button"' + (last ? ' disabled' : ' data-act="' + c[0] + '" ' + c[1] + '="' + c[2] + '"') + ' aria-pressed="' + (!!c[5]) + '" style="min-height:64px;border-radius:18px;font:inherit;font-size:16px;font-weight:500;color:#1E2030;padding:6px 10px;line-height:1.35;' + st + '">' + c[3] + '</button>';
+        var mk = ''; if(last && c[4] !== null){ var ok2 = it.pairs[d4.map[c[4]]][1] === it.pairs[c[4]][1]; mk = '<span aria-hidden="true" style="position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:50%;background:' + (ok2 ? '#18B47B' : '#E5484D') + ';color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center">' + (ok2 ? '✓' : '✕') + '</span><span class="sk-sr"> · ' + (ok2 ? '맞게 이음' : '틀리게 이음') + '</span>'; }
+        cells += '<button type="button"' + (last ? ' disabled' : ' data-act="' + c[0] + '" ' + c[1] + '="' + c[2] + '"') + ' aria-pressed="' + (!!c[5]) + '" style="position:relative;min-height:64px;border-radius:18px;font:inherit;font-size:16px;font-weight:500;color:#1E2030;padding:6px 10px;line-height:1.35;' + st + '">' + c[3] + mk + '</button>';
       });
     });
     var np = Object.keys(d4.map).filter(function(k){ return d4.map[k] !== undefined; }).length, allp = np === it.pairs.length;
@@ -402,7 +409,7 @@ function quizView(){
   }
   else if(tp === 'dialog'){
     var lines = it.lines || [], ready = dialogReady(it), step = last ? Math.max(0, lines.length - 1) : dialogCursor(it), cast = it.cast || null;
-    h += '<div style="display:flex;justify-content:center;padding:10px 0 0"><span class="sk-tag" style="background:#E3F4FA;color:#0E6A8C">' + IC(56) + '장면 · ' + E(it.scene || '대화') + '</span></div>';
+    h += '<div style="display:flex;justify-content:center;padding:10px 0 0"><span class="sk-tag" style="background:#E3F4FA;color:#0E6A8C">' + IC(56) + '장면 · ' + E(it.scene || '대화') + (last || ready ? ' · 문제' : ' · 대사 ' + (step + 1) + '/' + lines.length) + '</span></div>';
     h += '<div style="display:flex;flex-direction:column;gap:12px;padding:14px 18px 0">';
     var hist = [];
     for(var q = 0; q < run.i; q++){ var pv = run.items[run.ids[q]] || ITEM_BY_ID[run.ids[q]]; if(pv && pv.type === 'dialog') (pv.lines || []).forEach(function(l){ hist.push({ ln: l, cast: pv.cast || null }); }); }
@@ -449,9 +456,10 @@ function quizView(){
     h += '<div class="sk-card" style="margin:16px 18px 0;overflow:hidden;border-radius:26px"><div style="background:#F4F2FF;padding:18px 20px 16px;text-align:center"><span class="sk-tag" style="background:#fff;height:24px;font-size:12px">' + E(label) + '</span><p style="font-size:' + (String(head).length > 50 ? 17 : 20) + 'px;font-weight:900;line-height:1.5;margin-top:10px;color:#2A2160">' + Rt(head) + '</p>' + (it.pos && !it.vocabKind ? '<p class="sk-sub" style="margin-top:6px">품사 · ' + E(it.pos) + '</p>' : '') + '</div>' +
       '<div style="padding:18px 20px 22px">' + (prev7 ? '<div style="display:flex;flex-direction:column;gap:4px;padding-bottom:12px;margin-bottom:12px;border-bottom:2px dashed #ECEDF3"><p class="sk-lbl">' + E(stTitle(stageNow())) + ' · 앞에서 쓴 낱말</p>' + prev7 + '</div>' : '') +
       (sent7 ? (it.frame ? '<p style="font-size:16px;line-height:1.7;margin-bottom:10px">' + Rt(it.frame) + '</p>' : '') + box7 : '<p style="font-size:20px;line-height:2;font-weight:500">' + (frame7.indexOf('___') >= 0 ? Rt(sp[0]) + ' ' + box7 + ' ' + Rt(sp.slice(1).join('___')) : (frame7 ? Rt(frame7) + '<br>' : '') + box7) + '</p>') + '</div></div>';
-    if(sent7 && (it.cond || []).length){
+    var cshow = (it.cond || []).map(function(c, i){ if(it.mode === 'cloze' && it.hint && (plain(c).trim() === plain(it.hint).trim() || (it.pos && plain(c).replace(/\s/g, '') === '품사:' + String(it.pos).replace(/\s/g, '')))) return -1; return i; }).filter(function(i){ return i >= 0; });
+    if(cshow.length){
       var res7 = null; try{ res7 = checkWrite(it, d7.text || ''); }catch(e){}
-      h += '<div class="sk-card" style="margin:12px 18px 0;padding:14px 16px" id="skConds"><p class="sk-lbl">조건</p>' + it.cond.map(function(c, i){ var okc = !!(res7 && res7.flags && res7.flags[i]); return '<p data-cond="' + i + '" style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14.5px;font-weight:700;color:' + (okc ? '#0B7A51' : '#5F6375') + '"><span>' + (okc ? '✓' : '○') + '</span>' + E(c) + '</p>'; }).join('') + '</div>';
+      h += '<div class="sk-card" style="margin:12px 18px 0;padding:14px 16px" id="skConds"><p class="sk-lbl">조건</p>' + cshow.map(function(i){ var c = it.cond[i]; var okc = !!(res7 && res7.flags && res7.flags[i]); return '<p data-cond="' + i + '" style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14.5px;font-weight:700;color:' + (okc ? '#0B7A51' : '#5F6375') + '"><span>' + (okc ? '✓' : '○') + '</span>' + E(c) + '</p>'; }).join('') + '</div>';
     }
     if(last && !ok7) h += card('<p class="sk-lbl">정답</p><p style="font-size:17px;font-weight:700;margin-top:4px">' + E((it.answer || [it.sample || '']).join(' / ')) + '</p>', 'padding:14px 18px');
     var can = false; try{ can = !!normWrite(d7.text || ''); }catch(e){ can = !!String(d7.text || '').trim(); }
@@ -469,7 +477,7 @@ function quizView(){
 
 /* ---------- 채점 판 (시안 07·08) ---------- */
 function fbHTML(it){
-  var ok = last.correct, exp = it.exp || '', noMore = heartsSync().hearts <= 0;
+  var ok = last.correct, exp = it.exp || it.base || '', noMore = heartsSync().hearts <= 0;
   var nextLabel = run.i + 1 >= run.len || noMore ? '결과 보기' : '계속하기';
   if(SK.fbInit !== itemKey()){ SK.fbInit = itemKey(); if(!ok && exp && !last.expOpened){ last.showExp = true; last.expOpened = true; } }
   var expBtn = exp ? '<button type="button" data-act="' + (last.showExp ? 'hide-exp' : 'show-exp') + '" class="sk-btn" style="flex:1;background:#fff;color:' + (ok ? '#0B7A51' : '#A52A30') + ';border:2px solid ' + (ok ? '#BFEBD8' : '#F6C9CB') + ';box-shadow:0 4px 0 ' + (ok ? '#BFEBD8' : '#F6C9CB') + '">' + (last.showExp ? '해설 접기' : '해설 보기') + '</button>' : '';
@@ -483,13 +491,13 @@ function fbHTML(it){
   if((it.type === 'mc' || it.type === 'book' || it.type === 'dialog') && typeof last.picked === 'number') sub = '고른 답 ' + optLabel(it, last.picked) + ' ' + plain(it.options[last.picked]) + ' · 정답 ' + optLabel(it, it.a) + ' ' + plain(it.options[it.a]);
   else if(it.type === 'ox') sub = '고른 답 ' + (last.picked ? 'O' : 'X') + ' · 정답 ' + (it.a ? 'O' : 'X');
   else if(it.type === 'stack') sub = last.given || '틀린 카드가 있어요';
-  else if(it.type === 'write') sub = (last.note ? last.note + ' · ' : '') + '정답 ' + (it.answer || [it.sample || ''])[0];
-  else sub = '정답은 위에 표시했어요';
+  else if(it.type === 'write') sub = (last.note ? last.note + ' · ' : '') + '정답 ' + (it.answer || [it.sample || ''])[0] + (last.given ? ' · 내 답 ' + last.given : '');
+  else { var at = ''; try{ at = answerText(it); }catch(e){} sub = at ? '정답 ' + at + (last.given ? ' · 내 답 ' + last.given : '') : '정답은 위에 표시했어요'; }
   return '<section class="sk-fbs" role="status" aria-label="채점 결과" style="background:#FDEDED;border-radius:28px 28px 0 0;padding:20px 20px 26px;box-shadow:0 -8px 24px rgba(201,56,61,.12);max-height:72dvh;overflow:auto"><div style="display:flex;align-items:center;gap:12px"><span class="sk-shake" style="width:48px;height:48px;border-radius:50%;background:#E5484D;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #B8353A;flex:none">' + IC(18) + '</span><div style="min-width:0"><p style="font-size:22px;font-weight:900;color:#A52A30">아쉬워요</p><p style="font-size:14px;color:#8F2328;font-weight:700;line-height:1.45">' + E(sub) + (heartsNow() !== '∞' ? ' · 하트 ' + heartsNow() + '개 남음' : '') + '</p></div></div>' +
     (last.showExp && exp ? expBox(it, '#4B3BC9') : '') +
     '<div style="display:flex;gap:10px;margin-top:16px">' + expBtn + '<button type="button" data-act="continue" class="sk-btn sk-b-red" style="flex:1.4">' + nextLabel + '</button></div></section>';
 }
-function expBox(it, col){ return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p><p style="font-size:14.5px;line-height:1.65;margin-top:6px">' + Rt(it.exp) + '</p></div>'; }
+function expBox(it, col){ return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p><p style="font-size:14.5px;line-height:1.65;margin-top:6px">' + Rt(it.exp || it.base || '') + '</p></div>'; }
 function hintSheet(){
   var st = run ? (STAGE_FULL[run.stageId] || stageNow()) : null, c = st ? conceptOf(st) : {};
   var h = '<div class="sk-sheetbg" data-sk="close"></div><section class="sk-sheet" role="dialog" aria-modal="true" aria-label="개념 다시 보기">' + grip() + '<h1 style="font-size:20px;font-weight:900;margin-top:14px;display:flex;gap:8px;align-items:center">' + IC(54) + '개념 다시 보기</h1>';
@@ -520,6 +528,7 @@ function resultView(){
   h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;padding:22px 18px 0">' + [[75, '#FFF4D6', '#9D6700', '얻은 XP', earned], [76, '#E4F1FB', '#1E6FA8', '정답률', pct + '%'], [69, '#E7F8F0', '#0B7A51', '걸린 시간', Math.floor(secs / 60) + ':' + pad2(secs % 60)]].map(function(x){
     return '<div style="background:#fff;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 1px 2px rgba(30,32,48,.05),0 6px 16px rgba(30,32,48,.05)"><span style="width:34px;height:34px;border-radius:11px;background:' + x[1] + ';color:' + x[2] + ';display:inline-flex;align-items:center;justify-content:center">' + IC(x[0]) + '</span><p style="font-size:12px;color:#5F6375;margin-top:6px">' + x[3] + '</p><p style="font-size:22px;font-weight:900;color:' + x[2] + '">' + x[4] + '</p></div>';
   }).join('') + '</div>';
+  if(run.bonus || run.questExtra) h += '<p class="sk-sub" style="margin-top:10px;font-size:13px">' + [(run.gain ? '문항 +' + run.gain : ''), (run.bonus ? '완료 +' + run.bonus : ''), (run.questExtra ? '퀘스트 보너스 +' + run.questExtra : '')].filter(Boolean).join(' · ') + ' XP</p>';
   if(!stopped) h += '<p class="sk-sub" style="margin-top:12px">' + (run.passed ? '80점을 넘어서 통과했어요.' : '80점 이상이면 통과해서 다음 칸이 열려요.') + '</p>';
   var nx = null; try{ nx = nextInCourse(run.stageId); }catch(e){}
   var nxOpen = nx && isStageOpen(STAGE_BY_ID[nx.id] || nx);
@@ -527,9 +536,9 @@ function resultView(){
   if(run.reason === 'done' && run.passed && nxOpen) h += '<button type="button" data-act="next-stage" data-id="' + nx.id + '" class="sk-btn sk-b-pri">다음 단계로 · ' + E(String(nx.title).length > 14 ? String(nx.title).slice(0, 13) + '…' : nx.title) + '</button>';
   else if(run.reason === 'done' && run.passed) h += '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-pri">지도로 돌아가기</button>';
   else h += '<button type="button" data-act="retry-round" class="sk-btn sk-b-pri">다시 풀기 · 80점이면 통과</button>';
-  var nr = run.round + 1, canNext = nr <= 3 && roundCount(m, nr) > 0 && isRoundOpen(m, nr);
+  var others = [1, 2, 3].filter(function(r){ return r !== run.round && roundCount(m, r) > 0 && isRoundOpen(m, r); }), canNext = others.length > 0;
   h += '<div style="display:flex;gap:10px">' + (run.reason === 'done' && run.passed ? '<button type="button" data-act="retry-round" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + IC(19) + '다시 풀기</button>' : '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>') +
-    (canNext ? '<button type="button" data-act="start-round" data-id="' + m.id + '" data-round="' + nr + '" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + nr + '회차 풀기</button>' : (run.reason === 'done' && run.passed ? '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>' : '')) + '</div>';
+    (canNext ? others.map(function(nr){ return '<button type="button" data-act="start-round" data-id="' + m.id + '" data-round="' + nr + '" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + nr + '회차' + (others.length > 1 ? '' : ' 풀기') + '</button>'; }).join('') : (run.reason === 'done' && run.passed ? '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>' : '')) + '</div>';
   h += '</div></div>';
   return h;
 }
