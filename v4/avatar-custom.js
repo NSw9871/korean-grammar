@@ -25,6 +25,8 @@
     }
   };
   var draft = null, session = null, host = null, opener = null, onSave = null, serial = 0;
+  var curTab = 1, TABS = [['캐릭터','🙋'],['외모','🎨'],['옷','👕'],['안경','🕶']]; /* v4.1: 말해보카식 꾸미기 스튜디오 — 카테고리 탭(첫 화면은 외모) */
+  var hist = [], hi = -1, onlyOwned = false; /* 되돌리기·다시 하기 기록, 보유한 아이템만 보기 */
 
   function bounded(n, max, fallback) {
     return Number.isInteger(n) && n >= 0 && n < max ? n : fallback;
@@ -99,21 +101,55 @@
     var p=pct===100?'joy':pct>=80?'glad':pct>=50?'plain':pct>=30?'down':'sad';
     return '<div class="score-portrait kgav-result" data-pose="'+p+'" role="img" aria-label="'+labels[p]+'">'+art(a,p)+'</div>';
   }
-  function options(key, names, active) {
-    return '<div class="kgav-options">'+names.map(function(n,i){
-      return '<button type="button" data-av-act="avatar-'+key+'" data-choice="'+i+'" aria-pressed="'+(active.indexOf(i)>=0)+'">'+n+'</button>';
-    }).join('')+'</div>';
+  function snapDraft(){ return JSON.stringify({gender:draft.gender, look:draft.look, outfit:draft.outfit, extra:(draft.extra||[]).slice()}); }
+  function pushHist(){ try{ var k=snapDraft(); if(hist[hi]===k) return; hist=hist.slice(0,hi+1); hist.push(k); hi=hist.length-1; }catch(e){} }
+  function applyHist(){ try{ var o=JSON.parse(hist[hi]); draft.gender=o.gender; draft.look=o.look; draft.outfit=o.outfit; draft.extra=o.extra||[]; }catch(e){} }
+  function sameAsSaved(){
+    var a=clean(draft), b=read();
+    if(!a||!b) return false;
+    return a.gender===b.gender && a.look===b.look && a.outfit===b.outfit && (a.extra||[]).join(',')===(b.extra||[]).join(',');
   }
+  function totalXP(){ try{ return parseInt(localStorage.getItem('kgchk_v4.v1.xp')||'0', 10)||0; }catch(e){ return 0; } }
   function renderEditor() {
     var a=draft||read()||{version:2,gender:'student',look:0,outfit:0,extra:[]};
     var g=a.gender==='student'?0:1;
-    return '<dialog class="kgav-dialog" aria-labelledby="kgav-title"><div class="kgav-head"><div><p>나의 학습 프로필</p><h2 id="kgav-title">캐릭터 꾸미기</h2></div><button type="button" class="kgav-close" data-av-act="avatar-close" aria-label="닫기">×</button></div>'+
-      '<div class="kgav-body"><div class="kgav-preview" role="img" aria-label="선택한 캐릭터 미리 보기">'+art(a,'glad')+'</div>'+
-      '<div class="kgav-fields"><fieldset><legend>캐릭터</legend>'+options('gender',['여학생','남학생'],[g])+'</fieldset>'+
-      '<fieldset><legend>외모</legend>'+options('look',looks[g],[a.look])+'</fieldset>'+
-      '<fieldset><legend>옷 색상</legend>'+options('outfit',outfits,[a.outfit])+'</fieldset>'+
-      '<fieldset><legend>안경</legend>'+options('extra',['안경 없음'].concat(accessories),[a.extra.length?a.extra[0]+1:0])+'</fieldset></div></div>'+
-      '<div class="kgav-footer"><button type="button" data-av-act="avatar-save">이 캐릭터로 저장</button></div></dialog>';
+    var tab=Math.max(0, Math.min(3, curTab));
+    var items;
+    if(tab===0) items=[['gender',0,'여학생','🙋‍♀️'],['gender',1,'남학생','🙋‍♂️']];
+    else if(tab===1) items=looks[g].map(function(n,i){ return ['look',i,n,'sw:g'+g+'-'+i]; });
+    else if(tab===2) items=outfits.map(function(n,i){ return ['outfit',i,n,'sw:o-'+i]; });
+    else items=['안경 없음'].concat(accessories).map(function(n,i){ return ['extra',i,n,(i?'👓':'∅')]; });
+    var cards=items.map(function(it){
+      var key=it[0], idx=it[1], name=it[2], vis=it[3], on=false;
+      if(key==='gender') on=(g===idx);
+      else if(key==='look') on=(a.look===idx);
+      else if(key==='outfit') on=(a.outfit===idx);
+      else on=(idx===0 ? (a.extra||[]).length===0 : (a.extra||[])[0]===idx-1);
+      var icon = vis.indexOf('sw:')===0 ? '<i class="kgav-sw big kgav-sw-'+vis.slice(3)+'" aria-hidden="true"></i>' : '<span class="kgav-ic" aria-hidden="true">'+vis+'</span>';
+      return '<button type="button" role="option" aria-selected="'+on+'" class="kgav-card'+(on?' on':'')+'" data-av-act="avatar-'+key+'" data-choice="'+idx+'">'+
+        (on?'<span class="kgav-chk" aria-hidden="true">✓</span>':'')+
+        '<span class="kgav-thumb">'+icon+'</span><span class="kgav-name">'+name+'</span><span class="kgav-own">보유중</span></button>';
+    }).join('');
+    var tabs='<div class="kgav-tabs" role="tablist" aria-label="꾸미기 종류">'+TABS.map(function(t,i){
+      return '<button type="button" role="tab" data-av-act="avatar-tab" data-choice="'+i+'" aria-selected="'+(i===tab)+'"><span class="kgav-tic" aria-hidden="true">'+t[1]+'</span><span class="kgav-ttx">'+t[0]+'</span></button>';
+    }).join('')+'</div>';
+    var filter = tab===0 ? '' : '<div class="kgav-filter"><span>보유한 아이템만 보기</span><button type="button" role="switch" aria-checked="'+onlyOwned+'" aria-label="보유한 아이템만 보기" class="kgav-tog'+(onlyOwned?' on':'')+'" data-av-act="avatar-only"><i></i></button></div>';
+    var same = sameAsSaved();
+    var lvl = Math.floor(totalXP()/100)+1;
+    var noUndo = hi<=0, noRedo = hi>=hist.length-1;
+    return '<dialog class="kgav-dialog kgav-studio" aria-labelledby="kgav-title">'+
+      '<div class="kgav-top"><button type="button" class="kgav-back" data-av-act="avatar-close" aria-label="닫기">‹</button><h2 id="kgav-title">꾸미기</h2><span class="kgav-lv" aria-label="학습 수준">Lv.<b>'+lvl+'</b></span></div>'+
+      '<div class="kgav-stage"><span class="kgav-beam" aria-hidden="true"></span><span class="kgav-floor" aria-hidden="true"></span>'+
+        '<div class="kgav-rail" role="group" aria-label="되돌리기·무작위">'+
+          '<button type="button" data-av-act="avatar-undo" aria-label="되돌리기"'+(noUndo?' disabled':'')+'>↶</button>'+
+          '<button type="button" data-av-act="avatar-redo" aria-label="다시 하기"'+(noRedo?' disabled':'')+'>↷</button>'+
+          '<button type="button" data-av-act="avatar-rand" aria-label="무작위로 꾸미기">⤨</button>'+
+        '</div>'+
+        '<div class="kgav-preview" role="img" aria-label="선택한 캐릭터 미리 보기">'+art(a,'glad')+'</div>'+
+      '</div>'+
+      tabs +
+      '<div class="kgav-scroll" tabindex="-1">'+ filter +'<div class="kgav-grid'+(onlyOwned?' only':'')+'" role="listbox" aria-label="'+TABS[tab][0]+' 아이템">'+cards+'</div></div>'+
+      '<div class="kgav-footer"><button type="button" class="kgav-apply" data-av-act="avatar-save"'+(same?' disabled':'')+'>'+(same?'현재 모습':'이 모습으로 적용하기')+'</button></div></dialog>';
   }
   function close() {
     var dialog = host && host.querySelector('dialog');
@@ -142,6 +178,7 @@
     opener=document.activeElement;
     onSave=typeof cb==='function'?cb:null;
     draft=read()||{version:2,gender:'student',look:0,outfit:0,extra:[]};
+    hist=[snapDraft()]; hi=0; onlyOwned=false;
     if(!host){
       host=document.createElement('div'); host.id='kgav-root'; document.body.appendChild(host);
       host.addEventListener('click',function(ev){
@@ -153,8 +190,13 @@
   }
   function handleAction(act,t) {
     if(act==='avatar-open'){open(); return true;}
-    if(!draft || !/^avatar-(close|save|gender|look|outfit|extra)$/.test(act||'')) return false;
+    if(!draft || !/^avatar-(close|save|gender|look|outfit|extra|tab|undo|redo|rand|only)$/.test(act||'')) return false;
     var n=t&&t.dataset?Number(t.dataset.choice):NaN;
+    if(act==='avatar-tab'){ if(bounded(n,4,-1)!==-1) curTab=n; refresh(t); return true; }
+    if(act==='avatar-undo'){ if(hi>0){ hi--; applyHist(); refresh(t); } return true; }
+    if(act==='avatar-redo'){ if(hi<hist.length-1){ hi++; applyHist(); refresh(t); } return true; }
+    if(act==='avatar-rand'){ draft.look=Math.floor(Math.random()*4); draft.outfit=Math.floor(Math.random()*4); var rr=Math.floor(Math.random()*7); draft.extra=rr?[rr-1]:[]; pushHist(); refresh(t); return true; }
+    if(act==='avatar-only'){ onlyOwned=!onlyOwned; refresh(t); return true; }
     if(act==='avatar-close'){close();return true;}
     if(act==='avatar-save') {
       session=clean(draft);
@@ -167,7 +209,8 @@
     } else if(act==='avatar-look'&&bounded(n,4,-1)!==-1) draft.look=n;
     else if(act==='avatar-outfit'&&bounded(n,4,-1)!==-1) draft.outfit=n;
     else if(act==='avatar-extra'&&bounded(n,7,-1)!==-1) draft.extra=n?[n-1]:[];
-    refresh(t);return true;
+    pushHist(); refresh(t);return true;
   }
-  window.V2Avatar={open:open,renderEditor:renderEditor,handleAction:handleAction, hasSaved:function(){return !!read();},renderResult:renderResult};
+  function artHTML(mood){ var a=read(); return a? art(a, mood||'glad') : ''; }
+  window.V2Avatar={open:open,renderEditor:renderEditor,handleAction:handleAction, hasSaved:function(){return !!read();},renderResult:renderResult,artHTML:artHTML};
 }());

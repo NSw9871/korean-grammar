@@ -98,7 +98,8 @@ function homeView(){
   var list = pathOf(lv, c), cont = nowOf(list) || list.filter(function(m){ return m.status === 'ready'; })[0] || null;
   var nm = nick();
   var h = '<div class="sk-ph sk-scr">';
-  h += '<div style="display:flex;align-items:center;gap:12px;padding:18px 18px 0">' + face(P(meWho()), 46) + '<div style="flex:1"><p style="font-size:19px;font-weight:900">' + (nm ? '안녕, ' + E(nm) + '!' : '안녕하세요!') + '</p><p class="sk-sub">오늘도 문법 한 걸음</p></div></div>';
+  var avHead = ''; try{ if(window.V2Avatar && V2Avatar.hasSaved && V2Avatar.hasSaved() && V2Avatar.renderResult) avHead = '<span class="sk-avhome">' + V2Avatar.renderResult(100) + '</span>'; }catch(e){}
+  h += '<div style="display:flex;align-items:center;gap:12px;padding:18px 18px 0">' + (avHead || face(P(meWho()), 46)) + '<div style="flex:1"><p style="font-size:19px;font-weight:900">' + (nm ? '안녕, ' + E(nm) + '!' : '안녕하세요!') + '</p><p class="sk-sub">오늘도 문법 한 걸음</p></div></div>';
   h += '<div style="display:flex;gap:8px;padding:12px 18px 0">' + chip(IC(33), totalXP().toLocaleString('ko-KR') + ' XP') + chip(IC(42), streakDays() + '일 연속') + chip(IC(24), heartsNow()) + '</div>';
   if(cont){
     var reg = stagesOf(lv, c).filter(function(m){ return m.status === 'ready'; });
