@@ -640,9 +640,14 @@ function settingsView(){
     var on = fs === o[0];
     return '<button type="button" data-sk="fs" data-v="' + o[0] + '" aria-pressed="' + on + '" style="height:34px;padding:0 10px;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:' + o[2] + 'px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + o[1] + '</button>';
   }).join('') + '</div>';
+  var vlv = rdGet('vibLv', '3');
+  var vseg = '<div role="group" aria-label="진동 세기" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + ['1', '2', '3', '4', '5'].map(function(v){
+    var on = vlv === v;
+    return '<button type="button" data-skvib="' + v + '" aria-pressed="' + on + '" aria-label="진동 세기 ' + v + '단계" style="width:34px;height:34px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:15px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + v + '</button>';
+  }).join('') + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
   var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
-  h += sgroup('소리와 진동', [srow('효과음', '맞히거나 틀리면 소리가 나요', tog('sound', sound, '효과음')), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동'))]);
+  h += sgroup('소리와 진동', [srow('효과음', '맞히거나 틀리면 소리가 나요', tog('sound', sound, '효과음')), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 세기', '휴대폰은 세기를 못 바꿔서 울리는 길이로 나눠요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), srow('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', true, '새 디자인'))]);
   h += sgroup('학습', [srow('모든 단계 바로 열기', '점검할 때 순서와 상관없이 열어요', tog('', allOpen(), '모든 단계 바로 열기', 'data-act="toggle-allopen"'))]);
   h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
@@ -1388,14 +1393,26 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
 
   /* Nam 12-25: 터치 진동 — 카드 놓기·버튼 누르기에 아주 짧게 (채점 진동은 redesign.js가 따로 함). 설정의 '진동'을 끄면 안 울림. 아이폰 브라우저는 navigator.vibrate가 없어 조용히 넘어감 */
   function vibOn(){ try{ return localStorage.getItem('kgchk_v3.v1.rd.vib') !== '0'; }catch(e){ return true; } }
-  function buzz(ms){ try{ if(vibOn() && navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+  /* Nam 12-25: 진동 세기 5단계 — 세기는 못 바꾸니 길이로 (기본 3단계) */
+  function vibLv(){ var v = 3; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.rd.vibLv') || '3', 10); }catch(e){} return v >= 1 && v <= 5 ? v : 3; }
+  var VIBMS = { tap: [10, 16, 25, 35, 50], card: [15, 22, 32, 45, 60] };
+  function buzz(kind){ try{ if(vibOn() && navigator.vibrate) navigator.vibrate((VIBMS[kind] || VIBMS.tap)[vibLv() - 1]); }catch(e){} }
+  window.KGVib = { lv: vibLv, on: vibOn }; /* redesign.js 채점 진동도 같은 단계를 씀 */
+  document.addEventListener('click', function(e){
+    var v = e.target && e.target.closest ? e.target.closest('#sk [data-skvib]') : null; if(!v) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var lv = v.getAttribute('data-skvib');
+    try{ localStorage.setItem('kgchk_v3.v1.rd.vibLv', lv); }catch(x){}
+    $$('#sk [data-skvib]').forEach(function(b){ var on = b === v; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? '#fff' : 'transparent'; b.style.color = on ? '#4B3BC9' : '#686C7E'; });
+    try{ if(vibOn() && navigator.vibrate) navigator.vibrate([30, 45, 60, 80, 110][+lv - 1]); }catch(x){} /* 고른 세기로 한 번 (채점 진동 길이) */
+  }, true);
   document.addEventListener('click', function(e){
     if(!on() || !e.target || !e.target.closest) return;
     var c = e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"],#sk [data-act="mleft"],#sk [data-act="mright"]');
-    if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true') buzz(12); return; }
+    if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true') buzz('card'); return; }
     var b = e.target.closest('#sk button,#sk [role="button"],.skx-go');
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
-    if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') buzz(8);
+    if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
   }, true);
   function dropRings(){ $$('.skx-ring').forEach(drop); }
   window.addEventListener('scroll', function(){ if(document.querySelector('.skx-ring')) dropRings(); }, { passive: true, capture: true });
