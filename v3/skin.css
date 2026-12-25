@@ -135,8 +135,8 @@ html[data-sk] .tt-fab{bottom:auto;top:120px;left:auto;right:12px}
 /* 12-25 새 화면 움직임 */
 .sk-combo{position:fixed;transform:translateX(-50%);z-index:65;pointer-events:none;background:#FFF1E0;color:#B5530A;font-weight:900;font-size:14px;border-radius:14px;padding:6px 12px;box-shadow:0 6px 16px rgba(181,83,10,.18);animation:sk-combo 1.3s ease forwards}
 @keyframes sk-combo{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}30%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
-#sk .sk-hl{background:linear-gradient(transparent 58%,#FFE58A 58%) no-repeat 0 0/0% 100%;transition:background-size .7s ease}
-#sk .sk-hl.go{background-size:100% 100%}
+#sk .sk-hl{font-weight:700;color:#2B2440}
+#sk .sk-ulw{position:absolute;inset:0;pointer-events:none;overflow:visible}#sk .sk-ul{position:absolute;height:12px;overflow:visible}#sk .sk-ul path{fill:none;stroke-linecap:round}#sk .sk-ul .i{stroke:#FFC531;stroke-width:4.5;stroke-dasharray:100}#sk .sk-ul .g{stroke:#B9AEFA;stroke-width:2;stroke-dasharray:3 5;transition:opacity .3s}#sk .sk-ula{position:absolute;width:0;height:0;border:6px solid transparent;border-left:10px solid #6B5BEF;opacity:0}
 html[data-calm] .sk-combo{animation:none;opacity:0}
 /* 채점 움직임: 2차 베타와 같게 */
 #sk .sk-fbs{animation:sk-up2 .34s cubic-bezier(.2,.9,.3,1.1) both}
@@ -147,8 +147,8 @@ html[data-calm] .sk-combo{animation:none;opacity:0}
 #sk .sk-react.ok{color:#3f9a12}#sk .sk-react.bad{color:#B45309}
 html[data-calm] #sk .sk-fbs,html[data-calm] #sk .sk-caret{animation:none!important}
 @media (prefers-reduced-motion:reduce){#sk .sk-fbs,#sk .sk-caret{animation:none!important}}
-html[data-calm] #sk .sk-hl{transition:none;background-size:100% 100%}
-@media (prefers-reduced-motion:reduce){#sk .sk-hl{transition:none;background-size:100% 100%}}
+html[data-calm] #sk .sk-ula{display:none}
+@media (prefers-reduced-motion:reduce){#sk .sk-ula{display:none}}
 #sk .sk-ph{overflow-x:clip}
 /* 12-25 Nam 영상 반영: 중간 정리·완료·기록 화면, 연속 정답 막대 색, 빛줄기, 도장 */
 .skx-ov{position:fixed;inset:0;z-index:90;background:rgba(246,245,255,.97);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto;animation:skx-fade .25s ease both;font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;color:#1E2030;letter-spacing:-.01em}

@@ -640,10 +640,11 @@ function settingsView(){
     var on = fs === o[0];
     return '<button type="button" data-sk="fs" data-v="' + o[0] + '" aria-pressed="' + on + '" style="height:34px;padding:0 10px;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:' + o[2] + 'px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + o[1] + '</button>';
   }).join('') + '</div>';
-  var vlv = rdGet('vibLv', '3');
-  var vseg = '<div role="group" aria-label="진동 길이" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + ['1', '2', '3', '4', '5'].map(function(v){
-    var on = vlv === v;
-    return '<button type="button" data-skvib="' + v + '" aria-pressed="' + on + '" aria-label="진동 길이 0.' + v + '초" style="min-width:38px;height:34px;padding:0 4px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:14px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">0.' + v + '</button>';
+  /* Nam 12-25 12:08: 진동 길이 0.01~1초 10단계 (rd.vibMs, 기본 300ms) */
+  var vms = (window.KGVib && KGVib.ms) ? String(KGVib.ms()) : rdGet('vibMs', '300');
+  var vseg = '<div role="group" aria-label="진동 길이" style="display:grid;grid-template-columns:repeat(5,40px);gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + [10, 20, 50, 100, 200, 300, 400, 600, 800, 1000].map(function(v){
+    var on = vms === String(v), lab = String(v / 1000);
+    return '<button type="button" data-skvib="' + v + '" aria-pressed="' + on + '" aria-label="진동 길이 ' + lab + '초" style="height:32px;padding:0;border:0;border-radius:9px;font:inherit;font-weight:800;font-size:12.5px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + lab + '</button>';
   }).join('') + '</div>';
   /* Nam 12-25: 휴대폰 소리 조절처럼 — 5→4→3→2→1→진동만→무음. 효과음·진동 스위치와 같은 값을 씀 */
   var slv = rdGet('sfxLv', '3'), vibOnNow = rdGet('vib', '1') === '1';
@@ -653,7 +654,7 @@ function settingsView(){
   var sseg = '<div role="group" aria-label="효과음 크기" style="display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + sbtn('down', '소리 줄이기', sstep === 0) + '<span aria-live="polite" style="min-width:62px;text-align:center;font-weight:800;font-size:14px;color:' + (sstep >= 2 ? '#1E2030' : '#686C7E') + '">' + slab + '</span>' + sbtn('up', '소리 키우기', sstep === 6) + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
   var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
-  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 고르면 한 번 울려 줘요', vseg)]);
+  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 0.01초부터 1초까지 고를 수 있고, 고르면 한 번 울려 줘요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), srow('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', true, '새 디자인'))]);
   h += sgroup('학습', [srow('모든 단계 바로 열기', '점검할 때 순서와 상관없이 열어요', tog('', allOpen(), '모든 단계 바로 열기', 'data-act="toggle-allopen"'))]);
   h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
@@ -1062,7 +1063,6 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   function doMark(){
     var p = $('#sk .sk-expb:not([data-mk])'); if(!p) return;
     p.setAttribute('data-mk', '1');
-    if(calm()) return;
     var tn = null, w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
     while(w.nextNode()){ if(w.currentNode.nodeValue.trim().length > 6){ tn = w.currentNode; break; } }
     if(tn){
@@ -1075,8 +1075,47 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
       }
     }
     /* 7회차 [5]: 2차 베타 markExp처럼 굵은 글씨·밑줄 등 강조한 말에도 차례로 형광펜 */
-    $$('.sk-hl, b, strong, mark, u', p).filter(function(x){ return !(x.parentElement && x.parentElement.closest('.sk-hl, b, strong, mark, u')); }).forEach(function(x, i){ x.classList.add('sk-hl'); setTimeout(function(){ if(!x.isConnected) return; x.classList.add('go'); }, 250 + i * 350); });
+    var marks = $$('.sk-hl, b, strong, mark, u', p).filter(function(x){ return !(x.parentElement && x.parentElement.closest('.sk-hl, b, strong, mark, u')); });
+    marks.forEach(function(x){ x.classList.add('sk-hl'); });
+    /* Nam 12-25 12:07: 움직임 시범의 '해설 밑줄'처럼 — 줄마다 점선 화살표가 지나간 뒤 노란 손그림 밑줄이 그어짐 */
+    ulDraw(p, marks, true);
   }
+  var NS = 'http://www.w3.org/2000/svg';
+  function ulDraw(p, marks, anim){
+    if(!p || !p.isConnected) return;
+    $$('.sk-ulw', p).forEach(drop);
+    var w = document.createElement('div'); w.className = 'sk-ulw'; w.setAttribute('aria-hidden', 'true');
+    p.style.position = 'relative'; p.appendChild(w);
+    var base = p.getBoundingClientRect(), k = 0, still = !anim || calm();
+    marks.forEach(function(x){
+      Array.prototype.forEach.call(x.getClientRects(), function(r){
+        if(r.width < 6) return;
+        var sv = document.createElementNS(NS, 'svg');
+        sv.setAttribute('viewBox', '0 0 100 14'); sv.setAttribute('preserveAspectRatio', 'none'); sv.setAttribute('class', 'sk-ul');
+        sv.style.left = (r.left - base.left) + 'px'; sv.style.top = (r.bottom - base.top - 7) + 'px'; sv.style.width = r.width + 'px';
+        var g = document.createElementNS(NS, 'path'), ink = document.createElementNS(NS, 'path'), d = k % 2 ? 'M2 8 Q50 3 98 8' : 'M2 7 Q50 13 98 7';
+        g.setAttribute('d', d); g.setAttribute('class', 'g'); ink.setAttribute('d', d); ink.setAttribute('class', 'i'); ink.setAttribute('pathLength', '100');
+        sv.appendChild(g); sv.appendChild(ink); w.appendChild(sv);
+        if(still){ g.style.opacity = 0; return; }
+        var ar = document.createElement('span'); ar.className = 'sk-ula';
+        ar.style.left = (r.left - base.left) + 'px'; ar.style.top = (r.bottom - base.top - 9) + 'px'; w.appendChild(ar);
+        ink.style.strokeDashoffset = '100';
+        var delay = 400 + k * 520, wd = r.width;
+        setTimeout(function(){
+          if(!sv.isConnected) return;
+          if(ar.animate) ar.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(' + wd + 'px)', opacity: 1, offset: .85 }, { transform: 'translateX(' + wd + 'px)', opacity: 0 }], { duration: 640, easing: 'ease-in-out', fill: 'forwards' });
+          var an = ink.animate ? ink.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 600, easing: 'ease-in-out', fill: 'forwards' }) : null;
+          var fin = function(){ ink.style.strokeDashoffset = '0'; g.style.opacity = 0; };
+          if(an) an.onfinish = fin; else fin();
+        }, delay);
+        k++;
+      });
+    });
+    p.__skUl = marks;
+  }
+  /* 글자 크기·화면 폭이 바뀌면 밑줄 자리를 다시 잡음 (움직임 없이) */
+  var ulT = 0;
+  window.addEventListener('resize', function(){ clearTimeout(ulT); ulT = setTimeout(function(){ $$('#sk .sk-expb').forEach(function(p){ if(p.__skUl) ulDraw(p, p.__skUl, false); }); }, 150); });
 
   /* 6. 결과: 숫자 올라가기, 만점 축하 */
   var resKey = '';
@@ -1402,9 +1441,15 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   /* Nam 12-25: 터치 진동 — 카드 놓기·버튼 누르기에 아주 짧게 (채점 진동은 redesign.js가 따로 함). 설정의 '진동'을 끄면 안 울림. 아이폰 브라우저는 navigator.vibrate가 없어 조용히 넘어감 */
   function vibOn(){ try{ return localStorage.getItem('kgchk_v3.v1.rd.vib') !== '0'; }catch(e){ return true; } }
   /* Nam 12-25: 진동 길이 5단계 (기본 3단계 = 0.3초) */
-  function vibLv(){ var v = 3; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.rd.vibLv') || '3', 10); }catch(e){} return v >= 1 && v <= 5 ? v : 3; }
-  /* Nam 12-25 11:38: '진동 길이' 0.1~0.5초 5단계, 카드·버튼·정답 모두 고른 길이, 오답은 그 길이로 두 번 */
-  function vibMs(){ return vibLv() * 100; }
+  /* Nam 12-25 12:08: 진동 길이 0.01~1초 10단계 (rd.vibMs). 예전 5단계 값(rd.vibLv 1~5 = 0.1~0.5초)이 있으면 그 길이로 이어 씀 */
+  var VIBS = [10, 20, 50, 100, 200, 300, 400, 600, 800, 1000];
+  function vibMs(){
+    var v = NaN; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.rd.vibMs'), 10); }catch(e){}
+    if(VIBS.indexOf(v) >= 0) return v;
+    var o = 3; try{ o = parseInt(localStorage.getItem('kgchk_v3.v1.rd.vibLv') || '3', 10); }catch(e){}
+    return o >= 1 && o <= 5 ? o * 100 : 300;
+  }
+  function vibLv(){ return VIBS.indexOf(vibMs()) + 1; }
   function buzz(){ try{ if(vibOn() && navigator.vibrate) navigator.vibrate(vibMs()); }catch(e){} }
   /* Nam 12-25: 화려한 효과음 — 소리는 index.html의 KGSfx가 만들고, 여기서는 때만 알려 줌 (카드 놓기, 연속 정답, 5문항 정리, 새 단계 열림) */
   function sfxP(n){ try{ if(window.KGSfx) window.KGSfx.play(n); }catch(e){} }
@@ -1429,9 +1474,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var v = e.target && e.target.closest ? e.target.closest('#sk [data-skvib]') : null; if(!v) return;
     e.preventDefault(); e.stopImmediatePropagation();
     var lv = v.getAttribute('data-skvib');
-    try{ localStorage.setItem('kgchk_v3.v1.rd.vibLv', lv); }catch(x){}
+    try{ localStorage.setItem('kgchk_v3.v1.rd.vibMs', lv); }catch(x){}
     $$('#sk [data-skvib]').forEach(function(b){ var on = b === v; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? '#fff' : 'transparent'; b.style.color = on ? '#4B3BC9' : '#686C7E'; });
-    try{ if(vibOn() && navigator.vibrate) navigator.vibrate(+lv * 100); }catch(x){} /* 고른 길이로 한 번 */
+    try{ if(vibOn() && navigator.vibrate) navigator.vibrate(+lv); }catch(x){} /* 고른 길이로 한 번 */
   }, true);
   document.addEventListener('click', function(e){
     if(!on() || !e.target || !e.target.closest) return;
