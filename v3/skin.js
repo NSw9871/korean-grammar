@@ -255,7 +255,7 @@ function qmeta(){
   var hits = run.hits || [], dots = '';
   if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#E5484D' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
   var stk = run.streak >= 2 ? '<span style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
-  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '');
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
@@ -1004,7 +1004,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(graded === k) return; graded = k;
     if(calm()) return;
     var ok = !!L.correct, it = null; try{ it = currentItem(); }catch(e){}
-    var face = $('#sk .sk-hop, #sk .sk-shake');
+    var ab = askBub(), face = (ab && ab.previousElementSibling) || $('#sk .sk-hop, #sk .sk-shake'); /* 2차 베타처럼 문제를 낸 캐릭터에서 꽃가루 */
     if(ok){
       setTimeout(function(){ burst(face || $('#sk .sk-fbs')); }, 120);
       $$('#sk .sk-ok').forEach(function(b){ anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: .45 }, { transform: 'none' }], { duration: 380 }); });
@@ -1031,7 +1031,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(shown === k) return; shown = k;
     if(calm()) return;
     /* 2차 베타 motion.js rdin: 오른쪽 끝에서 살짝 튀며 들어옴 */
-    $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs') && !x.classList.contains('sk-fxb'); }).forEach(function(c){
+    $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs') && !x.classList.contains('sk-fxb') && !x.classList.contains('sk-dots'); }).forEach(function(c){
       anim(c, [{ transform: 'translateX(100%)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
     });
   }
@@ -1168,7 +1168,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="continue"]') : null;
     if(!b || calm() || b.__skGo) return;
     if(leaving){ e.preventDefault(); e.stopImmediatePropagation(); return; }
-    var cards = $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs'); });
+    var cards = $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs') && !x.classList.contains('sk-dots'); });
     var fb = $('#sk .sk-fbs');
     if(!cards.length) return;
     e.preventDefault(); e.stopImmediatePropagation();

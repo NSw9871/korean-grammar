@@ -149,3 +149,4 @@ html[data-calm] #sk .sk-fbs,html[data-calm] #sk .sk-caret{animation:none!importa
 @media (prefers-reduced-motion:reduce){#sk .sk-fbs,#sk .sk-caret{animation:none!important}}
 html[data-calm] #sk .sk-hl{transition:none;background-size:100% 100%}
 @media (prefers-reduced-motion:reduce){#sk .sk-hl{transition:none;background-size:100% 100%}}
+#sk .sk-ph{overflow-x:clip}
