@@ -251,3 +251,7 @@
 #mg2 .m2-tile.m2-locked b{color:#5f6375}
 #mg2 .m2-lockic{display:block;font-size:18px;margin-top:4px}
 #mg2[data-tp="mk"] .m2-q,#mg2[data-tp="mk"] .m2-opt,#mg2[data-tp="mk"] .m2-card,#mg2[data-tp="mk"] .m2-sign,#mg2[data-tp="mk"] .m2-mission,#mg2[data-tp="mk"] .m2-explain,#mg2[data-tp="mk"] .m2-doll{font-family:"KG Old Serif","KG Old Hangul",Jua,"Noto Serif KR",serif}
+#mg2 .m2-ani{filter:drop-shadow(0 4px 0 rgba(0,0,0,.08))}
+#mg2 .m2-ani.m2-joy{animation:m2joy .5s ease}
+@keyframes m2joy{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-8%) scale(1.06)}100%{transform:translateY(0) scale(1)}}
+#mg2 .m2-runner .m2-ani{transform:scale(1.15);transform-origin:50% 80%}
