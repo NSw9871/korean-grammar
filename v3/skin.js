@@ -260,11 +260,11 @@ function qmeta(){
   var hits = run.hits || [], dots = '';
   if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#E5484D' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
   var stk = run.streak >= 2 ? '<span style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
-  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '');
+  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
-  return '<div style="display:flex;align-items:flex-end;gap:10px;padding:14px 18px 0">' + face(P(isOld() ? (meWho() === 'hajun' ? 'seoyun' : 'hajun') : meWho(), mood), 52, mood === 'sad' ? 'animation:sk-shake .45s' : '') + '<div class="sk-bub" style="font-weight:700;font-size:17px">' + (isHtml ? text : Rt(text)) + '</div></div>';
+  return '<div data-sk-ask="1" style="display:flex;align-items:flex-end;gap:10px;padding:14px 18px 0">' + face(P(isOld() ? (meWho() === 'hajun' ? 'seoyun' : 'hajun') : meWho(), mood), 52, mood === 'sad' ? 'animation:sk-shake .45s' : '') + '<div class="sk-bub" style="font-weight:700;font-size:17px">' + (isHtml ? text : Rt(text)) + '</div></div>';
 }
 function tagHTML(txt){ var old = isOld(); return txt ? '<span class="sk-tag" style="height:24px;font-size:12px' + (old ? ';background:#F1E4CF;color:#6B4426' : '') + '">' + E(txt) + '</span>' : ''; }
 function card(inner, extra){ var old = isOld(); return '<div class="sk-card' + (old ? ' sk-old' : '') + '" style="margin:14px 18px 0;padding:16px 18px;' + (old ? 'background:#FBF7EF;' : '') + (extra || '') + '">' + inner + '</div>'; }
@@ -1036,8 +1036,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var k = key(); if(!k || window.last){ return; }
     if(shown === k) return; shown = k;
     if(calm()) return;
+    try{ var itS = currentItem(); if(itS && itS.type === 'dialog') return; }catch(x){} /* Nam 09:14: 대화형은 옆에서 날아오지 않게 */
     /* 2차 베타 motion.js rdin: 오른쪽 끝에서 살짝 튀며 들어옴 */
-    $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs') && !x.classList.contains('sk-fxb') && !x.classList.contains('sk-dots'); }).forEach(function(c){
+    qbody().forEach(function(c){
       anim(c, [{ transform: 'translateX(100%)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
     });
   }
@@ -1060,7 +1061,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
       }
     }
     /* 7회차 [5]: 2차 베타 markExp처럼 굵은 글씨·밑줄 등 강조한 말에도 차례로 형광펜 */
-    $$('.sk-hl, b, strong, mark, u', p).forEach(function(x, i){ x.classList.add('sk-hl'); setTimeout(function(){ x.classList.add('go'); }, 250 + i * 350); });
+    $$('.sk-hl, b, strong, mark, u', p).filter(function(x){ return !(x.parentElement && x.parentElement.closest('.sk-hl, b, strong, mark, u')); }).forEach(function(x, i){ x.classList.add('sk-hl'); setTimeout(function(){ x.classList.add('go'); }, 250 + i * 350); });
   }
 
   /* 6. 결과: 숫자 올라가기, 만점 축하 */
@@ -1124,7 +1125,6 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     dlgSeen = maxK;
     if(calm() || !fresh.length) return;
     if(firstTime && (window.last || dlgDone[k])) return; /* 7회차 [4]: 이미 본 대화에 다시 들어오면 그대로 */
-    dlgDone[k] = 1;
     /* 2차 베타 fx.js doDialog와 같게: 회차 첫 문항은 마지막 줄만, 그 뒤로는 새로 나온 줄을 0.25초 뒤부터 0.75초 간격으로 하나씩 */
     if(firstTime && dlgRun !== runKey()){ fresh = fresh.slice(-1); }
     dlgRun = runKey();
@@ -1136,6 +1136,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
         var rb = r.getBoundingClientRect(); if(rb.bottom > window.innerHeight - 120) try{ window.scrollBy({ top: rb.bottom - window.innerHeight + 140, behavior: 'smooth' }); }catch(e){}
       }, 250 + i * 750));
     });
+    dlgTimers.push(setTimeout(function(){ dlgDone[k] = 1; }, 250 + fresh.length * 750)); /* 8회차 [5]: 다 보여 준 뒤에만 '본 대화'로 */
   }
 
 
@@ -1143,18 +1144,18 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
      - 질문하는 캐릭터 말풍선: 새 문제마다 글자가 하나씩 써지고(2초 안), 채점 뒤 한마디가 붙음
      - 채점 판: 아래에서 살짝 튀어 오르며 올라옴
      - 계속하기: 지금 문제 카드가 왼쪽으로 빠지고 채점 판이 내려간 뒤 다음 문제 */
-  var OK_LINES = ['와, 정확해! 🎉', '딱 맞혔어!', '좋아, 그거야!', '역시! 잘 봤어.'];
-  var BAD_LINES = ['아깝다… 다시 볼까?', '괜찮아, 해설을 같이 보자.', '음, 한 번 더 살펴보자.'];
-  var typedKey = '', typer = null, saidKey = '';
-  function askBub(){ var b = $('#sk .sk-ph > div > .sk-bub'); return b && !b.closest('.sk-dl') ? b : null; }
+  var typedKey = '', typer = null;
+  function askBub(){ return $('#sk [data-sk-ask] .sk-bub'); }
   function doType(){
-    var k = key(); if(!k || window.last) return;
+    var k = key();
+    if(window.last && typer){ clearInterval(typer); typer = null; }
+    if(!k || window.last) return;
     if(typedKey === k) return; typedKey = k;
     var q = askBub(); if(!q || calm()) return;
     clearInterval(typer);
     var html = q.innerHTML, text = q.textContent, i = 0, step = Math.max(1, Math.ceil(text.length / 40));
     q.setAttribute('aria-label', text);
-    q.innerHTML = '<span class="sk-tt"></span><span class="sk-caret" aria-hidden="true"></span>';
+    q.innerHTML = '<span class="sk-tt" aria-hidden="true"></span><span class="sk-caret" aria-hidden="true"></span>';
     var tt = q.querySelector('.sk-tt');
     typer = setInterval(function(){
       if(!q.isConnected){ clearInterval(typer); return; }
@@ -1162,28 +1163,28 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
       if(i >= text.length){ clearInterval(typer); q.innerHTML = html; q.removeAttribute('aria-label'); }
     }, 55);
   }
-  function doSay(){
-    var L = window.last, k = key();
-    if(!L || !k) return;
-    var q = askBub(); if(!q || q.querySelector('.sk-react')) return;
-    if(saidKey !== k){ saidKey = k; saidLine = (L.correct ? OK_LINES : BAD_LINES)[Math.floor(Math.random() * (L.correct ? OK_LINES : BAD_LINES).length)]; }
-    var r = document.createElement('span'); r.className = 'sk-react ' + (L.correct ? 'ok' : 'bad'); r.textContent = saidLine;
-    q.appendChild(r);
-  }
-  var saidLine = '';
-  var leaving = false;
+  /* 8회차 [4]: 위 고정 줄(.sk-qtop·.sk-qmeta·.sk-dots)과 아래 판을 뺀 문제 본문 */
+  function qbody(){ return $$('#sk .sk-ph > *').filter(function(x){ return !x.matches('.sk-qtop, .sk-qmeta, .sk-dots, .sk-fbs, .sk-fxb'); }); }
+  var leaving = false, leaveKey = '', leaveAn = [];
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="continue"]') : null;
     if(!b || calm() || b.__skGo) return;
-    if(leaving){ e.preventDefault(); e.stopImmediatePropagation(); return; }
-    var cards = $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs') && !x.classList.contains('sk-dots'); });
+    if(leaving && leaveKey === key()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    var cards = qbody();
     var fb = $('#sk .sk-fbs');
     if(!cards.length) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    leaving = true;
-    cards.forEach(function(c){ anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-40%)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }); });
-    if(fb) anim(fb, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,110%)' }], { duration: 250, easing: 'ease-in', fill: 'forwards' });
-    setTimeout(function(){ leaving = false; b.__skGo = true; try{ b.click(); }catch(x){} b.__skGo = false; }, 270);
+    leaving = true; leaveKey = key(); leaveAn = [];
+    cards.forEach(function(c){ leaveAn.push(anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-40%)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' })); });
+    if(fb) leaveAn.push(anim(fb, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,110%)' }], { duration: 250, easing: 'ease-in', fill: 'forwards' }));
+    var lk = leaveKey;
+    setTimeout(function(){
+      leaving = false;
+      /* 8회차 [1]: 그새 화면이 바뀌었으면(엔터로 이미 넘어감·탭 이동) 누르지 않고, 움직임만 되돌림 */
+      if(!b.isConnected || key() !== lk || state.view !== 'quiz'){ leaveAn.forEach(function(a){ try{ a && a.cancel(); }catch(x){} }); return; }
+      b.__skGo = true; try{ b.click(); }catch(x){} b.__skGo = false;
+      if(b.isConnected && key() === lk) leaveAn.forEach(function(a){ try{ a && a.cancel(); }catch(x){} });
+    }, 270);
   }, true);
 
   function after(){
