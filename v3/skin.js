@@ -1415,6 +1415,17 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
   }, true);
+  /* Nam 12-25: 중세 국어처럼 옛한글이 든 칸은 붓글씨 느낌의 바탕 글꼴(KG Old Serif = Noto Serif KR 600 일부, OFL) */
+  var OHG = /[\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF\u302E\u302F\u3165-\u318E]/;
+  function doOld(){
+    var b = bx(); if(!b || !document.createTreeWalker) return;
+    var w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, null);
+    while(w.nextNode()){
+      var n = w.currentNode; if(!OHG.test(n.nodeValue)) continue;
+      var el = n.parentElement && n.parentElement.closest('p,li,button,.sk-bub,h1,h2,h3,div');
+      if(el && !el.classList.contains('sk-ohg')) el.classList.add('sk-ohg');
+    }
+  }
   function dropRings(){ $$('.skx-ring').forEach(drop); }
   window.addEventListener('scroll', function(){ if(document.querySelector('.skx-ring')) dropRings(); }, { passive: true, capture: true });
   function after(){
@@ -1434,6 +1445,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     try{ if(window.state && state.view !== 'map') dropRings(); doRing(); }catch(e){}
     try{ doDialog(); }catch(e){}
     try{ doType(); }catch(e){}
+    try{ doOld(); }catch(e){}
     /* Nam 12-25 09:11: 캐릭터 한마디 없음 */
   }
   var mo = null;

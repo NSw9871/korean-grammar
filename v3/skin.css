@@ -220,3 +220,8 @@ html[data-calm] #sk[data-st] .sk-prog i::after{animation:none}
 #sk .sk-gloss dt::after{content:":"}
 #sk .sk-gloss dd{margin:0}
 html[data-calm] #sk .sk-gloss{animation:none}
+
+/* 12-25 Nam: 옛한글 칸 글꼴 — 궁서체는 윈도 전용이라 못 씀, 옛한글 조합이 되는 무료 글꼴 중 Noto Serif KR(OFL)을 굵게(600) 일부만 실음 */
+@font-face{font-family:"KG Old Serif";src:url(fonts/kg-oldserif.woff2) format("woff2");font-display:swap}
+#sk .sk-ohg{font-family:"KG Old Serif","KG Old Hangul","Noto Serif KR",serif!important;letter-spacing:0}
+#sk .sk-ohg b,#sk .sk-ohg strong{font-weight:900}
