@@ -509,7 +509,8 @@ function inject(){
   var box = document.getElementById('sk'); if(!box) return;
   var k = skin(), page = k && k.SK ? k.SK.page : null;
   var nav = box.querySelector('.sk-tabs');
-  if(nav && !nav.querySelector('[data-kgo-tab]')){
+  /* 앱이 아래 탭에 '설정'을 이미 두었으면(디자인 쪽, Nam 12-25) 새로 붙이지 않는다 */
+  if(nav && !nav.querySelector('[data-kgo-tab]') && !nav.querySelector('[data-to="settings"],[data-p="settings"]')){
     nav.insertAdjacentHTML('beforeend', '<a data-sk="page" data-p="settings" data-kgo-tab role="button" tabindex="0"' + (page === 'settings' ? ' class="sk-on" aria-current="page"' : '') + '>' + GEAR + '<span>설정</span></a>');
     nav.classList.add('kgo-6');
   }
