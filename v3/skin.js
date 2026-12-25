@@ -1102,7 +1102,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
 
 
   /* 7. 대화형: 새로 나온 대사를 하나씩(0.75초 간격) 보여 주기 — 2차 베타 fx.js doDialog와 같게 */
-  var dlgKey = '', dlgSeen = -1, dlgTimers = [];
+  var dlgKey = '', dlgSeen = -1, dlgTimers = [], dlgRun = '', dlgDone = {};
+  function runKey(){ var r = window.run; return r ? r.stageId + '.' + r.round + '.' + r.startedAt : ''; }
   function doDialog(){
     var rows = $$('#sk .sk-dl'); var k = key();
     if(!rows.length){ dlgKey = ''; dlgSeen = -1; return; }
@@ -1112,22 +1113,19 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var firstTime = dlgSeen < 0;
     dlgSeen = maxK;
     if(calm() || !fresh.length) return;
-    var itd = null; try{ itd = currentItem(); }catch(x){}
-    if(firstTime && (window.last || (itd && typeof dialogReady === 'function' && dialogReady(itd)))) return; /* 7회차 [4]: 이미 다 열린 대화는 다시 천천히 보이지 않게 */
-    if(firstTime) fresh = fresh.slice(1); /* 처음 화면: 첫 줄은 바로, 나머지는 차례로 */
-    var later = $$('#sk .sk-dlq, #sk .sk-dlq ~ *').filter(function(x){ return !x.classList.contains('sk-fxb') || x.querySelector('[data-act="answer"]'); });
-    var tail = $('#sk [data-sk="dnext"].sk-btn');
+    if(firstTime && (window.last || dlgDone[k])) return; /* 7회차 [4]: 이미 본 대화에 다시 들어오면 그대로 */
+    dlgDone[k] = 1;
+    /* 2차 베타 fx.js doDialog와 같게: 회차 첫 문항은 마지막 줄만, 그 뒤로는 새로 나온 줄을 0.25초 뒤부터 0.75초 간격으로 하나씩 */
+    if(firstTime && dlgRun !== runKey()){ fresh = fresh.slice(-1); }
+    dlgRun = runKey();
     fresh.forEach(function(r){ r.style.opacity = '0'; r.style.transform = 'translateY(10px)'; });
-    later.forEach(function(x){ x.style.visibility = 'hidden'; });
-    if(tail) tail.disabled = true;
     fresh.forEach(function(r, i){
       dlgTimers.push(setTimeout(function(){
         if(!r.isConnected) return;
         r.style.transition = 'opacity .3s ease, transform .3s ease'; r.style.opacity = ''; r.style.transform = '';
         var rb = r.getBoundingClientRect(); if(rb.bottom > window.innerHeight - 120) try{ window.scrollBy({ top: rb.bottom - window.innerHeight + 140, behavior: 'smooth' }); }catch(e){}
-      }, (i === 0 ? 60 : 0) + i * 750));
+      }, 250 + i * 750));
     });
-    dlgTimers.push(setTimeout(function(){ later.forEach(function(x){ if(x.isConnected) x.style.visibility = ''; }); if(tail && tail.isConnected) tail.disabled = false; }, 60 + fresh.length * 750 - 400));
   }
 
 
