@@ -64,7 +64,7 @@
     if(typeof window.gradeItem !== 'function' || window.gradeItem.__rd) return;
     var orig = window.gradeItem;
     var wrapped = function(it, ok){
-      try{ if(get('vib', '1') === '1' && navigator.vibrate && !window.last){ var lv = (window.KGVib && window.KGVib.lv()) || 3, a = [30, 45, 60, 80, 110][lv - 1], w = [40, 55, 70, 90, 120][lv - 1]; navigator.vibrate(ok ? a : [w, 60, w]); } }catch(e){} /* 12-25: 진동 세기 5단계 */
+      try{ if(get('vib', '1') === '1' && navigator.vibrate && !window.last){ var ms = (window.KGVib && window.KGVib.ms()) || 300; navigator.vibrate(ok ? ms : [ms, 120, ms]); } }catch(e){} /* 12-25: 진동 길이 5단계(0.1~0.5초), 오답은 두 번 */
       return orig.apply(this, arguments);
     };
     wrapped.__rd = true; wrapped.__lkLog = orig.__lkLog; wrapped.__rdMotion = orig.__rdMotion; wrapped.__lkAfter = orig.__lkAfter; /* 12-25: 기록이 두 번 쌓이지 않게 */
