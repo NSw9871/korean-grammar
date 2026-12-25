@@ -43,7 +43,8 @@ var auth = null, db = null, FV = null;
 
 function isMember(){ return S.member; }
 function skin(){ return window.KGSkin || null; }
-var OV = { page: null, stack: [] };
+var OV = { page: null, stack: [] }, ROWS = [];
+function emit(name){ try{ document.dispatchEvent(new CustomEvent(name)); }catch(e){} }
 function curPage(){ return OV.page; }
 /* 앱 화면(skin)만 다시 그림: 설정 묶음·홈 하트 숫자 */
 function skinDraw(){ var k = skin(); if(k && k.draw) try{ k.draw(); }catch(e){} else { try{ window.render(); }catch(e2){} } }
@@ -72,6 +73,7 @@ function openPage(p){
   try{ document.documentElement.classList.add('kgo-lock'); ovEl().scrollTop = 0; var b = ovEl().querySelector('.kgo-back'); if(b) b.focus({ preventScroll: true }); }catch(e){}
 }
 function closePage(){
+  var was = OV.page; emit('kgo-close-' + was);
   OV.page = OV.stack.pop() || null; S.msg = '';
   if(OV.page) renderOv(); else { ovEl().hidden = true; ovEl().innerHTML = ''; document.documentElement.classList.remove('kgo-lock'); }
   skinDraw();
@@ -101,12 +103,12 @@ function afterAuth(u){
     return db.doc('users/' + u.uid).get().then(function(d){
       if(d.exists){ S.nick = d.data().nick || ''; ls(A.nick, S.nick); }
       return db.doc('bans/' + u.uid).get().then(function(b){ S.banned = b.exists; }, function(){});
-    }).catch(function(){}).then(function(){ return syncDown(u.uid); }).then(function(){ pushRank(); redraw(); });
+    }).catch(function(){}).then(function(){ return syncDown(u.uid); }).then(function(){ pushRank(); redraw(); emit('kgo-auth'); });
   }
   S.member = false; S.admin = false; S.banned = false; S.uid = u ? u.uid : '';
   if(lg(A.member, '') === '1'){ ld(A.member); }
   heartCap(false); try{ heartsSync(); }catch(e){}
-  redraw();
+  redraw(); emit('kgo-auth');
   return Promise.resolve();
 }
 
@@ -351,7 +353,7 @@ function writePost(text){
   if(S.banned) return say('선생님이 글쓰기를 막아 두었어요.');
   busy(true);
   var b = db.batch(), ref = db.collection(C.posts).doc();
-  b.set(db.doc('meta/' + S.uid), { lastPost: FV.serverTimestamp() });
+  b.set(db.doc('meta/' + S.uid), { lastPost: FV.serverTimestamp() }, { merge: true });
   b.set(ref, { uid: S.uid, nick: S.nick, text: text, createdAt: FV.serverTimestamp(), reports: 0 });
   b.commit().then(function(){ var ta = document.getElementById('kgo-text'); if(ta) ta.value = ''; say('글을 올렸어요.', true); loadPosts(false); })
   .catch(function(e){ say(e && e.code === 'permission-denied' ? '글은 1분에 하나씩 올릴 수 있어요. 조금 뒤에 다시 올려 주세요.' : errMsg(e)); })
@@ -503,7 +505,7 @@ function sRow(t, sub, page){ return '<div class="kgo-srow"><span><b>' + t + '</b
 function settingsHTML(){
   var acc = S.member ? sRow(esc(S.nick || '내 계정'), '로그인됨 · 하트 10개 · 기록이 계정에 저장돼요', 'account') : sRow('가입·로그인', '가입하면 하트 10개, 자동 로그인, 순위표 자동 기록', 'account');
   return '<div class="kgo-sg"><p class="sk-lbl" style="padding:14px 22px 5px">계정</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + acc + '</div>' +
-    '<p class="sk-lbl" style="padding:14px 22px 5px">함께하기</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + sRow('순위표', 'XP가 많은 순서예요', 'rank') + '<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>' + sRow('사용자 게시판', '가입한 사람이 글을 쓸 수 있어요', 'board') + '</div></div>';
+    '<p class="sk-lbl" style="padding:14px 22px 5px">함께하기</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + [sRow('순위표', 'XP가 많은 순서예요', 'rank'), sRow('사용자 게시판', '가입한 사람이 글을 쓸 수 있어요', 'board')].concat(ROWS.map(function(r){ return sRow(r.title, r.sub, r.page); })).join('<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>') + '</div></div>';
 }
 function inject(){
   var box = document.getElementById('sk'); if(!box) return;
@@ -522,7 +524,12 @@ function inject(){
 if(window.MutationObserver){ new MutationObserver(function(){ inject(); }).observe(document.body, { childList: true, subtree: true }); }
 setInterval(inject, 1500);
 
-window.KGOnline = { member: isMember, open: openPage, close: closePage };
+window.KGOnline = { member: isMember, open: openPage, close: closePage,
+  /* 다른 모듈(대결 등)이 쓰는 연결점 */
+  addPage: function(id, title, fn){ PAGES[id] = [title, fn]; },
+  addRow: function(r){ ROWS.push(r); },
+  ctx: function(){ return { db: db, FV: FV, S: S, NS: NS, esc: esc, say: say, btn: btn, msgBox: msgBox, offline: offline, hasBad: hasBad, ready: READY, renderOv: renderOv, open: openPage, close: closePage, page: curPage }; }
+};
 
 /* 순위표 버튼(예전 data-x="rank")은 새 순위표로 */
 document.addEventListener('click', function(e){

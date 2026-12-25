@@ -59,3 +59,33 @@ html.kgo-lock{overflow:hidden}
 #sk .kgo-srow button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#4B3BC9;display:flex;align-items:center;gap:2px;padding:6px 0;cursor:pointer}
 #sk .sk-tabs.kgo-6{grid-template-columns:repeat(6,minmax(0,1fr))}
 #sk .sk-tabs.kgo-6 a span{font-size:11px}
+/* 친구와 대결 (duel.js) */
+.kgd-ban{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;width:calc(100% - 24px);max-width:456px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:#1E2030;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:'Noto Sans KR',system-ui,sans-serif}
+.kgd-ban span{flex:1;min-width:0;line-height:1.45}
+.kgd-ban button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer;background:#FFC531;color:#1E2030}
+.kgd-ban button[data-kgd="ban-x"]{background:transparent;color:#fff;padding:7px 8px}
+.kgd-inv .kgo-row.kgo-end{align-items:center}
+.kgd-acc{width:auto!important;height:40px!important;padding:0 16px!important;margin:0 0 0 6px!important}
+.kgd-rec{display:grid;grid-template-columns:minmax(0,1fr) 58px 72px;align-items:center;gap:6px;min-height:42px;padding:4px 6px;font-size:14px}
+.kgd-op{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.kgd-sc{text-align:center;font-weight:800}
+.kgd-res{text-align:right;font-weight:800;color:#4B3BC9}
+.kgd-count{font-size:34px;font-weight:900;color:#4B3BC9;margin:12px 0}
+.kgd-head{display:flex;justify-content:space-between;padding:4px 22px 0;font-size:14px;font-weight:800;color:#4B3BC9}
+.kgd-live{display:flex;justify-content:space-between;gap:8px;margin:10px 18px 0;padding:10px 14px;border-radius:14px;background:#EEEBFF;font-size:13.5px;font-weight:700;color:#3B2DB8}
+.kgd-timer{margin:12px 18px 0;height:8px;border-radius:99px;background:#E4E5EE;overflow:hidden}
+.kgd-timer i{display:block;height:100%;width:100%;border-radius:99px;background:#FFC531}
+.kgd-q{padding:18px}
+.kgd-qt{font-size:17px;font-weight:800;line-height:1.55;margin:0 0 6px}
+.kgd-mean{font-size:16px;line-height:1.6;margin:0 0 6px}
+.kgd-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 18px 0}
+.kgd-opts.ox .kgd-opt{font-size:26px;height:84px}
+.kgd-opt{min-height:58px;border:2px solid #E4E5EE;border-radius:16px;background:#fff;font:inherit;font-size:16px;font-weight:700;color:#1E2030;padding:8px 10px;cursor:pointer;box-shadow:0 3px 0 #E4E5EE}
+.kgd-opt:active{transform:translateY(2px)}
+.kgd-opt.ok{border-color:#18B47B;background:#E3F6EE;color:#0E7A52}
+.kgd-opt.no{border-color:#E5484D;background:#FDECEC;color:#A12A2F}
+.kgd-final{font-size:40px;font-weight:900;color:#4B3BC9;margin:8px 0}
+.kgd-dots{display:flex;justify-content:center;gap:6px;margin:14px 0}
+.kgd-dots i{width:14px;height:14px;border-radius:50%;background:#E4E5EE}
+.kgd-dots i.ok{background:#18B47B}.kgd-dots i.no{background:#E5484D}
+@media (prefers-reduced-motion:reduce){.kgd-timer i{transition:none!important}}
