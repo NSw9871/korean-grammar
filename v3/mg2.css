@@ -310,3 +310,6 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none}
 .m2ico-claw .a{left:10%;bottom:0;width:80%}
 #mg2 .m2-tile .m2-art .m2ico,#mg2 .m2-sheet .m2-art .m2ico{width:100%;height:100%}
 #mg2 .m2-sheet .m2-art .m2ico{width:96px!important;height:84px!important}
+.m2ico .k svg,.m2ico .cl svg{width:100%!important;height:100%!important;max-width:none}
+.m2ico-pet .k{width:40%;height:31%;right:0;bottom:6%}
+.m2ico img{height:auto!important}
