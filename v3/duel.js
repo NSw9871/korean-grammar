@@ -37,6 +37,7 @@ function needVocab(){
   if(!window.KGV2_VOCAB_BANK) jobs.push(js('data/vocab-bank.js?v=duel1'));
   if(!window.KGV2_VOCAB_PILOT) jobs.push(js('data/vocab-pilot.js?v=duel1').catch(function(){}));
   if(!window.KGD_ORIGIN) jobs.push(js('duel-origin.js?v=1225a').catch(function(){}));
+  if(!window.KGD_NEAR) jobs.push(js('duel-near.js?v=1226c').catch(function(){}));
   return Promise.all(jobs);
 }
 /* 단계별로 고르고(낮은 단계부터) 쉬운 것에서 어려운 것 순서로 늘어놓는다 */
@@ -84,13 +85,22 @@ function makeVocab(n){
   var qSeen = {}; pick = pick.filter(function(x){ var q = String(x.q); if(qSeen[q]) return false; qSeen[q] = 1; return true; });
   if(pick.length < n) shuffle(pool.slice()).forEach(function(x){ if(pick.length < n && !qSeen[String(x.q)]){ qSeen[String(x.q)] = 1; pick.push(x); } });
   pick = byTier(shuffle(pick));
+  /* 보기: 단계가 오를수록 헷갈리는 오답을 1·2·3·3개 넣는다(Nam 12-25). 헷갈리는 오답은 duel-near.js 표에서, 나머지는 품사·갈래가 같은 낱말에서 고른다.
+     표의 x(뜻이 같거나 보기 문장에 들어맞아 답이 될 수도 있는 말)와, 거꾸로 그 낱말의 x에 정답이 든 낱말은 보기에 넣지 않는다. */
+  var NEAR = window.KGD_NEAR || {}, NATT = [0, 1, 2, 3, 3];
   return pick.map(function(it){
-    var ans = it.answer[0], other = function(o){ return it.answer.indexOf(o.answer[0]) < 0 && String(o.q) !== String(it.q); }; /* 뜻풀이가 같은 낱말(능력·역량 등)은 보기에서 뺀다 */
-    /* 보기는 품사와 갈래가 같은 낱말에서 고른다(한자어 문제에 고유어 보기만 섞여 답이 드러나지 않게) */
+    var ans = it.answer[0], nr = NEAR[ans] || { n: [], x: [] }, bad = {};
+    it.answer.forEach(function(a){ bad[a] = 1; }); (nr.x || []).forEach(function(w){ bad[w] = 1; });
+    /* 뜻풀이가 같은 낱말(능력·역량 등)도 뺀다 */
+    var other = function(o){ var w = o.answer[0]; if(bad[w] || String(o.q) === String(it.q)) return false; var on = NEAR[w]; return !(on && on.x && on.x.indexOf(ans) >= 0); };
+    var wrong = [], used = {}; used[ans] = 1;
+    var m = NATT[Math.max(1, Math.min(4, it.tier || 2))];
+    (nr.n || []).forEach(function(w){ if(wrong.length < m && !used[w] && !bad[w]){ used[w] = 1; wrong.push(w); } });
+    /* 나머지 보기는 품사와 갈래가 같은 낱말에서 고른다(한자어 문제에 고유어 보기만 섞여 답이 드러나지 않게). 쓰지 않은 헷갈리는 오답 후보는 남은 칸에 넣지 않는다. */
+    (nr.n || []).forEach(function(w){ used[w] = 1; });
     var same = pool.filter(function(o){ return o.vocabKind === it.vocabKind && o._o === it._o && other(o); });
     if(same.length < 3) same = pool.filter(function(o){ return o.vocabKind === it.vocabKind && other(o); });
     if(same.length < 3) same = pool.filter(other);
-    var wrong = [], used = {}; used[ans] = 1;
     shuffle(same.slice()).forEach(function(o){ if(wrong.length < 3 && !used[o.answer[0]]){ used[o.answer[0]] = 1; wrong.push(o.answer[0]); } });
     var opts = shuffle([ans].concat(wrong));
     return { t: 'mc', q: String(it.q), ex: String(it.example || ''), o: opts, a: opts.indexOf(ans) };
