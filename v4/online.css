@@ -1,0 +1,113 @@
+/* 가입·순위표·게시판 창 (online.js). 앱 화면 위에 덮는 창이라 skin.js·skin.css를 고치지 않는다 */
+html.kgo-lock{overflow:hidden}
+.kgo-ov{position:fixed;inset:0;z-index:60;background:#F4F5F9;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:'Noto Sans KR',system-ui,sans-serif;color:#1E2030}
+.kgo-ov[hidden]{display:none}
+.kgo-ov *{box-sizing:border-box}
+.kgo-wrap{max-width:480px;margin:0 auto;min-height:100%;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.kgo-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;padding:12px 12px 10px;background:#F4F5F9}
+.kgo-top h1{font-size:20px;font-weight:900;margin:0}
+.kgo-back{width:44px;height:44px;border:0;border-radius:14px;background:transparent;color:#1E2030;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.kgo-back:focus-visible,.kgo-btn:focus-visible,.kgo-mini:focus-visible{outline:3px solid #6B5BEF;outline-offset:2px}
+.kgo-card{background:#fff;margin:12px 18px 0;padding:16px;border-radius:20px;box-shadow:0 2px 0 rgba(30,32,48,.04)}
+.kgo-sub{font-size:13.5px;color:#5F6375;line-height:1.55;margin:0}
+.kgo-pad{padding:12px 22px 0}
+.kgo-lbl{padding:18px 22px 0;margin:0;font-size:13px;font-weight:700;color:#686C7E}
+.kgo-big{font-size:22px;font-weight:900;margin:0 0 4px}
+.kgo-in{display:block;width:100%;height:50px;margin:0 0 10px;padding:0 14px;border:1.5px solid #DCDDE6;border-radius:14px;background:#fff;font:inherit;font-size:16px;color:#1E2030}
+.kgo-in:focus{outline:none;border-color:#6B5BEF;box-shadow:0 0 0 3px rgba(107,91,239,.18)}
+.kgo-ta{height:auto;min-height:96px;padding:12px 14px;line-height:1.55;resize:vertical}
+.kgo-btn{display:flex;align-items:center;justify-content:center;width:100%;height:50px;border:0;border-radius:16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;background:#EEEBFF;color:#4B3BC9;margin-top:4px}
+.kgo-btn.pri{background:#6B5BEF;color:#fff;box-shadow:0 4px 0 #4F3FD0}
+.kgo-btn.ghost{background:#fff;color:#4B3BC9;border:1.5px solid #DCD6FF}
+.kgo-btn.danger{background:#FDECEC;color:#C9383D}
+.kgo-btn[disabled]{opacity:.55;pointer-events:none}
+.kgo-btn:active{transform:translateY(2px)}
+.kgo-row{display:flex;gap:8px;align-items:center}
+.kgo-row .kgo-in{margin:0;flex:1;min-width:0}
+.kgo-row .kgo-btn{width:auto;padding:0 16px;margin:0;flex:none}
+.kgo-between{justify-content:space-between}
+.kgo-end{justify-content:flex-end;margin-top:8px}
+.kgo-small{font-size:12px;margin-top:8px}
+.kgo-link{color:#4B3BC9;font-weight:700;cursor:pointer;text-decoration:underline}
+.kgo-msg{margin:12px 22px 0;padding:10px 14px;border-radius:12px;background:#FDECEC;color:#A12A2F;font-size:14px;font-weight:600;line-height:1.5}
+.kgo-msg.ok{background:#E3F6EE;color:#0E7A52}
+.kgo-msg[hidden]{display:none}
+.kgo-warn{color:#A12A2F;font-weight:700;font-size:14px;margin:8px 0 0}
+.kgo-list{margin:8px 0 12px;padding-left:18px;font-size:14px;line-height:1.6;color:#3A3D4D}
+.kgo-note b{display:block;font-size:14px;margin-top:4px}
+.kgo-seg{display:flex;gap:2px;margin:6px 18px 0;padding:4px;border-radius:14px;background:#ECEDF3}
+.kgo-seg button{flex:1;height:40px;border:0;border-radius:11px;background:transparent;font:inherit;font-weight:800;font-size:15px;color:#686C7E;cursor:pointer}
+.kgo-seg button[aria-selected="true"]{background:#fff;color:#4B3BC9}
+.kgo-tbl{padding:8px 10px}
+.kgo-r{display:grid;grid-template-columns:44px minmax(0,1fr) 78px 48px;align-items:center;gap:6px;min-height:42px;padding:4px 6px;border-radius:12px;font-size:14.5px}
+.kgo-r span:nth-child(3),.kgo-r span:nth-child(4){text-align:right;font-weight:700}
+.kgo-r.kgo-head{min-height:30px;font-size:12px;font-weight:700;color:#686C7E}
+.kgo-r.me{background:#EEEBFF}
+.kgo-r:nth-child(2) .kgo-no,.kgo-r:nth-child(3) .kgo-no,.kgo-r:nth-child(4) .kgo-no{color:#C98A00;font-weight:900}
+.kgo-no{font-weight:800;text-align:center}
+.kgo-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.kgo-tag{font-style:normal;font-size:11px;font-weight:700;color:#686C7E;background:#ECEDF3;border-radius:6px;padding:1px 5px;margin-left:2px}
+.kgo-mini{border:0;background:#F3F3F8;color:#4B3BC9;font:inherit;font-size:12.5px;font-weight:700;border-radius:9px;padding:6px 10px;margin-left:6px;cursor:pointer}
+.kgo-mini[disabled]{color:#9A9DAD}
+.kgo-post .kgo-text{margin:8px 0 0;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.kgo-post.hid{border:1.5px dashed #F0B7B9}
+/* 설정 화면에 끼워 넣는 줄, 아래 탭 6칸 */
+#sk .kgo-srow{display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 16px}
+#sk .kgo-srow>span{flex:1;min-width:0}
+#sk .kgo-srow b{display:block;font-size:15px;font-weight:500}
+#sk .kgo-srow small{display:block;font-size:12px;color:#5F6375}
+#sk .kgo-srow button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#4B3BC9;display:flex;align-items:center;gap:2px;padding:6px 0;cursor:pointer}
+#sk .sk-tabs.kgo-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+#sk .sk-tabs.kgo-6 a span{font-size:11px}
+/* 친구와 대결 (duel.js) */
+.kgd-ban{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;width:calc(100% - 24px);max-width:456px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:#1E2030;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:'Noto Sans KR',system-ui,sans-serif}
+.kgd-ban span{flex:1;min-width:0;line-height:1.45}
+.kgd-ban button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer;background:#FFC531;color:#1E2030}
+.kgd-ban button[data-kgd="ban-x"]{background:transparent;color:#fff;padding:7px 8px}
+.kgd-inv .kgo-row.kgo-end{align-items:center}
+.kgd-acc{width:auto!important;height:40px!important;padding:0 16px!important;margin:0 0 0 6px!important}
+.kgd-rec{display:grid;grid-template-columns:minmax(0,1fr) 58px 72px;align-items:center;gap:6px;min-height:42px;padding:4px 6px;font-size:14px}
+.kgd-op{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.kgd-sc{text-align:center;font-weight:800}
+.kgd-res{text-align:right;font-weight:800;color:#4B3BC9}
+.kgd-count{font-size:34px;font-weight:900;color:#4B3BC9;margin:12px 0}
+.kgd-head{display:flex;justify-content:space-between;padding:4px 22px 0;font-size:14px;font-weight:800;color:#4B3BC9}
+.kgd-live{display:flex;justify-content:space-between;gap:8px;margin:10px 18px 0;padding:10px 14px;border-radius:14px;background:#EEEBFF;font-size:13.5px;font-weight:700;color:#3B2DB8}
+.kgd-timer{margin:12px 18px 0;height:8px;border-radius:99px;background:#E4E5EE;overflow:hidden}
+.kgd-timer i{display:block;height:100%;width:100%;border-radius:99px;background:#FFC531}
+.kgd-q{padding:18px}
+.kgd-qt{font-size:17px;font-weight:800;line-height:1.55;margin:0 0 6px}
+.kgd-mean{font-size:16px;line-height:1.6;margin:0 0 6px}
+.kgd-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 18px 0}
+.kgd-opts.ox .kgd-opt{font-size:26px;height:84px}
+.kgd-opt{min-height:58px;border:2px solid #E4E5EE;border-radius:16px;background:#fff;font:inherit;font-size:16px;font-weight:700;color:#1E2030;padding:8px 10px;cursor:pointer;box-shadow:0 3px 0 #E4E5EE}
+.kgd-opt:active{transform:translateY(2px)}
+.kgd-opt.ok{border-color:#18B47B;background:#E3F6EE;color:#0E7A52}
+.kgd-opt.no{border-color:#E5484D;background:#FDECEC;color:#A12A2F}
+.kgd-final{font-size:40px;font-weight:900;color:#4B3BC9;margin:8px 0}
+.kgd-dots{display:flex;justify-content:center;gap:6px;margin:14px 0}
+.kgd-dots i{width:14px;height:14px;border-radius:50%;background:#E4E5EE}
+.kgd-dots i.ok{background:#18B47B}.kgd-dots i.no{background:#E5484D}
+@media (prefers-reduced-motion:reduce){.kgd-timer i{transition:none!important}}
+
+/* 게임 탭 맨 위 대결 카드 (duel.js gamesInject) */
+.kgd-games{ padding:12px 18px 0; }
+.kgd-gh{ font-size:15px; font-weight:900; color:#1E2030; margin:4px 2px 8px; }
+.kgd-gh2{ margin:16px 2px 0; }
+.kgd-gg{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.kgd-gc{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:132px; padding:16px; border:0; border-radius:24px; font:inherit; text-align:left; color:#1E2030; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.06); }
+.kgd-gc b{ font-size:16px; }
+.kgd-gc span:last-child{ font-size:12.5px; line-height:1.4; color:#5F6375; }
+.kgd-gc-live{ background:#FFF1E6; } .kgd-gc-live .kgd-gi{ color:#E8590C; }
+.kgd-gc-chal{ background:#EEF0FF; } .kgd-gc-chal .kgd-gi{ color:#5B4BE0; }
+.kgd-gi{ display:flex; width:44px; height:44px; border-radius:14px; background:#fff; align-items:center; justify-content:center; }
+.kgd-gc:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.06); }
+.kgd-gc:focus-visible,.kgd-gin:focus-visible{ outline:3px solid #6B5BEF; outline-offset:2px; }
+.kgd-gin{ display:block; width:100%; margin-top:10px; height:44px; border:2px solid #6B5BEF; border-radius:14px; background:#F4F2FF; color:#3B2DB8; font:inherit; font-weight:800; cursor:pointer; }
+
+/* 설정 맨 아래 로그아웃 (online.js inject) */
+#sk .kgo-logout .kgo-srow button.kgo-lo{ color:#C9383D; }
+/* 대결: 맞힌 뒤 얻은 점수 */
+.kgd-gain{ text-align:center; font-weight:900; font-size:18px; color:#0B7A51; margin:10px 0 0; }
+.kgd-sent{font-size:16px;line-height:1.6;margin:6px 0 0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.04)}
+.kgd-sent u{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;font-weight:800}

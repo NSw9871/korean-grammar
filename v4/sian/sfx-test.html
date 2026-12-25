@@ -1,0 +1,117 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>효과음 들어 보기</title>
+<style>body{margin:0;padding:18px;background:#F4F5F9;font-family:system-ui,sans-serif;color:#1E2030}h1{font-size:20px}button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:14px;padding:14px;margin:5px 0;width:100%;background:#fff;box-shadow:0 3px 0 #D9DBE5;color:#1E2030}.lv button{width:auto;padding:10px 16px;margin:2px}.lv .on{background:#6C5CE7;color:#fff}#m{white-space:pre;font-size:12px;color:#555}</style></head><body>
+<h1>4차 베타 효과음 들어 보기</h1><p>크기</p><div class="lv" id="lv"></div><div id="bt"></div><button id="an">소리 세기 재기</button><div id="m"></div>
+<script>
+var state={view:"x"};function soundOn(){return true;}
+/* ---------- 효과음 (Web Audio · 없으면 조용히 넘어감) ----------
+   Nam 12-25 "소리가 너무 짧고 작은데 화려한 효과음들로": 모든 소리를 이 파일 안에서 Web Audio로 직접 합성 (외부 음원 없음, 다른 앱 소리 베끼지 않음).
+   종소리(배음 3개) + 짧은 울림(합성 잔향) + 압축기로 크게 들리되 찢어지지 않게. 크기는 설정 '효과음 크기' 5단계(rd.sfxLv, 기본 3). */
+var AC = null, SFX = null;
+function unlockAudio(){ try{ if(!AC && (window.AudioContext || window.webkitAudioContext)) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC && AC.state === "suspended") AC.resume(); }catch(e){} }
+function sfxLv(){ var v = 3; try{ v = parseInt(localStorage.getItem("kgchk_v4.v1.rd.sfxLv") || "3", 10); }catch(e){} return v >= 1 && v <= 5 ? v : 3; }
+var SFX_VOL = [0, .3, .5, .75, 1, 1.3];
+function sfxBus(){
+  unlockAudio(); if(!AC) return null;
+  if(SFX && SFX.ac === AC){ SFX.master.gain.value = SFX_VOL[sfxLv()]; return SFX; }
+  var comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2;
+  var master = AC.createGain(); master.gain.value = SFX_VOL[sfxLv()];
+  master.connect(comp); comp.connect(AC.destination);
+  var dry = AC.createGain(); dry.gain.value = 1; dry.connect(master);
+  var wet = AC.createGain(); wet.gain.value = .22;
+  try{ /* 짧은 잔향: 1.1초 동안 줄어드는 잡음으로 만든 공간감 */
+    var len = Math.floor(AC.sampleRate * 1.1), ir = AC.createBuffer(2, len, AC.sampleRate);
+    for(var ch = 0; ch < 2; ch++){ var d = ir.getChannelData(ch); for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    var cv = AC.createConvolver(); cv.buffer = ir; wet.connect(cv); cv.connect(master);
+  }catch(e){}
+  var nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), nd = nb.getChannelData(0);
+  for(var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+  SFX = { ac: AC, master: master, dry: dry, wet: wet, noise: nb };
+  return SFX;
+}
+function sfxOut(node, wetAmt){ node.connect(SFX.dry); if(wetAmt !== 0){ var s = AC.createGain(); s.gain.value = wetAmt == null ? 1 : wetAmt; node.connect(s); s.connect(SFX.wet); } }
+function sfxEnv(g, t0, peak, atk, dur){
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+}
+/* 종소리: 기본음 + 2배음 + 3배음(살짝 어긋나게) */
+function sfxBell(f, at, dur, peak){
+  var t0 = AC.currentTime + at, out = AC.createGain(); sfxOut(out, 1);
+  [[1, 1, "sine"], [2, .32, "sine"], [3.01, .12, "sine"], [1, .18, "triangle"]].forEach(function(p){
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = p[2]; o.frequency.value = f * p[0];
+    sfxEnv(g, t0, peak * p[1], .004, dur / (p[0] > 1.5 ? 1.8 : 1));
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + .05);
+  });
+}
+/* 관악기처럼 둥근 소리: 톱니파 두 개를 살짝 어긋나게 + 낮은 통과 필터 */
+function sfxHorn(f, at, dur, peak){
+  var t0 = AC.currentTime + at, lp = AC.createBiquadFilter(), g = AC.createGain();
+  lp.type = "lowpass"; lp.Q.value = 1.2;
+  lp.frequency.setValueAtTime(900, t0); lp.frequency.exponentialRampToValueAtTime(3200, t0 + .06); lp.frequency.exponentialRampToValueAtTime(1400, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + .025);
+  g.gain.setValueAtTime(peak * .8, t0 + Math.max(.05, dur - .12)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  [-6, 6].forEach(function(dt){ var o = AC.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t0); o.stop(t0 + dur + .05); });
+  lp.connect(g); sfxOut(g, .8);
+}
+/* 반짝이: 높은 대역 잡음을 아주 짧게 */
+function sfxSpark(at, dur, peak, freq){
+  var t0 = AC.currentTime + at, s = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = SFX.noise; bp.type = "bandpass"; bp.frequency.value = freq || 7000; bp.Q.value = 1.5;
+  sfxEnv(g, t0, peak, .005, dur);
+  s.connect(bp); bp.connect(g); sfxOut(g, 1.2); s.start(t0, Math.random() * .5); s.stop(t0 + dur + .02);
+}
+/* 음높이가 미끄러지는 짧은 소리 (톡, 뿅) */
+function sfxBlip(f1, f2, at, dur, peak, type){
+  var t0 = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  sfxEnv(g, t0, peak, .004, dur);
+  o.connect(g); sfxOut(g, .3); o.start(t0); o.stop(t0 + dur + .03);
+}
+var SFXN = { G4: 392, C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, A6: 1760, C7: 2093 };
+var SFX_LIB = {
+  tick: function(){ sfxBlip(1400, 900, 0, .07, .45); },
+  place: function(){ sfxBlip(620, 300, 0, .09, .8); sfxBlip(1250, 700, .005, .05, .25, "triangle"); sfxSpark(0, .04, .15, 3500); },
+  right: function(){ sfxBell(SFXN.G5, 0, .45, .26); sfxBell(SFXN.C6, .075, .55, .28); sfxBell(SFXN.E6, .15, .8, .3); sfxSpark(.15, .25, .07); sfxSpark(.24, .3, .05, 9000); },
+  wrong: function(){ sfxHorn(311.13, 0, .2, .2); sfxHorn(233.08, .17, .34, .22); sfxBlip(140, 90, .17, .3, .25, "sine"); },
+  streak: function(){ [SFXN.C6, SFXN.E6, SFXN.G6, SFXN.C7].forEach(function(f, i){ sfxBell(f, i * .065, .7, .2); }); sfxSpark(.2, .5, .09); sfxSpark(.3, .6, .06, 10000); },
+  recap: function(){ sfxBell(SFXN.E6, 0, .5, .22); sfxBell(SFXN.C6, .16, .5, .22); sfxBell(SFXN.G5, .32, .5, .2); [SFXN.C6, SFXN.E6, SFXN.G6].forEach(function(f){ sfxBell(f, .5, 1.1, .14); }); sfxSpark(.5, .4, .05); },
+  finish: function(){
+    sfxHorn(SFXN.C5, 0, .14, .16); sfxHorn(SFXN.E5, .13, .14, .16); sfxHorn(SFXN.G5, .26, .14, .17);
+    [SFXN.C5, SFXN.E5, SFXN.G5, SFXN.C6].forEach(function(f){ sfxHorn(f, .42, 1.0, .12); });
+    [SFXN.C6, SFXN.E6, SFXN.G6].forEach(function(f, i){ sfxBell(f, .42 + i * .05, 1.2, .14); });
+    sfxSpark(.42, .7, .07);
+  },
+  perfect: function(){
+    SFX_LIB.finish();
+    [SFXN.C6, SFXN.E6, SFXN.G6, SFXN.C7, SFXN.E6 * 2].forEach(function(f, i){ sfxBell(f, .9 + i * .07, .9, .14); });
+    sfxSpark(.9, .9, .1); sfxSpark(1.1, 1.0, .07, 11000);
+  },
+  unlock: function(){
+    sfxBlip(400, 1600, 0, .35, .12, "triangle");
+    [SFXN.A5, SFXN.D6 * 1.0, SFXN.E6, SFXN.A6].forEach(function(f, i){ sfxBell(f, .25 + i * .07, .9, .2); });
+    sfxSpark(.05, .4, .05, 5000); sfxSpark(.4, .8, .08, 9000);
+  }
+};
+function sfx(name){
+  if(!soundOn() || !SFX_LIB[name]) return;
+  try{ if(!sfxBus()) return; SFX_LIB[name](); }catch(e){}
+}
+window.KGSfx = { play: sfx, lv: sfxLv };
+function tone(freq, start, dur, type, vol){ /* 예전 단순 음 (남은 호출용) */
+  if(!soundOn()) return;
+  try{ if(!sfxBus()) return; var t0 = AC.currentTime + (start || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.value = freq; sfxEnv(g, t0, Math.min(.3, (vol || .035) * 5), .004, dur); o.connect(g); sfxOut(g, .5); o.start(t0); o.stop(t0 + dur + .03); }catch(e){}
+}
+function soundTick(){ sfx("tick"); }
+function soundRight(){ sfx("right"); }
+function soundWrong(){ sfx("wrong"); }
+function soundFinish(pf){ sfx(pf === true ? "perfect" : "finish"); }
+
+var NM={right:"정답",wrong:"오답",place:"카드 놓기",tick:"작은 누름",streak:"5개 연속 정답",recap:"다섯 문항 정리",finish:"한 판 끝",perfect:"한 판 완벽",unlock:"새 단계 열림"};
+Object.keys(NM).forEach(function(k){var b=document.createElement("button");b.textContent=NM[k];b.onclick=function(){sfx(k);};document.getElementById("bt").appendChild(b);});
+function drawLv(){var h="";for(var i=1;i<=5;i++)h+='<button data-v="'+i+'" class="'+(sfxLv()===i?"on":"")+'">'+i+'</button>';document.getElementById("lv").innerHTML=h;}
+document.getElementById("lv").onclick=function(e){var v=e.target.getAttribute("data-v");if(!v)return;localStorage.setItem("kgchk_v4.v1.rd.sfxLv",v);drawLv();sfx("right");};drawLv();
+document.getElementById("an").onclick=async function(){var out="";var keep=AC,keepS=SFX;for(var k in NM){var oc=new OfflineAudioContext(2,44100*2.5,44100);AC=oc;SFX=null;sfxBus();SFX_LIB[k]();var buf=await oc.startRendering();var d=buf.getChannelData(0),pk=0,ss=0,last=0;for(var i=0;i<d.length;i++){var a=Math.abs(d[i]);if(a>pk)pk=a;ss+=d[i]*d[i];if(a>0.01)last=i;}out+=k+" peak "+pk.toFixed(2)+" len "+(last/44100).toFixed(2)+"s\n";}AC=keep;SFX=keepS;
+var oc2=new OfflineAudioContext(1,44100,44100),o=oc2.createOscillator(),g=oc2.createGain();o.frequency.value=660;g.gain.value=.04;o.connect(g);g.connect(oc2.destination);o.start();var b2=await oc2.startRendering();out+="(예전 정답음 peak 0.04)";document.getElementById("m").textContent=out;};
+</script></body></html>

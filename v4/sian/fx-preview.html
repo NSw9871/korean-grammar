@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko" data-sk><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>4차 베타 새 중간 화면 미리 보기</title>
+<link rel="stylesheet" href="../skin.css?v=1225s">
+<style>body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;background:#F4F4F8}nav{position:fixed;bottom:0;left:0;right:0;z-index:200;display:flex;gap:6px;padding:8px;background:#222}nav button{flex:1;padding:10px 4px;font-size:13px}</style>
+</head><body>
+<div id="sk" data-st="0"><div class="sk-ph"><div class="sk-qtop" style="display:flex;gap:10px;align-items:center"><div class="sk-prog" style="flex:1"><i style="width:60%"></i></div></div>
+<div class="sk-card sk-ok" id="card" style="margin-top:30px;height:120px;border-radius:20px;background:#E7F8F0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">정답 카드</div></div></div>
+<div id="host"></div>
+<nav><button onclick="show('recap')">5문항 정리</button><button onclick="show('done')">한 판 끝</button><button onclick="show('rec')">내 기록</button><button onclick="fx('st1')">막대 노랑</button><button onclick="fx('st2')">막대 하늘</button><button onclick="fx('shine')">빛줄기</button><button onclick="fx('pf')">완벽 도장</button><button onclick="fx('cb')">연속 도장</button></nav>
+<script>
+var P = {
+ recap: '<p class="skx-kick">5 / 6 문항</p><h2 class="skx-h">다섯 문항 모두 맞혔어요!</h2><p class="skx-sub">방금 푼 다섯 문항의 정답이에요 · 4개 맞힘</p><ul class="skx-list">' + ['동사 · 형용사','형태 기준에서 가변어로 분류되는 말은 모두 기능상 용…','밑줄 친 말과 기능상 갈래를 짝지으세요.','새 → 신발 → 을 → 신었다','② 관형사'].map(function(t,i){ var ok = i !== 3; return '<li class="skx-row ' + (ok ? 'ok' : 'no') + '" style="animation-delay:' + (0.15 + i * 0.12) + 's"><span class="skx-mk">' + (ok ? '✓' : '✕') + '</span><span class="skx-tx">' + t + '</span></li>'; }).join('') + '</ul>',
+ done: '<div class="skx-hero"><div class="skx-art"><img src="../img/poses/seoyun_cheer_full.webp" alt=""></div></div><h2 class="skx-h big">한 판 완벽!</h2><p class="skx-sub">2분 안에 다 풀었어요. 아주 빨라요!</p>',
+ rec: '<p class="skx-kick">내 기록</p><h2 class="skx-h">새 단계를 통과했어요!</h2><div class="skx-pg"><div class="skx-pgh"><span>품사 · 기본</span><b>10단계 중 3단계</b></div><div class="skx-bar"><i style="width:20%"></i></div><p class="skx-up">+1단계</p></div><div class="skx-rec"><p class="skx-big">128</p><p class="skx-sub">지금까지 맞힌 문항 · 이번에 +6</p></div>'
+};
+function show(k){ var o = document.createElement('div'); o.className = 'skx-ov'; o.innerHTML = '<div class="skx-pan">' + P[k] + '<button class="sk-btn sk-b-pri skx-go" onclick="this.closest(\'.skx-ov\').parentNode.removeChild(this.closest(\'.skx-ov\'))">계속하기</button></div>'; document.body.appendChild(o); if(k === 'rec') setTimeout(function(){ o.querySelector('.skx-bar i').style.width = '30%'; }, 350); }
+function fx(k){
+ var sk = document.getElementById('sk'), c = document.getElementById('card'), r = c.getBoundingClientRect();
+ if(k === 'st1' || k === 'st2'){ sk.setAttribute('data-st', k === 'st1' ? '1' : '2'); return; }
+ if(k === 'shine'){ var w = document.createElement('div'); w.className = 'skx-shine'; w.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border-radius:20px'; w.innerHTML = '<i></i>'; document.body.appendChild(w); setTimeout(function(){ w.parentNode.removeChild(w); }, 900); return; }
+ var d = document.createElement('div'); d.className = 'skx-stamp ' + k; d.textContent = k === 'pf' ? '완벽해요!' : '5개 연속 정답!'; d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(d); setTimeout(function(){ d.parentNode.removeChild(d); }, 1500);
+}
+</script></body></html>

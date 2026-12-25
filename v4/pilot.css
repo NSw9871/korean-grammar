@@ -1,0 +1,68 @@
+.vp-banner{margin:10px 0;padding:12px 14px;background:#edf6fa;border:1px solid #bbd7e8;border-radius:14px;font-size:.88rem;line-height:1.6}
+.vp-banner b{color:#173c5c}.vp-banner .btn{margin-top:8px;width:100%}.vp-card{overflow-anchor:none}.vp-card .qtext{min-height:3.4em;word-break:keep-all;overflow-wrap:anywhere}.vp-kind{white-space:nowrap;font-size:.9em;color:#5a6676;font-weight:650}.vp-hint{display:flex;gap:12px;align-items:center;min-height:56px;margin:8px 0}.vp-hint .btn{width:auto;min-height:44px;padding:8px 13px}.vp-first{font-size:2rem;line-height:1;font-weight:850;color:#164d75;min-width:1.3em}.vp-form{display:flex;align-items:flex-end;gap:9px}.vp-field{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;font-weight:700}.vp-field input{width:100%;box-sizing:border-box;min-height:48px;font:inherit;font-size:16px;border:1px solid #aebccc;border-radius:12px;padding:10px 12px;background:#fff;color:#243348}.vp-field input:focus-visible{outline:2px solid #3c81b8;outline-offset:2px}.vp-form .btn{width:auto;min-height:48px;padding:9px 14px;flex:none}.vp-canonical{color:#ac2024;font-weight:850;font-size:1.12rem;min-height:1.7em;margin:4px 0 0}.vp-help{font-size:.82rem;color:#5c697a;min-height:1.6em;margin:5px 0}.vp-feedback{font-size:.9rem;min-height:3.8em;color:#314256}.vp-feedback p{margin:3px 0}.vp-feedback a{font-size:.84rem}.vp-tag{white-space:nowrap}.vp-good{background:#c8ebfa!important;color:#17496b!important}.vp-bad{background:#ffdbc0!important;color:#753b18!important}.vp-master{background:#e9dbfc!important;color:#473871!important}.vp-silver{background:#e4e9f0!important;color:#26354a!important}.vp-gold{background:#f6dc91!important;color:#5c400e!important}.vp-slot-btn{display:inline-block;border:0;background:transparent;text-align:center;color:inherit;cursor:pointer}.vp-slot-btn .winter-slot-title{display:block;text-align:center}.vp-answer-locked{border-color:#b1c1ce}.vp-canonical[hidden]{display:block!important;visibility:hidden}
+@media(max-width:390px){.vp-hint{gap:8px}.vp-hint .btn{font-size:.85rem}.vp-form .btn{padding:9px 10px;min-width:4em}}
+
+.vp-base{display:block;color:#52657a;font-size:.8rem;font-weight:500;margin-top:4px}
+
+/* Compact vocabulary layout. Input node remains mounted between questions. */
+.vp-card{padding:10px 12px 12px;--vp-count:4}
+.vp-card .qtop{margin-bottom:5px;align-items:center;gap:5px}
+.vp-card .qtext{min-height:0;line-height:1.42;margin:3px 0 5px;word-break:keep-all;overflow-wrap:anywhere}
+.vp-kind{font-size:.88em;font-weight:650;color:#5a6676}
+.vp-example{font-size:.96rem;line-height:1.45;margin:0 0 6px;padding:5px 7px;background:#f4f6f8;border-radius:8px;overflow-wrap:anywhere}
+.vp-example-blank{display:inline-block;vertical-align:baseline;min-width:1.6em;width:4.5em;height:1.05em;border-bottom:1.5px solid #596d81;margin:0 2px}
+.vp-size-on .vp-example-blank{width:calc(var(--vp-count)*1.12em)}
+.vp-opt{margin-left:auto;min-height:34px;padding:4px 8px;border:1px solid #bfcbd5;border-radius:9px;background:#fff;font:inherit;font-size:.78rem;color:#354b65;font-weight:700}
+.vp-opt[aria-pressed=true]{background:#e8f3ff;color:#194d77}
+.vp-hint{min-height:0;gap:9px;margin:2px 0 6px}
+.vp-hint .btn{min-height:42px;padding:7px 10px;font-size:.86rem}
+.vp-first{font-size:1.75rem;line-height:1}
+.vp-form{gap:8px;margin:0}
+.vp-field{gap:3px}
+.vp-field label,.vp-field{font-size:.9rem}
+.vp-field input{min-height:44px;padding:7px 8px;font-size:16px}
+.vp-form .btn{min-height:44px;padding:8px 12px}
+.vp-field{flex:0 1 auto;width:calc(6*1.12rem + 18px);max-width:calc(100% - 72px)}
+.vp-size-on .vp-field input{width:100%}
+.vp-canonical{min-height:0;font-size:1.05rem;line-height:1.25;margin:2mm 0 0;padding:0}
+.vp-canonical[hidden]{display:none!important}
+.vp-help{min-height:0;margin:2mm 0 0;font-size:.75rem;line-height:1.25}
+.vp-help[hidden]{display:none!important}
+.vp-feedback{min-height:0;margin:2mm 0 0;font-size:.84rem;line-height:1.25}
+.vp-feedback:empty{display:none}
+.vp-feedback p{margin:0}
+.vp-feedback p+p{margin-top:2mm}
+.vp-feedback a{font-size:.76rem}
+#quizScreen.vp-keyboard .vp-card{padding:8px 10px}
+#quizScreen.vp-keyboard .qhead{margin-bottom:3px}
+#quizScreen.vp-keyboard .bar{margin:3px 0 5px}
+#quizScreen.vp-keyboard .qtop .tag{display:none}
+#quizScreen.vp-keyboard .vp-opt{min-height:29px}
+#quizScreen.vp-keyboard .vp-example{margin-bottom:4px;padding:3px 5px}
+#quizScreen.vp-keyboard .vp-hint{margin-bottom:4px}
+
+/* Keep the keyboard view stable; only the answer region matters for auto positioning. */
+#quizScreen.vp-keyboard{overflow-anchor:none}
+#quizScreen.vp-keyboard .vp-card .qtext{margin-top:0;line-height:1.34}
+#quizScreen.vp-keyboard .vp-card .qtop{margin-bottom:2px}
+#quizScreen.vp-keyboard .vp-feedback p+p{display:none}
+.vp-ending{color:#4e5965;margin:2mm 0 0;font-size:.85rem;line-height:1.25}
+.vp-ending[hidden]{display:none}
+.vp-ending strong{color:#d86a17;font-size:1.15em}
+.vp-field input.vp-ending-retry{border-color:#e8934e}
+.vp-field input.vp-ending-retry::selection{background:#ffe0bb;color:#b65311}
+
+/* User wants the answer fixed at about six Hangul cells, independent of example blank option. */
+.vp-card .qtext{background:#eef4f8;border:1px solid #dce6ef;border-radius:9px;padding:8px 10px;color:#263648;margin:3px 0 6px}
+#quizScreen.vp-keyboard .vp-card .qtext{padding:5px 7px}
+.vp-ending strong{background:#fff0dc;color:#bc5415;border-radius:3px;padding:0 2px}
+
+/* Equal left and right insets, including the definition box border. */
+.vp-card .vp-example{padding:5px 10px;border:1px solid transparent}
+#quizScreen.vp-keyboard .vp-card .vp-example{padding:3px 7px}
+
+/* 첫 글자 힌트를 쓴 입력칸 표시(점검용) */
+#vpInput.vp-hinted{border-color:#f0a43b;background:#fff8ec}
+
+/* 채점 뒤 예문 빈칸에 채운 정답 */
+.vp-example-fill{display:inline-block;padding:0 3px;border-bottom:2px solid #2f6b4f;color:#1f5a3f;font-weight:800}
