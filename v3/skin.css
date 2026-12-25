@@ -151,7 +151,7 @@ html[data-calm] #sk .sk-hl{transition:none;background-size:100% 100%}
 @media (prefers-reduced-motion:reduce){#sk .sk-hl{transition:none;background-size:100% 100%}}
 #sk .sk-ph{overflow-x:clip}
 /* 12-25 Nam 영상 반영: 중간 정리·완료·기록 화면, 연속 정답 막대 색, 빛줄기, 도장 */
-.skx-ov{position:fixed;inset:0;z-index:90;background:rgba(246,245,255,.97);display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;animation:skx-fade .25s ease both;font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;color:#1E2030;letter-spacing:-.01em}
+.skx-ov{position:fixed;inset:0;z-index:90;background:rgba(246,245,255,.97);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto;animation:skx-fade .25s ease both;font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;color:#1E2030;letter-spacing:-.01em}
 .skx-ov h2,.skx-ov p,.skx-ov ul{margin:0}
 .skx-pan{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;animation:skx-rise .35s cubic-bezier(.2,.9,.3,1.1) both}
 .skx-go{width:100%;margin-top:18px;display:flex;align-items:center;justify-content:center;height:56px;border-radius:18px;border:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer;background:#6B5BEF;color:#fff;box-shadow:0 4px 0 #4F3FD0}
@@ -195,5 +195,5 @@ html[data-calm] #sk .sk-hl{transition:none;background-size:100% 100%}
 @keyframes skx-grow{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 @keyframes skx-sweep{to{transform:translateX(340%) skewX(-18deg)}}
 @keyframes skx-stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.2)}18%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(.94)}28%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
-html[data-calm] .skx-ov,html[data-calm] .skx-pan,html[data-calm] .skx-row,html[data-calm] .skx-hero,html[data-calm] .skx-up,html[data-calm] .skx-bar i{animation:none!important;transition:none!important}
+html[data-calm] .skx-stamp,html[data-calm] .skx-shine i,html[data-calm] .skx-ov,html[data-calm] .skx-pan,html[data-calm] .skx-row,html[data-calm] .skx-hero,html[data-calm] .skx-up,html[data-calm] .skx-bar i{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.skx-ov,.skx-pan,.skx-row,.skx-hero,.skx-up,.skx-stamp,.skx-shine i{animation:none!important}.skx-bar i{transition:none}}

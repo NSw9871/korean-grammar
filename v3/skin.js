@@ -1193,18 +1193,40 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   /* 9. 12-25 Nam 영상 반영: 5문항마다 정리, 연속 정답 표시, 정답 카드 빛, 완벽 도장, 끝난 뒤 화면 */
   function oneOv(){ return document.querySelector('.skx-ov'); }
   function drop(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
+  /* 11회차 [1]: 덮개가 열려 있으면 키 입력이 뒤 화면(보기 고르기·엔터 넘기기)에 가지 않게, 창 맨 앞(캡처)에서 막음 */
+  window.addEventListener('keydown', function(e){
+    var o = oneOv(); if(!o) return;
+    var b = o.querySelector('[data-skx="go"]');
+    e.stopImmediatePropagation();
+    if(e.key === 'Escape'){ e.preventDefault(); if(o.__skxClose) o.__skxClose(); return; }
+    if(e.key === 'Tab'){ e.preventDefault(); try{ b && b.focus({ preventScroll: true }); }catch(x){} return; }
+    if(!o.contains(e.target)) e.preventDefault();
+  }, true);
+  function ovCancel(o){ if(o && o.__skxCancel) o.__skxCancel(); else drop(o); }
   function ovOpen(inner, onClose, label){
     if(!document.body) return null;
-    drop(oneOv());
+    ovCancel(oneOv()); /* 11회차 [2]: 앞 덮개를 바꿀 때도 정리 훅을 부름 */
     var o = document.createElement('div');
     o.className = 'skx-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', label || '');
     o.innerHTML = '<div class="skx-pan">' + inner + '<button type="button" class="sk-btn sk-b-pri skx-go" data-skx="go">계속하기</button></div>';
     document.body.appendChild(o);
-    var b = o.querySelector('[data-skx="go"]'), closed = false;
-    function close(){ if(closed) return; closed = true; drop(o); try{ if(onClose) onClose(); }catch(e){} }
+    var b = o.querySelector('[data-skx="go"]'), closed = false, prev = document.activeElement, sk = bx();
+    o.__view = window.state ? state.view : '';
+    /* 11회차 [5]: 열려 있는 동안 뒤 화면은 화면 읽기 프로그램과 탭 이동에서 빠짐 */
+    if(sk){ sk.setAttribute('aria-hidden', 'true'); try{ sk.inert = true; }catch(e){} }
+    function finish(){
+      if(closed) return false; closed = true; drop(o); resWait = false;
+      if(sk && !oneOv()){ sk.removeAttribute('aria-hidden'); try{ sk.inert = false; }catch(e){} }
+      return true;
+    }
+    function close(){
+      if(!finish()) return;
+      try{ if(prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true }); }catch(e){}
+      try{ if(onClose) onClose(); }catch(e){}
+    }
+    o.__skxClose = close; o.__skxCancel = finish;
     b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
-    o.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.preventDefault(); close(); } });
-    setTimeout(function(){ try{ b.focus({ preventScroll: true }); }catch(e){} }, 60);
+    setTimeout(function(){ try{ if(b.isConnected) b.focus({ preventScroll: true }); }catch(e){} }, 60);
     return o;
   }
   function esc2(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -1231,7 +1253,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
       rows.push('<li class="skx-row ' + (hit ? 'ok' : 'no') + '" style="animation-delay:' + (0.15 + (j - r.i + 5) * 0.12).toFixed(2) + 's"><span class="skx-mk" aria-hidden="true">' + (hit ? '✓' : '✕') + '</span><span class="skx-tx">' + esc2(it ? shortAns(it) : '') + '</span><span class="skx-sr">' + (hit ? ' 맞힘' : ' 틀림') + '</span></li>');
     }
     var title = ok === 5 ? '다섯 문항 모두 맞혔어요!' : ok >= 3 ? '잘하고 있어요!' : '조금만 더 힘내요!';
-    ovOpen('<p class="skx-kick">' + r.i + ' / ' + r.len + ' 문항</p><h2 class="skx-h">' + title + '</h2><p class="skx-sub">방금 푼 다섯 문항의 정답이에요 · ' + ok + '개 맞힘</p><ul class="skx-list">' + rows.join('') + '</ul>', null, '다섯 문항 정리');
+    ovOpen('<p class="skx-kick">' + r.i + ' / ' + r.len + ' 문항</p><h2 class="skx-h">' + title + '</h2><p class="skx-sub">방금 푼 다섯 문항이에요 · ' + ok + '개 맞힘</p><ul class="skx-list">' + rows.join('') + '</ul>', null, '다섯 문항 정리');
   }
 
   /* 9-2. 연속 정답에 따라 진행 막대 색 바꾸기 */
@@ -1265,10 +1287,11 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(calm() || !L.correct) return;
     var r = window.run;
     var tg = $$('#sk .sk-ok').concat($$('#sk .sk-mok')); if(!tg.length) tg = [$('#sk .sk-stkcard') || $('#sk .sk-tray') || $('#sk .sk-slots')].filter(Boolean);
-    setTimeout(function(){ tg.slice(0, 4).forEach(shine); }, 140);
+    var ok4 = function(){ return key() === k && !!window.last; };
+    setTimeout(function(){ if(ok4()) tg.slice(0, 4).filter(function(x){ return x.isConnected; }).forEach(shine); }, 140);
     /* 9-4. 한 판을 다 맞히면 마지막 문항에 '완벽해요' 도장, 5개 연속마다 큰 표시 */
-    if(r && r.i === r.len - 1 && r.correct === r.len) setTimeout(function(){ stamp('완벽해요!', 'pf'); }, 250);
-    else if(r && r.streak >= 5 && r.streak % 5 === 0) setTimeout(function(){ stamp(r.streak + '개 연속 정답!', 'cb'); }, 250);
+    if(r && r.i === r.len - 1 && r.correct === r.len) setTimeout(function(){ if(ok4()) stamp('완벽해요!', 'pf'); }, 250);
+    else if(r && r.streak >= 5 && r.streak % 5 === 0) setTimeout(function(){ if(ok4()) stamp(r.streak + '개 연속 정답!', 'cb'); }, 250);
   }
 
   /* 9-5. 끝난 뒤 화면: 완료 화면 → 점수 → 진도·기록 화면 → 다음 */
@@ -1276,16 +1299,17 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   function clearedCount(){
     var all = 0, done = 0, name = '';
     try{
+      if(typeof stagesOf !== 'function' || typeof tierOf !== 'function') return { all: 0, done: 0, name: '' };
       var m = STAGE_BY_ID[run.stageId], tp = (typeof stTopicOf === 'function') ? stTopicOf(m) : m.topic;
       var list = stagesOf(m.level, tp).filter(function(x){ return x && x.status === 'ready'; });
       all = list.length; done = list.filter(function(x){ return tierOf(x.id) >= 1; }).length;
-      name = String((topicInfo(m.topic) || {}).name || '').replace('·바른 문장', '') + ' · ' + (levelInfo(m.level).name || '');
+      name = (typeof topicInfo === 'function' && typeof levelInfo === 'function') ? String((topicInfo(m.topic) || {}).name || '').replace('·바른 문장', '') + ' · ' + ((levelInfo(m.level) || {}).name || '') : '';
     }catch(e){}
     return { all: all, done: done, name: name };
   }
   function rightCount(){
     var n = 0;
-    try{ for(var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if(kk && kk.indexOf('kgchk_v3.v1.item.') === 0 && /\.seen$/.test(kk)) n++; } }catch(e){}
+    try{ for(var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if(kk && kk.indexOf('kgchk_v3.v1.item.') === 0 && /\.seen$/.test(kk) && localStorage.getItem(kk) === '1') n++; } }catch(e){}
     return n;
   }
   var snap = {}, doneKey = '', progKey = '', resWait = false;
@@ -1300,9 +1324,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var hero = $('#sk .sk-rhero'), art = hero ? hero.cloneNode(true) : null;
     var secs = Math.max(0, Math.floor(((r.endedAt || Date.now()) - (r.startedAt || Date.now())) / 1000));
     var pct = Math.round(r.correct / Math.max(1, r.len) * 100);
-    var line = secs < 120 ? '2분 안에 다 풀었어요. 아주 빨라요!' : r.len + '문항을 끝까지 풀었어요.';
-    resWait = true;
+    var line = pct < 80 ? r.len + '문항을 끝까지 풀었어요. 80점이 넘으면 통과예요.' : secs < 120 ? '2분 안에 다 풀었어요. 아주 빨라요!' : r.len + '문항을 끝까지 풀었어요.';
     var o = ovOpen('<div class="skx-hero"></div><h2 class="skx-h big">' + (pct === 100 ? '한 판 완벽!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + '</p>', function(){ resWait = false; try{ doResult(); }catch(e){} }, '한 판 끝');
+    if(o) resWait = true; /* 11회차 [2]: 덮개를 연 뒤에 기다림 표시 */
     if(o && art){ art.removeAttribute('style'); art.className = 'skx-art'; Array.prototype.slice.call(art.children).forEach(function(ch){ if(ch.tagName === 'SPAN') drop(ch); }); o.querySelector('.skx-hero').appendChild(art); }
   }
   document.addEventListener('click', function(e){
@@ -1319,7 +1343,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var o = ovOpen('<p class="skx-kick">내 기록</p><h2 class="skx-h">' + (up > 0 ? '새 단계를 통과했어요!' : '오늘도 한 걸음 나아갔어요') + '</h2>' +
       '<div class="skx-pg"><div class="skx-pgh"><span>' + esc2(c.name || '진도') + '</span><b>' + c.all + '단계 중 ' + c.done + '단계</b></div><div class="skx-bar" role="progressbar" aria-label="진도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p1 + '"><i style="width:' + (calm() ? p1 : p0) + '%"></i></div>' + (up > 0 ? '<p class="skx-up">+' + up + '단계</p>' : '') + '</div>' +
       '<div class="skx-rec"><p class="skx-big">' + now.toLocaleString('ko-KR') + '</p><p class="skx-sub">지금까지 맞힌 문항' + (plus > 0 ? ' · 이번에 +' + plus : '') + '</p></div>',
-      function(){ b.__skxGo = true; try{ if(b.isConnected) b.click(); }catch(x){} b.__skxGo = false; }, '내 기록');
+      function(){ b.__skxGo = true; try{ if(b.isConnected && !b.disabled) b.click(); }catch(x){} finally{ b.__skxGo = false; } }, '내 기록');
     if(!o || calm()) return;
     var bar = o.querySelector('.skx-bar i'); setTimeout(function(){ if(bar) bar.style.width = p1 + '%'; }, 350);
     var big = o.querySelector('.skx-big');
@@ -1332,6 +1356,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
 
   function after(){
     if(!on()) return;
+    try{ var ov0 = oneOv(); if(ov0 && ov0.__view && window.state && state.view !== ov0.__view) ovCancel(ov0); }catch(e){} /* 11회차 [2] */
     try{ doFly(); }catch(e){}
     try{ doStackRise(); }catch(e){}
     try{ doReact(); }catch(e){}
