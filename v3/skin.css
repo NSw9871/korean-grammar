@@ -199,8 +199,8 @@ html[data-calm] .skx-stamp,html[data-calm] .skx-shine i,html[data-calm] .skx-ov,
 @media (prefers-reduced-motion:reduce){.skx-ov,.skx-pan,.skx-row,.skx-hero,.skx-up,.skx-stamp,.skx-shine i{animation:none!important}.skx-bar i{transition:none}}
 
 /* 12-25 Nam '모두 넣자': 제미나이 디자인 제안 */
-.skx-go.grn{background:#18B47B;box-shadow:0 4px 0 #0F8A5C}
-.skx-go.grn:active{box-shadow:0 1px 0 #0F8A5C}
+.skx-go.grn{background:#0F9466;box-shadow:0 4px 0 #0A6B4A}
+.skx-go.grn:active{box-shadow:0 1px 0 #0A6B4A}
 #sk .sk-prog i{position:relative}
 #sk[data-st="1"] .sk-prog i::after,#sk[data-st="2"] .sk-prog i::after{content:"";position:absolute;right:3px;top:50%;width:10px;height:10px;margin-top:-5px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M6 0 1 6h3l-1 4 5-6H5z' fill='%23fff'/%3E%3C/svg%3E")}
 #sk[data-st="2"] .sk-prog i::after{animation:skx-zap 1s ease-in-out infinite alternate}
@@ -208,7 +208,7 @@ html[data-calm] .skx-stamp,html[data-calm] .skx-shine i,html[data-calm] .skx-ov,
 .skx-ring{position:fixed;z-index:30;pointer-events:none;border-radius:50%;border:4px solid #FFC531;box-shadow:0 0 14px rgba(255,197,49,.7);animation:skx-ring 1s ease-out 2 both}
 @keyframes skx-ring{0%{opacity:0;transform:scale(.7)}30%{opacity:1}100%{opacity:0;transform:scale(1.35)}}
 #sk .sk-dl{transition:opacity .3s ease}
-#sk .sk-dl.sk-dl-old{opacity:.65}
+#sk .sk-dl.sk-dl-old{opacity:.72}
 html[data-calm] #sk[data-st] .sk-prog i::after{animation:none}
 @media (prefers-reduced-motion:reduce){#sk[data-st] .sk-prog i::after,.skx-ring{animation:none!important}}
 

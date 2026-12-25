@@ -550,6 +550,7 @@ function resultView(){
   var others = [1, 2, 3].filter(function(r){ return r !== run.round && roundCount(m, r) > 0 && isRoundOpen(m, r); }), canNext = others.length > 0;
   h += '<div style="display:flex;gap:10px">' + (run.reason === 'done' && run.passed ? '<button type="button" data-act="retry-round" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + IC(19) + '다시 풀기</button>' : '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>') +
     (canNext ? others.map(function(nr){ return '<button type="button" data-act="start-round" data-id="' + m.id + '" data-round="' + nr + '" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + nr + '회차' + (others.length > 1 ? '' : ' 풀기') + '</button>'; }).join('') : (run.reason === 'done' && run.passed ? '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>' : '')) + '</div>';
+  if(h.indexOf('data-act="go-map-keep"') < 0) h += '</div><div style="display:flex"><button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로 돌아가기</button>'; /* Nam 12-25: 결과에서 늘 지도로 갈 수 있게 */
   h += '</div></div>';
   return h;
 }
@@ -1113,9 +1114,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   var dlgKey = '', dlgSeen = -1, dlgTimers = [], dlgRun = '', dlgDone = {};
   function runKey(){ var r = window.run; return r ? r.stageId + '.' + r.round + '.' + r.startedAt : ''; }
   function dimOld(){ var vis = $$('#sk .sk-dl').filter(function(r){ return r.style.opacity !== '0'; }); vis.forEach(function(r, i){ r.classList.toggle('sk-dl-old', i < vis.length - 1); }); }
-  function doDialog(){
+  function doDialog(){ doDialog0(); try{ dimOld(); }catch(e){} } /* 13회차 [6]: 새 줄을 숨긴 다음에 흐리게 */
+  function doDialog0(){
     var rows = $$('#sk .sk-dl'); var k = key();
-    try{ dimOld(); }catch(e){}
     if(!rows.length){ if(dlgTimers.length){ dlgTimers.forEach(clearTimeout); dlgTimers = []; } dlgKey = ''; dlgSeen = -1; return; }
     if(k !== dlgKey){
       dlgKey = k; dlgSeen = -1; dlgTimers.forEach(clearTimeout); dlgTimers = [];
@@ -1321,13 +1322,14 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   var snap = {}, doneKey = '', progKey = '', resWait = false;
   function openIds(){
     var ids = [];
-    try{ var m = STAGE_BY_ID[run.stageId]; stagesOf(m.level, m.topic).forEach(function(x){ if(x && x.status === 'ready' && isStageOpen(x)) ids.push(String(x.id)); }); }catch(e){}
+    try{ var m = STAGE_BY_ID[run.stageId], tp = (typeof stTopicOf === 'function') ? stTopicOf(m) : m.topic; stagesOf(m.level, tp).forEach(function(x){ if(x && x.status === 'ready' && isStageOpen(x)) ids.push(String(x.id)); }); }catch(e){}
     return ids;
   }
   var ringIds = [];
   function doSnap(){
     if(!window.run || !window.state || state.view !== 'quiz') return;
     var rk = runKey(); if(snap.k === rk) return;
+    ringIds = [];
     var c = clearedCount(); snap = { k: rk, done: c.done, all: c.all, right: rightCount(), open: openIds() };
   }
   function doRing(){
@@ -1335,6 +1337,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var ids = ringIds; ringIds = [];
     if(calm()) return;
     setTimeout(function(){
+      if(!window.state || state.view !== 'map') return;
       ids.forEach(function(id){
         var n = $('#sk [data-act="open-stage"][data-id="' + id + '"]'); if(!n || !document.body) return;
         var r = n.getBoundingClientRect(); if(r.width < 10 || r.bottom < 0 || r.top > window.innerHeight) return;
@@ -1382,6 +1385,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     }
   }, true);
 
+  function dropRings(){ $$('.skx-ring').forEach(drop); }
+  window.addEventListener('scroll', function(){ if(document.querySelector('.skx-ring')) dropRings(); }, { passive: true, capture: true });
   function after(){
     if(!on()){ try{ ovCancel(oneOv()); }catch(e){} return; } /* 12회차 [2] */
     try{ var ov0 = oneOv(); if(ov0 && ov0.__view && window.state && state.view !== ov0.__view) ovCancel(ov0); }catch(e){} /* 11회차 [2] */
@@ -1396,7 +1401,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     try{ doStreakBar(); }catch(e){}
     try{ doGradeFx(); }catch(e){}
     try{ doRecap(); }catch(e){}
-    try{ doRing(); }catch(e){}
+    try{ if(window.state && state.view !== 'map') dropRings(); doRing(); }catch(e){}
     try{ doDialog(); }catch(e){}
     try{ doType(); }catch(e){}
     /* Nam 12-25 09:11: 캐릭터 한마디 없음 */
