@@ -339,4 +339,31 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.targ
 /* 대결 화면을 열 때마다 목록 새로 */
 var lastP = null;
 setInterval(function(){ var p = C().page(); if(p !== lastP){ lastP = p; if(p === 'duel'){ C().S.msg = ''; loadLists(); } } }, 400);
+
+/* ---------- 게임 탭 맨 위에 대결 게임 (Nam 12-25 "게임 탭에는 원래 있던 게임 외에 대결 게임을 상위로 배치") ----------
+   skin.js는 고치지 않고, 게임 화면(h1 '미니게임')의 머리 줄 바로 아래에 끼워 넣는다. */
+var GSVG = {
+  live: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>',
+  chal: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>'
+};
+function gCard(m, t, sub){ return '<button type="button" class="kgd-gc kgd-gc-' + m + '" data-kgd="g-open" data-v="' + m + '"><span class="kgd-gi">' + GSVG[m] + '</span><b>' + t + '</b><span>' + sub + '</span></button>'; }
+function gamesInject(){
+  var sk = document.getElementById('sk'); if(!sk) return;
+  var ph = sk.querySelector('.sk-ph'); if(!ph) return;
+  var h1 = ph.querySelector('h1'); if(!h1 || h1.textContent.trim() !== '미니게임'){ return; }
+  var n = (D.inbox || []).length, box = ph.querySelector('.kgd-games');
+  if(box && box.getAttribute('data-n') === String(n)) return;
+  var html = '<p class="kgd-gh">친구와 대결</p><div class="kgd-gg">' + gCard('live', '실시간 대결', '친구와 같은 10문제를 동시에 풀어요') + gCard('chal', '도전장 대결', '먼저 풀고 친구가 7일 안에 겨뤄요') + '</div>' +
+    (n ? '<button type="button" class="kgd-gin" data-kgd="g-open" data-v="">받은 대결 신청 ' + n + '개 보기</button>' : '') +
+    '<p class="kgd-gh kgd-gh2">미니게임</p>';
+  if(!box){ box = document.createElement('div'); box.className = 'kgd-games'; var head = h1.parentNode; if(head && head.parentNode === ph) ph.insertBefore(box, head.nextSibling); else ph.insertBefore(box, ph.firstChild); }
+  box.setAttribute('data-n', String(n)); box.innerHTML = html;
+}
+document.addEventListener('click', function(e){
+  var t = e.target && e.target.closest ? e.target.closest('[data-kgd="g-open"]') : null; if(!t) return;
+  var v = t.getAttribute('data-v'); if(v === 'live' || v === 'chal') D.mode = v;
+  C().open('duel');
+});
+if(window.MutationObserver){ new MutationObserver(function(){ gamesInject(); }).observe(document.body, { childList: true, subtree: true }); }
+setInterval(gamesInject, 1500);
 })();

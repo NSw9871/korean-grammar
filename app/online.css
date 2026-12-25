@@ -89,3 +89,18 @@ html.kgo-lock{overflow:hidden}
 .kgd-dots i{width:14px;height:14px;border-radius:50%;background:#E4E5EE}
 .kgd-dots i.ok{background:#18B47B}.kgd-dots i.no{background:#E5484D}
 @media (prefers-reduced-motion:reduce){.kgd-timer i{transition:none!important}}
+
+/* 게임 탭 맨 위 대결 카드 (duel.js gamesInject) */
+.kgd-games{ padding:12px 18px 0; }
+.kgd-gh{ font-size:15px; font-weight:900; color:#1E2030; margin:4px 2px 8px; }
+.kgd-gh2{ margin:16px 2px 0; }
+.kgd-gg{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.kgd-gc{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:132px; padding:16px; border:0; border-radius:24px; font:inherit; text-align:left; color:#1E2030; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.06); }
+.kgd-gc b{ font-size:16px; }
+.kgd-gc span:last-child{ font-size:12.5px; line-height:1.4; color:#5F6375; }
+.kgd-gc-live{ background:#FFF1E6; } .kgd-gc-live .kgd-gi{ color:#E8590C; }
+.kgd-gc-chal{ background:#EEF0FF; } .kgd-gc-chal .kgd-gi{ color:#5B4BE0; }
+.kgd-gi{ display:flex; width:44px; height:44px; border-radius:14px; background:#fff; align-items:center; justify-content:center; }
+.kgd-gc:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.06); }
+.kgd-gc:focus-visible,.kgd-gin:focus-visible{ outline:3px solid #6B5BEF; outline-offset:2px; }
+.kgd-gin{ display:block; width:100%; margin-top:10px; height:44px; border:2px solid #6B5BEF; border-radius:14px; background:#F4F2FF; color:#3B2DB8; font:inherit; font-weight:800; cursor:pointer; }
