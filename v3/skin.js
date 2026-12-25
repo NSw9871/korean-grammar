@@ -1199,11 +1199,12 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   /* 11회차 [1]: 덮개가 열려 있으면 키 입력이 뒤 화면(보기 고르기·엔터 넘기기)에 가지 않게, 창 맨 앞(캡처)에서 막음 */
   window.addEventListener('keydown', function(e){
     var o = oneOv(); if(!o) return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return; /* 12회차 [1]: 새로고침 같은 단축키는 그대로 */
     var b = o.querySelector('[data-skx="go"]');
     e.stopImmediatePropagation();
     if(e.key === 'Escape'){ e.preventDefault(); if(o.__skxClose) o.__skxClose(); return; }
     if(e.key === 'Tab'){ e.preventDefault(); try{ b && b.focus({ preventScroll: true }); }catch(x){} return; }
-    if(!o.contains(e.target)) e.preventDefault();
+    if(!o.contains(e.target)){ e.preventDefault(); if((e.key === 'Enter' || e.key === ' ') && o.__skxClose) o.__skxClose(); }
   }, true);
   function ovCancel(o){ if(o && o.__skxCancel) o.__skxCancel(); else drop(o); }
   function ovOpen(inner, onClose, label){
@@ -1382,7 +1383,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   }, true);
 
   function after(){
-    if(!on()) return;
+    if(!on()){ try{ ovCancel(oneOv()); }catch(e){} return; } /* 12회차 [2] */
     try{ var ov0 = oneOv(); if(ov0 && ov0.__view && window.state && state.view !== ov0.__view) ovCancel(ov0); }catch(e){} /* 11회차 [2] */
     try{ doFly(); }catch(e){}
     try{ doStackRise(); }catch(e){}
