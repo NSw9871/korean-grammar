@@ -1091,6 +1091,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     setTimeout(function(){ if(box.parentNode) box.parentNode.removeChild(box); }, 2200);
   }
   function doResult(){
+    if(resWait && oneOv()) return; /* 12-25: 완료 화면이 닫힌 뒤에 점수 움직임 */
     var cu = $$('#sk .sk-cu'); if(!cu.length) return; /* 9회차 [8]: 같은 회차 결과로 돌아와도 축하는 한 번만 */
     var k = window.run ? run.startedAt + '.' + run.round : 'x'; if(resKey === k) return; resKey = k;
     if(calm()) return;
@@ -1188,6 +1189,147 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     }, 270);
   }, true);
 
+
+  /* 9. 12-25 Nam 영상 반영: 5문항마다 정리, 연속 정답 표시, 정답 카드 빛, 완벽 도장, 끝난 뒤 화면 */
+  function oneOv(){ return document.querySelector('.skx-ov'); }
+  function drop(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
+  function ovOpen(inner, onClose, label){
+    if(!document.body) return null;
+    drop(oneOv());
+    var o = document.createElement('div');
+    o.className = 'skx-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', label || '');
+    o.innerHTML = '<div class="skx-pan">' + inner + '<button type="button" class="sk-btn sk-b-pri skx-go" data-skx="go">계속하기</button></div>';
+    document.body.appendChild(o);
+    var b = o.querySelector('[data-skx="go"]'), closed = false;
+    function close(){ if(closed) return; closed = true; drop(o); try{ if(onClose) onClose(); }catch(e){} }
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    o.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.preventDefault(); close(); } });
+    setTimeout(function(){ try{ b.focus({ preventScroll: true }); }catch(e){} }, 60);
+    return o;
+  }
+  function esc2(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function itemAt(i){ var r = window.run; if(!r) return null; return r.items[r.ids[i]] || (window.ITEM_BY_ID && ITEM_BY_ID[r.ids[i]]) || null; }
+  function shortAns(it){
+    var t = '';
+    try{ t = (it.type === 'stack' || it.type === 'match' || it.type === 'ox') ? plain(it.q) : answerText(it); }catch(e){}
+    if(!t) try{ t = plain(it.q); }catch(e){}
+    t = String(t).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    return t.length > 30 ? t.slice(0, 29) + '…' : t;
+  }
+  function skipType(it){ return !it || it.type === 'dialog' || it.type === 'radio'; }
+
+  /* 9-1. 5문항마다 중간 정리 */
+  var recapKey = '';
+  function doRecap(){
+    var r = window.run; if(!r || window.last || !window.state || state.view !== 'quiz') return;
+    var k = key(); if(recapKey === k) return; recapKey = k;
+    if(r.i < 5 || r.i % 5 !== 0 || r.i >= r.len) return;
+    if(skipType(itemAt(r.i)) || skipType(itemAt(r.i - 1))) return;
+    var rows = [], ok = 0;
+    for(var j = r.i - 5; j < r.i; j++){
+      var it = itemAt(j), hit = !!r.hits[j]; if(hit) ok++;
+      rows.push('<li class="skx-row ' + (hit ? 'ok' : 'no') + '" style="animation-delay:' + (0.15 + (j - r.i + 5) * 0.12).toFixed(2) + 's"><span class="skx-mk" aria-hidden="true">' + (hit ? '✓' : '✕') + '</span><span class="skx-tx">' + esc2(it ? shortAns(it) : '') + '</span><span class="skx-sr">' + (hit ? ' 맞힘' : ' 틀림') + '</span></li>');
+    }
+    var title = ok === 5 ? '다섯 문항 모두 맞혔어요!' : ok >= 3 ? '잘하고 있어요!' : '조금만 더 힘내요!';
+    ovOpen('<p class="skx-kick">' + r.i + ' / ' + r.len + ' 문항</p><h2 class="skx-h">' + title + '</h2><p class="skx-sub">방금 푼 다섯 문항의 정답이에요 · ' + ok + '개 맞힘</p><ul class="skx-list">' + rows.join('') + '</ul>', null, '다섯 문항 정리');
+  }
+
+  /* 9-2. 연속 정답에 따라 진행 막대 색 바꾸기 */
+  function doStreakBar(){
+    var b = bx(); if(!b) return;
+    var s = (window.run && window.state && state.view === 'quiz') ? (run.streak || 0) : 0;
+    var lv = s >= 8 ? '2' : s >= 4 ? '1' : '0';
+    if(b.getAttribute('data-st') !== lv) b.setAttribute('data-st', lv);
+  }
+  function stamp(text, cls){
+    var host = $('#sk .sk-stkcard') || qbody()[0]; if(!host || !document.body) return;
+    var r = host.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'skx-stamp ' + (cls || ''); d.setAttribute('aria-hidden', 'true'); d.textContent = text;
+    d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = Math.max(90, Math.min(window.innerHeight * .45, r.top + Math.min(r.height, 260) / 2)) + 'px';
+    document.body.appendChild(d); setTimeout(function(){ drop(d); }, 1500);
+  }
+  /* 9-3. 맞힌 카드에 빛줄기 */
+  function shine(el){
+    if(!el || !document.body) return;
+    var r = el.getBoundingClientRect(); if(r.width < 10 || r.height < 10) return;
+    var w = document.createElement('div'), cs = getComputedStyle(el);
+    w.className = 'skx-shine'; w.setAttribute('aria-hidden', 'true');
+    w.style.left = r.left + 'px'; w.style.top = r.top + 'px'; w.style.width = r.width + 'px'; w.style.height = r.height + 'px'; w.style.borderRadius = cs.borderRadius;
+    w.innerHTML = '<i></i>'; document.body.appendChild(w);
+    setTimeout(function(){ drop(w); }, 900);
+  }
+  var fxKey = '';
+  function doGradeFx(){
+    var L = window.last, k = key();
+    if(!L || !k || fxKey === k) return; fxKey = k;
+    if(calm() || !L.correct) return;
+    var r = window.run;
+    var tg = $$('#sk .sk-ok').concat($$('#sk .sk-mok')); if(!tg.length) tg = [$('#sk .sk-stkcard') || $('#sk .sk-tray') || $('#sk .sk-slots')].filter(Boolean);
+    setTimeout(function(){ tg.slice(0, 4).forEach(shine); }, 140);
+    /* 9-4. 한 판을 다 맞히면 마지막 문항에 '완벽해요' 도장, 5개 연속마다 큰 표시 */
+    if(r && r.i === r.len - 1 && r.correct === r.len) setTimeout(function(){ stamp('완벽해요!', 'pf'); }, 250);
+    else if(r && r.streak >= 5 && r.streak % 5 === 0) setTimeout(function(){ stamp(r.streak + '개 연속 정답!', 'cb'); }, 250);
+  }
+
+  /* 9-5. 끝난 뒤 화면: 완료 화면 → 점수 → 진도·기록 화면 → 다음 */
+  /* 지금 푸는 과목·수준의 진도 (지도 위 'n단계 중 m단계 완료'와 같은 셈) */
+  function clearedCount(){
+    var all = 0, done = 0, name = '';
+    try{
+      var m = STAGE_BY_ID[run.stageId], tp = (typeof stTopicOf === 'function') ? stTopicOf(m) : m.topic;
+      var list = stagesOf(m.level, tp).filter(function(x){ return x && x.status === 'ready'; });
+      all = list.length; done = list.filter(function(x){ return tierOf(x.id) >= 1; }).length;
+      name = String((topicInfo(m.topic) || {}).name || '').replace('·바른 문장', '') + ' · ' + (levelInfo(m.level).name || '');
+    }catch(e){}
+    return { all: all, done: done, name: name };
+  }
+  function rightCount(){
+    var n = 0;
+    try{ for(var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if(kk && kk.indexOf('kgchk_v3.v1.item.') === 0 && /\.seen$/.test(kk)) n++; } }catch(e){}
+    return n;
+  }
+  var snap = {}, doneKey = '', progKey = '', resWait = false;
+  function doSnap(){
+    if(!window.run || !window.state || state.view !== 'quiz') return;
+    var rk = runKey(); if(snap.k === rk) return;
+    var c = clearedCount(); snap = { k: rk, done: c.done, all: c.all, right: rightCount() };
+  }
+  function doDone(){
+    var r = window.run; if(!r || !window.state || state.view !== 'result' || r.reason !== 'done') return;
+    var rk = runKey(); if(doneKey === rk) return; doneKey = rk;
+    var hero = $('#sk .sk-rhero'), art = hero ? hero.cloneNode(true) : null;
+    var secs = Math.max(0, Math.floor(((r.endedAt || Date.now()) - (r.startedAt || Date.now())) / 1000));
+    var pct = Math.round(r.correct / Math.max(1, r.len) * 100);
+    var line = secs < 120 ? '2분 안에 다 풀었어요. 아주 빨라요!' : r.len + '문항을 끝까지 풀었어요.';
+    resWait = true;
+    var o = ovOpen('<div class="skx-hero"></div><h2 class="skx-h big">' + (pct === 100 ? '한 판 완벽!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + '</p>', function(){ resWait = false; try{ doResult(); }catch(e){} }, '한 판 끝');
+    if(o && art){ art.removeAttribute('style'); art.className = 'skx-art'; Array.prototype.slice.call(art.children).forEach(function(ch){ if(ch.tagName === 'SPAN') drop(ch); }); o.querySelector('.skx-hero').appendChild(art); }
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="next-stage"],#sk [data-act="go-map-keep"],#sk [data-act="retry-round"],#sk [data-act="start-round"]') : null;
+    if(!b || b.__skxGo) return;
+    var r = window.run; if(!r || !window.state || state.view !== 'result' || r.reason !== 'done') return;
+    var rk = runKey(); if(progKey === rk) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    progKey = rk;
+    var c = clearedCount(), now = rightCount();
+    var b0 = snap.k === rk ? snap.done : c.done, r0 = snap.k === rk ? snap.right : now;
+    var p0 = c.all ? Math.round(b0 / c.all * 100) : 0, p1 = c.all ? Math.round(c.done / c.all * 100) : 0;
+    var up = c.done - b0, plus = now - r0;
+    var o = ovOpen('<p class="skx-kick">내 기록</p><h2 class="skx-h">' + (up > 0 ? '새 단계를 통과했어요!' : '오늘도 한 걸음 나아갔어요') + '</h2>' +
+      '<div class="skx-pg"><div class="skx-pgh"><span>' + esc2(c.name || '진도') + '</span><b>' + c.all + '단계 중 ' + c.done + '단계</b></div><div class="skx-bar" role="progressbar" aria-label="진도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p1 + '"><i style="width:' + (calm() ? p1 : p0) + '%"></i></div>' + (up > 0 ? '<p class="skx-up">+' + up + '단계</p>' : '') + '</div>' +
+      '<div class="skx-rec"><p class="skx-big">' + now.toLocaleString('ko-KR') + '</p><p class="skx-sub">지금까지 맞힌 문항' + (plus > 0 ? ' · 이번에 +' + plus : '') + '</p></div>',
+      function(){ b.__skxGo = true; try{ if(b.isConnected) b.click(); }catch(x){} b.__skxGo = false; }, '내 기록');
+    if(!o || calm()) return;
+    var bar = o.querySelector('.skx-bar i'); setTimeout(function(){ if(bar) bar.style.width = p1 + '%'; }, 350);
+    var big = o.querySelector('.skx-big');
+    if(big && now > r0){
+      var t0 = null; big.textContent = r0.toLocaleString('ko-KR');
+      var st = function(ts){ if(!big.isConnected) return; if(t0 === null) t0 = ts; var p = Math.min(1, (ts - t0) / 1100); big.textContent = Math.round(r0 + (now - r0) * (1 - Math.pow(1 - p, 3))).toLocaleString('ko-KR'); if(p < 1) requestAnimationFrame(st); };
+      setTimeout(function(){ requestAnimationFrame(st); }, 500);
+    }
+  }, true);
+
   function after(){
     if(!on()) return;
     try{ doFly(); }catch(e){}
@@ -1195,7 +1337,12 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     try{ doReact(); }catch(e){}
     try{ doSlide(); }catch(e){}
     try{ doMark(); }catch(e){}
+    try{ doSnap(); }catch(e){}
+    try{ doDone(); }catch(e){}
     try{ doResult(); }catch(e){}
+    try{ doStreakBar(); }catch(e){}
+    try{ doGradeFx(); }catch(e){}
+    try{ doRecap(); }catch(e){}
     try{ doDialog(); }catch(e){}
     try{ doType(); }catch(e){}
     /* Nam 12-25 09:11: 캐릭터 한마디 없음 */
