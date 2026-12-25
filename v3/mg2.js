@@ -54,7 +54,7 @@ var ANIMALS = [
   { id: "panda", name: "판다", art: PANDA }
 ];
 /* 달리기 게임 이름 — Nam이 정하면 여기 한 곳만 바꾸면 된다 */
-var RELAY_TITLE = "동물 친구와 달리기";
+var RELAY_TITLE = "숲속 달리기";
 var RELAY_STEPS = [4, 6, 8, 10, 12];
 function animalOf(d){ return ANIMALS[Math.max(1, Math.min(5, d || 1)) - 1]; }
 var IMG_OK = {};
@@ -427,7 +427,7 @@ function memFlip(i){
   }
 }
 
-/* ---------- ③ 동물 친구와 달리기 (1차 4칸 ~ 5차 12칸, 상대는 다람쥐·강아지·고양이·쿼카·판다) ---------- */
+/* ---------- ③ 숲속 달리기 (1차 4칸 ~ 5차 12칸, 상대는 다람쥐·강아지·고양이·쿼카·판다) ---------- */
 function relayNew(){ var p = prof(); var g = { id: "relay", p: p, P: pool(), used: {}, me: 0, cat: 0, turn: "me", picked: null, catPick: null, miss: [], N: RELAY_STEPS[p.d - 1] || 5, foe: animalOf(p.d) }; g.q = makeQ(g.P, p.opt, p.trap, g.used); return g; }
 function relayHTML(){
   var r = S.g, N = r.N, foe = r.foe.name;
