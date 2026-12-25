@@ -242,3 +242,12 @@
 /* 게임 중간에 나가는 버튼: 아이콘 옆에 글자를 붙여 잘 보이게(남님 12-23) */
 #mg2 .m2-quitbtn{width:auto;padding:0 12px 0 9px;display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:15px;color:#22303c;flex:none}
 #mg2 .m2-quitbtn svg{width:18px;height:18px}
+/* 2026-12-25 동물 친구·남학생 사진 자리, 잠긴 게임, 중세 국어 옛한글 글꼴 */
+#mg2 .m2-pic{width:100%;height:100%;object-fit:contain;display:block}
+#mg2 .m2-pic.m2-face{border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+#mg2 .m2-pethero .m2-pic{width:100%;height:100%}
+#mg2 .m2-tile.m2-locked{background:#eeeff4;box-shadow:0 6px 0 #d3d5e0;color:#8a8da0}
+#mg2 .m2-tile.m2-locked .m2-art{filter:grayscale(1);opacity:.45}
+#mg2 .m2-tile.m2-locked b{color:#5f6375}
+#mg2 .m2-lockic{display:block;font-size:18px;margin-top:4px}
+#mg2[data-tp="mk"] .m2-q,#mg2[data-tp="mk"] .m2-opt,#mg2[data-tp="mk"] .m2-card,#mg2[data-tp="mk"] .m2-sign,#mg2[data-tp="mk"] .m2-mission,#mg2[data-tp="mk"] .m2-explain,#mg2[data-tp="mk"] .m2-doll{font-family:"KG Old Serif","KG Old Hangul",Jua,"Noto Serif KR",serif}

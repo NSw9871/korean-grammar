@@ -23,6 +23,58 @@ function SPK(on){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M
 function STAR(on){ return '<svg viewBox="0 0 24 24" class="' + (on ? "m2-on" : "") + '" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="' + (on ? "#ffc928" : "#e3e8ee") + '" stroke="' + (on ? "#d9a000" : "#cdd5dd") + '" stroke-width="1.4" stroke-linejoin="round"/></svg>'; }
 function ARR(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '" stroke="#7438c7" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
 var FLAG = '<svg viewBox="0 0 30 32" aria-hidden="true"><path d="M5 2v28" stroke="#5b6b78" stroke-width="3" stroke-linecap="round"/><path d="M6 3h20l-5 6 5 6H6z" fill="#ff5a4e"/></svg>';
+
+/* ---------- 동물 친구 (Nam 12-25: 1차 다람쥐 · 2차 강아지 · 3차 고양이 · 4차 쿼카 · 5차 판다) ----------
+   사진이 오면 img/mg/<id>.png · <id>_happy.png 로 넣으면 그림 대신 사진이 나온다(투명 PNG, 512px).
+   남학생 달리기 선수는 img/mg/boy_run.png · boy_happy.png. 사진이 없으면 지금 있는 그림을 쓴다. */
+function FACE(o, mood){
+  var ec = o.ec || "#2b1a10", sc = o.sc || "#fff";
+  var eyes = mood === "happy" ? '<path d="M33 52q5-6 10 0M57 52q5-6 10 0" stroke="' + ec + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="38" cy="52" r="5" fill="' + ec + '"/><circle cx="62" cy="52" r="5" fill="' + ec + '"/><circle cx="39.6" cy="50.4" r="1.8" fill="' + sc + '"/><circle cx="63.6" cy="50.4" r="1.8" fill="' + sc + '"/>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">' + o.back + '<ellipse cx="50" cy="56" rx="36" ry="33" fill="' + o.fur + '"/>' + (o.mid || "") + eyes + o.front +
+    '<ellipse cx="28" cy="66" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/><ellipse cx="72" cy="66" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/></svg>';
+}
+var DOG = function(m){ return FACE({ fur: "#e8b778",
+  back: '<path d="M16 34C6 44 8 70 20 74C26 62 26 46 30 34Z" fill="#9b6a3c"/><path d="M84 34C94 44 92 70 80 74C74 62 74 46 70 34Z" fill="#9b6a3c"/>',
+  mid: '<ellipse cx="50" cy="70" rx="17" ry="13" fill="#fff4e4"/>',
+  front: '<ellipse cx="50" cy="63" rx="6" ry="4.5" fill="#2b1a10"/><path d="M50 67v4M50 71q-5 5-9 1M50 71q5 5 9 1" stroke="#2b1a10" stroke-width="2.2" fill="none" stroke-linecap="round"/>' + (m === "happy" ? '<path d="M46 74q4 7 8 0Z" fill="#ff6f8e"/>' : '') }, m); };
+var QUOKKA = function(m){ return FACE({ fur: "#b98a62",
+  back: '<circle cx="22" cy="30" r="12" fill="#b98a62"/><circle cx="78" cy="30" r="12" fill="#b98a62"/><circle cx="22" cy="30" r="6" fill="#e9c3a3"/><circle cx="78" cy="30" r="6" fill="#e9c3a3"/>',
+  mid: '<ellipse cx="50" cy="68" rx="20" ry="15" fill="#e2c2a2"/>',
+  front: '<ellipse cx="50" cy="61" rx="5" ry="3.6" fill="#3a2414"/><path d="M38 68q12 12 24 0" stroke="#3a2414" stroke-width="2.6" fill="' + (m === "happy" ? "#ff8fa3" : "none") + '" stroke-linecap="round"/>' }, m); };
+var PANDA = function(m){ return FACE({ fur: "#ffffff", ec: "#fff", sc: "#2b2b33",
+  back: '<circle cx="22" cy="28" r="12" fill="#2b2b33"/><circle cx="78" cy="28" r="12" fill="#2b2b33"/>',
+  mid: '<ellipse cx="50" cy="56" rx="36" ry="33" fill="none" stroke="#d9dce6" stroke-width="2"/><ellipse cx="37" cy="52" rx="10" ry="12" fill="#2b2b33" transform="rotate(-20 37 52)"/><ellipse cx="63" cy="52" rx="10" ry="12" fill="#2b2b33" transform="rotate(20 63 52)"/>',
+  front: '<ellipse cx="50" cy="64" rx="5" ry="3.6" fill="#2b2b33"/><path d="M50 67q-4 6-8 3M50 67q4 6 8 3" stroke="#2b2b33" stroke-width="2.2" fill="none" stroke-linecap="round"/>' }, m); };
+var ANIMALS = [
+  { id: "squirrel", name: "다람쥐", art: function(m){ return SQ(m); } },
+  { id: "dog", name: "강아지", art: DOG },
+  { id: "cat", name: "고양이", art: function(){ return CAT; } },
+  { id: "quokka", name: "쿼카", art: QUOKKA },
+  { id: "panda", name: "판다", art: PANDA }
+];
+/* 달리기 게임 이름 — Nam이 정하면 여기 한 곳만 바꾸면 된다 */
+var RELAY_TITLE = "숲속 달리기";
+var RELAY_STEPS = [4, 6, 8, 10, 12];
+function animalOf(d){ return ANIMALS[Math.max(1, Math.min(5, d || 1)) - 1]; }
+var IMG_OK = {};
+(function(){
+  try{
+    ["boy_run", "boy_happy"].concat(ANIMALS.reduce(function(a, x){ return a.concat([x.id, x.id + "_happy"]); }, [])).forEach(function(k){
+      var im = new Image(); im.onload = function(){ IMG_OK[k] = 1; }; im.src = "img/mg/" + k + ".png";
+    });
+  }catch(err){}
+})();
+function petPic(a, mood){
+  var k = a.id + (mood === "happy" ? "_happy" : "");
+  if(IMG_OK[k] || (mood === "happy" && IMG_OK[a.id])) return '<img class="m2-pic" src="img/mg/' + (IMG_OK[k] ? k : a.id) + '.png" alt="">';
+  return a.art(mood);
+}
+function boyPic(mood){
+  var k = mood === "happy" ? "boy_happy" : "boy_run";
+  if(IMG_OK[k] || IMG_OK.boy_run) return '<img class="m2-pic" src="img/mg/' + (IMG_OK[k] ? k : "boy_run") + '.png" alt="">';
+  return '<img class="m2-pic m2-face" src="img/poses/hajun_' + (mood === "happy" ? "joy" : "talk") + '_face.webp" alt="">';
+}
 var CLAW = '<svg class="m2-c" viewBox="0 0 54 42" aria-hidden="true"><rect x="17" y="0" width="20" height="12" rx="4" fill="#6d6d7a"/><path d="M20 10L8 26l6 14" stroke="#6d6d7a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 10l12 16-6 14" stroke="#6d6d7a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function DOLL(k, c){
   if(k === 0) return '<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="13" cy="12" r="7" fill="' + c + '"/><circle cx="37" cy="12" r="7" fill="' + c + '"/><circle cx="25" cy="28" r="18" fill="' + c + '"/><ellipse cx="25" cy="33" rx="8" ry="6" fill="#fff" opacity=".6"/><circle cx="19" cy="25" r="2.4" fill="#2b1a10"/><circle cx="31" cy="25" r="2.4" fill="#2b1a10"/><ellipse cx="25" cy="31" rx="3" ry="2" fill="#2b1a10"/></svg>';
@@ -60,10 +112,25 @@ function floatAt(el, txt, color){
   root.appendChild(f); setTimeout(function(){ f.remove(); }, 800);
 }
 var LV_NAMES = { 1: "기본", 2: "중급", 3: "고급", 4: "최고급" };
-var TP_NAMES = { pos: "품사", morph: "형태소", syn: "문장성분" };
-function qLabel(tp){ return tp === "pos" ? "품사" : tp === "morph" ? "갈래" : "성분·짜임"; }
-function qTopic(tp){ return tp === "syn" ? "은" : "는"; }
-function qObj(tp){ return tp === "syn" ? "을" : "를"; }
+var TP_NAMES = { pos: "품사", morph: "형태소", syn: "문장성분", phon: "음운", word: "단어", sent: "문장 구조", expr: "문장 표현", mk: "중세 국어", norm: "맞춤법" };
+var TP_ORDER = ["pos", "morph", "syn", "phon", "word", "sent", "expr", "mk", "norm"];
+/* 문제에 쓰는 말 — data/mgpool2.js 의 KGV2_MGQ(수준마다 다를 수 있음) */
+function qInfo(tp){
+  var Q = (window.KGV2_MGQ || {})[tp], lv = String(S.ctx.level);
+  if(Q) return Q[lv] || (Q[lv] === undefined && +lv > 3 && Q["3"]) || Q;
+  return tp === "pos" ? { label: "품사", top: "는", obj: "를" } : tp === "morph" ? { label: "갈래", top: "는", obj: "를" } : { label: "성분·짜임", top: "은", obj: "을" };
+}
+function qLabel(tp){ return qInfo(tp).label; }
+function qTopic(tp){ return qInfo(tp).top; }
+function qObj(tp){ return qInfo(tp).obj; }
+/* 함께 보기로 내면 둘 다 맞게 되는 이름 */
+function clash(a, b){ var C = window.KGV2_MGCONFLICT || {}; return a === b || (C[a] || []).indexOf(b) >= 0 || (C[b] || []).indexOf(a) >= 0; }
+/* 헷갈리기 쉬운 이름(같은 묶음) */
+function nearLabels(tp, ans, labs){
+  var F = (window.KGV2_MGFAM || {})[tp] || [], out = [];
+  F.forEach(function(gr){ if(gr.indexOf(ans) >= 0) gr.forEach(function(l){ if(l !== ans && labs.indexOf(l) >= 0 && out.indexOf(l) < 0) out.push(l); }); });
+  return out;
+}
 function josa(w){ var c = String(w).charCodeAt(String(w).length - 1); if(c < 0xAC00 || c > 0xD7A3) return "은(는)"; return (c - 0xAC00) % 28 ? "은" : "는"; }
 
 /* ---------- 상태 ---------- */
@@ -72,25 +139,29 @@ var LINES = ["오늘은 뭐 하고 놀까?", "나를 또 눌러 줘서 고마워
 var GAMES = [
   { id: "mole", name: "두더지 잡기", tag: "미션 카드만 콩!", c: "--red", d: "--redd", art: MOLEART, bg: "m2-g-mole", bc: "#ff5a4e" },
   { id: "mem", name: "짝 맞추기", tag: "낱말과 답 짝 찾기", c: "--ora", d: "--orad", art: MEMART, bg: "m2-g-mem", bc: "#ff9a1f" },
-  { id: "relay", name: "고양이와 달리기", tag: "먼저 다섯 칸 가면 승리", c: "--grn", d: "--grnd", art: RELAYART, bg: "m2-g-relay", bc: "#3ec55b" },
-  { id: "pet", name: "도토리 행운 쿠키", tag: "쓰다듬고 행운 뽑기", c: "--blu", d: "--blud", art: PETART, bg: "m2-g-pet", bc: "#2f8cff" },
+  { id: "relay", name: RELAY_TITLE, tag: "먼저 결승선에 가면 승리", c: "--grn", d: "--grnd", art: RELAYART, bg: "m2-g-relay", bc: "#3ec55b" },
+  { id: "pet", name: "행운 쿠키", tag: "쓰다듬고 행운 뽑기", c: "--blu", d: "--blud", art: PETART, bg: "m2-g-pet", bc: "#2f8cff" },
   { id: "claw", name: "인형 뽑기", tag: "미션 인형을 집어라", c: "--pur", d: "--purd", art: CLAWART, bg: "m2-g-claw", bc: "#9a5cf0" }
 ];
 function G(id){ for(var i = 0; i < GAMES.length; i++) if(GAMES[i].id === id) return GAMES[i]; return GAMES[0]; }
 /* 게임 난이도 5단계 — 낱말은 지금 수준·주제에서, 빠르기·보기 수 등은 난이도에서 */
 var DIFF = {
   1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 40, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
-  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 50, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 1, xpMul: 1.1 },
-  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 60, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.2 },
-  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 65, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 2, xpMul: 1.3 },
-  5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 70, flipBack: 0.55, clawTry: 3, clawTargets: 3, petQ: 3, xpMul: 1.4 }
+  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 50, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.1 },
+  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 60, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 3, xpMul: 1.2 },
+  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 65, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 4, xpMul: 1.3 },
+  5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 70, flipBack: 0.55, clawTry: 3, clawTargets: 3, petQ: 5, xpMul: 1.4 }
 };
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
 function tierKey(g, lv, tp){ return "kgapp.v1.mg2.tier." + g + "." + lv + "." + ctxTp(tp); }
 function tierGet(g, lv, tp){ var v = num(tierKey(g, lv, tp)); return Math.max(0, Math.min(5, v)); }
+/* 점검용 주소(?mgall)에서는 기록은 그대로 두고 난이도만 모두 열어 본다 */
+function tierOpen(g){ return tierGet(g, S.ctx.level, S.ctx.topic); }
 function starsRow(n, cls){ var h = ""; for(var i = 0; i < 5; i++) h += STAR(i < n).replace('class="', 'class="' + (cls || "") + " "); return h; }
 function pool(){ return mgPoolOf(S.ctx); }
+/* 길의 미니게임 자리가 열렸는지 — 화면(skin)의 길 배치와 같은 규칙(KGSkin.mgSpotOpen) */
+function spotOpen(g, lv, tp){ try{ if(window.KGSkin && KGSkin.mgSpotOpen) return KGSkin.mgSpotOpen(g, lv || S.ctx.level, tp || S.ctx.topic); }catch(err){} return true; }
 function labelsOf(p){ return poolLabels(p); }
 function bestKey(g){ return "kgapp.v1.mg2.best." + g + "." + S.ctx.level + "." + S.ctx.topic; }
 
@@ -99,14 +170,25 @@ function makeQ(P, n, trapProb, used){
   var labs = labelsOf(P);
   var cand = mgPickWithTrap(P, 1, trapProb, function(x){ return !used || !used[x.w]; })[0] || pick(P);
   if(used) used[cand.w] = 1;
-  var others = shuffle(labs.filter(function(l){ return l !== cand.ans; })).slice(0, Math.max(1, Math.min(n, labs.length) - 1));
-  return { w: cand.w, a: cand.ans, trap: !!cand.trap, opts: shuffle([cand.ans].concat(others)) };
+  var tp = S.ctx.topic, rest = labs.filter(function(l){ return !clash(l, cand.ans); });
+  var k = Math.max(1, n - 1), others = [];
+  /* 난이도 3부터 같은 묶음의 이름과 그 낱말만의 그럴듯한 오답을 먼저 넣는다(정답은 하나만) */
+  if(S.d >= 3){
+    var near = shuffle(nearLabels(tp, cand.ans, rest));
+    var own = (((window.KGV2_MGNEAR || {})[tp] || {})[cand.w] || []).filter(function(x){ return x !== cand.ans && labs.indexOf(x) < 0; });
+    var take = S.d >= 4 ? k : Math.ceil(k / 2);
+    shuffle(own).concat(near).forEach(function(l){ if(others.length < take && others.indexOf(l) < 0) others.push(l); });
+  }
+  shuffle(rest).forEach(function(l){ if(others.length < k && others.indexOf(l) < 0) others.push(l); });
+  return { w: cand.w, a: cand.ans, trap: !!cand.trap, opts: shuffle([cand.ans].concat(others.slice(0, k))) };
 }
 
 /* ---------- 로비 ---------- */
 function hubHTML(){
   var tiles = GAMES.map(function(g, i){
     var n = Math.min(3, mgDailyUsed(g.id));
+    if(!spotOpen(g.id)) return '<button class="m2-tile m2-locked' + (i === 4 ? " m2-wide" : "") + '" data-m2="locked" data-g="' + g.id + '" aria-label="' + g.name + ' 잠김 · 길에서 앞의 버튼 세 개를 깨면 열려요">' +
+      '<span class="m2-art">' + g.art + '</span><span><b>' + g.name + '</b><small>길에서 앞의 버튼 3개를 깨면 열려요</small><span class="m2-lockic" aria-hidden="true">🔒</span></span></button>';
     var best = num(bestKey(g.id));
     return '<button class="m2-tile' + (i === 4 ? " m2-wide" : "") + '" style="--c:var(' + g.c + ');--d:var(' + g.d + ')" data-m2="open" data-g="' + g.id + '">' +
       '<span class="m2-art">' + g.art + '</span>' +
@@ -123,7 +205,7 @@ function hubHTML(){
       '<button class="m2-iconbtn" data-m2="sound" aria-label="효과음 ' + (soundOn() ? "끄기" : "켜기") + '">' + SPK(soundOn()) + '</button>' +
     '</div>' +
     '<div class="m2-chips" role="group" aria-label="수준">' + [1, 2, 3, 4].map(function(l){ return '<button class="m2-chip' + (S.ctx.level === l ? " m2-on" : "") + '" data-m2="level" data-v="' + l + '">' + LV_NAMES[l] + '</button>'; }).join("") + '</div>' +
-    '<div class="m2-chips" role="group" aria-label="주제">' + ["pos", "morph", "syn"].map(function(t){ return '<button class="m2-chip' + (S.ctx.topic === t ? " m2-on" : "") + '" data-m2="topic" data-v="' + t + '">' + TP_NAMES[t] + '</button>'; }).join("") + '</div>' +
+    '<div class="m2-chips" role="group" aria-label="주제">' + TP_ORDER.map(function(t){ return '<button class="m2-chip' + (S.ctx.topic === t ? " m2-on" : "") + '" data-m2="topic" data-v="' + t + '">' + TP_NAMES[t] + '</button>'; }).join("") + '</div>' +
     '<div class="m2-stage">' +
       '<svg class="m2-cloud" style="left:14px;top:40px;width:70px" viewBox="0 0 70 30" aria-hidden="true"><ellipse cx="20" cy="20" rx="18" ry="10"/><ellipse cx="40" cy="14" rx="20" ry="13"/><ellipse cx="55" cy="21" rx="14" ry="9"/></svg>' +
       '<svg class="m2-cloud" style="right:18px;top:70px;width:56px" viewBox="0 0 70 30" aria-hidden="true"><ellipse cx="20" cy="20" rx="18" ry="10"/><ellipse cx="40" cy="14" rx="20" ry="13"/><ellipse cx="55" cy="21" rx="14" ry="9"/></svg>' +
@@ -145,8 +227,8 @@ function shell(id, hud, body){
 var RULES = {
   mole: ["미션에 맞는 낱말 두더지만 콩 때려요", "틀린 두더지를 치면 10점이 깎여요", "단계가 오를수록 클리어 점수도 올라가요"],
   mem: ["카드를 두 장씩 뒤집어요", "낱말 카드와 답 카드를 짝지어요", "빨리 끝낼수록 별이 많아요"],
-  relay: ["나와 고양이가 번갈아 문제를 풀어요", "맞히면 한 칸, 틀리면 상대가 한 칸", "먼저 깃발에 닿으면 승리!"],
-  pet: ["도토리를 세 번 쓰다듬어요", "행운 쿠키를 톡 깨요", "쿠키 속 문제를 맞히면 보너스 XP"],
+  relay: ["나와 동물 친구가 번갈아 문제를 풀어요", "맞히면 한 칸, 틀리면 상대가 한 칸", "먼저 깃발에 닿으면 승리!"],
+  pet: ["동물 친구를 세 번 쓰다듬어요", "행운 쿠키를 톡 깨요", "쿠키 속 문제를 모두 맞히면 클리어"],
   claw: ["◀ ▶ 버튼으로 집게를 옮겨요", "‘집기!’를 눌러 미션 인형을 뽑아요", "동전이 다 떨어지기 전에 성공해요"]
 };
 function startModal(id){
@@ -154,16 +236,16 @@ function startModal(id){
   var info = "";
   if(id === "mole") info = "제한 " + p.moleSec + "초 · 정답 +10, 오답 −10 · " + p.moleClear + "점 넘으면 클리어";
   else if(id === "mem") info = "카드 " + S.g.cards.length + "장 · 제한 " + Math.round(S.g.dur / 1000) + "초";
-  else if(id === "relay") info = "보기 " + S.g.q.opts.length + "개 · 고양이 정답률 " + Math.round(p.catAcc * 100) + "%";
+  else if(id === "relay") info = animalOf(S.d).name + "와 " + RELAY_STEPS[S.d - 1] + "칸 · 보기 " + S.g.q.opts.length + "개 · 상대 정답률 " + Math.round(p.catAcc * 100) + "%";
   else if(id === "pet") info = "보너스 문제 " + S.g.qs.length + "개";
   else if(id === "claw") info = "동전 " + S.g.tries + "개 · 목표 " + S.g.goal + "개";
   return '<div class="m2-veil"><div class="m2-sheet" role="dialog" aria-modal="true" aria-label="' + g.name + ' 시작">' +
     '<div class="m2-art">' + g.art + '</div><h3>' + g.name + '</h3>' +
     '<ol class="m2-rules">' + RULES[id].map(function(r, i){ return '<li><b>' + (i + 1) + '</b>' + r + '</li>'; }).join("") + '</ol>' +
     (function(){
-      var t = tierGet(id, S.ctx.level, S.ctx.topic), h = '<div class="m2-diffs" role="group" aria-label="난이도">';
+      var t = tierGet(id, S.ctx.level, S.ctx.topic), to = tierOpen(id), h = '<div class="m2-diffs" role="group" aria-label="난이도">';
       for(var k = 1; k <= 5; k++){
-        var locked = k > t + 1;
+        var locked = k > to + 1;
         h += '<button class="m2-diff' + (k === S.d ? " m2-on" : "") + (k <= t ? " m2-clear" : "") + '" data-m2="diff" data-v="' + k + '"' + (locked ? ' disabled aria-label="난이도 ' + k + ' 잠김"' : ' aria-label="난이도 ' + k + '"') + '>' + (locked ? "🔒" : (k <= t ? "★" : k)) + '<small>' + k + '단계</small></button>';
       }
       return h + '</div>';
@@ -188,7 +270,7 @@ function resultModal(){
     '<button class="m2-big' + (r.cleared && r.d < 5 ? " m2-ghost" : "") + '" style="--c:var(' + g.c + ');--d:var(' + g.d + ')" data-m2="again">한 판 더!</button>' +
     '<button class="m2-big m2-ghost" data-m2="quit">' + (S.fromMap ? "길로 돌아가기" : "게임 로비") + '</button></div></div></div>';
 }
-var CLEAR_HINT = { mole: "클리어 점수를 넘기면 클리어예요", mem: "시간 안에 모두 짝지으면 클리어예요", relay: "고양이를 이기면 클리어예요", pet: "보너스 문제를 모두 맞히면 클리어예요", claw: "목표만큼 인형을 뽑으면 클리어예요" };
+var CLEAR_HINT = { mole: "클리어 점수를 넘기면 클리어예요", mem: "시간 안에 모두 짝지으면 클리어예요", relay: "상대 동물을 이기면 클리어예요", pet: "보너스 문제를 모두 맞히면 클리어예요", claw: "목표만큼 인형을 뽑으면 클리어예요" };
 function finish(id, score, stars, title, miss, cleared){
   clearAll();
   var amt = stars ? Math.round(stars * 5 * (S.g.p.xpMul || 1)) : 0;
@@ -220,7 +302,7 @@ function moleHTML(){
 function moleStart(){
   var m = S.g; m.end = Date.now() + m.dur; m.next = Date.now() + 400;
   var good = m.P.filter(function(x){ return x.ans === m.mission; });
-  var bad = m.P.filter(function(x){ return x.ans !== m.mission; });
+  var bad = m.P.filter(function(x){ return !clash(x.ans, m.mission); });
   var traps = bad.filter(function(x){ return x.trap; });
   iv = setInterval(function(){
     var now = Date.now(), left = m.end - now;
@@ -258,7 +340,8 @@ function moleHit(i){
 /* ---------- ② 짝 맞추기 ---------- */
 function memNew(){
   var p = prof(), P = pool();
-  var labs = shuffle(labelsOf(P));
+  var labs = [];
+  shuffle(labelsOf(P)).forEach(function(l){ if(!labs.some(function(x){ return x !== l && clash(x, l); })) labs.push(l); });
   var n = Math.max(2, Math.floor(p.memSize / 2));
   var used = {}, pairs = [];
   for(var guard = 0; pairs.length < n && guard < n * 20; guard++){
@@ -344,15 +427,16 @@ function memFlip(i){
   }
 }
 
-/* ---------- ③ 고양이와 달리기 ---------- */
-function relayNew(){ var p = prof(); var g = { id: "relay", p: p, P: pool(), used: {}, me: 0, cat: 0, turn: "me", picked: null, catPick: null, miss: [] }; g.q = makeQ(g.P, p.opt, p.trap, g.used); return g; }
+/* ---------- ③ 숲속 달리기 (1차 4칸 ~ 5차 12칸, 상대는 다람쥐·강아지·고양이·쿼카·판다) ---------- */
+function relayNew(){ var p = prof(); var g = { id: "relay", p: p, P: pool(), used: {}, me: 0, cat: 0, turn: "me", picked: null, catPick: null, miss: [], N: RELAY_STEPS[p.d - 1] || 5, foe: animalOf(p.d) }; g.q = makeQ(g.P, p.opt, p.trap, g.used); return g; }
 function relayHTML(){
-  var r = S.g;
-  function pos(n){ return "calc(" + n + " * (100% - 82px) / 5)"; }
-  var hud = '<span class="m2-pill">' + r.me + ' : ' + r.cat + '</span>';
-  var lanes = '<div class="m2-track">' +
-    '<div class="m2-lane"><span class="m2-steps">' + new Array(7).join("<i></i>") + '</span><span class="m2-runner" style="left:' + pos(r.me) + '">' + SQ(r.turn === "me" ? "" : "happy") + '</span><span class="m2-flag">' + FLAG + '</span></div>' +
-    '<div class="m2-lane"><span class="m2-steps">' + new Array(7).join("<i></i>") + '</span><span class="m2-runner" style="left:' + pos(r.cat) + '">' + CAT + '</span><span class="m2-flag">' + FLAG + '</span></div></div>';
+  var r = S.g, N = r.N, foe = r.foe.name;
+  function pos(n){ return "calc(" + n + " * (100% - 82px) / " + N + ")"; }
+  var hud = '<span class="m2-pill">' + r.me + ' : ' + r.cat + ' / ' + N + '칸</span>';
+  var steps = '<span class="m2-steps">' + new Array(N + 2).join("<i></i>") + '</span>';
+  var lanes = '<div class="m2-track m2-n' + N + '">' +
+    '<div class="m2-lane">' + steps + '<span class="m2-runner" style="left:' + pos(r.me) + '">' + boyPic(r.turn === "me" ? "" : "happy") + '</span><span class="m2-flag">' + FLAG + '</span></div>' +
+    '<div class="m2-lane">' + steps + '<span class="m2-runner" style="left:' + pos(r.cat) + '">' + petPic(r.foe, r.turn === "cat" ? "happy" : "") + '</span><span class="m2-flag">' + FLAG + '</span></div></div>';
   var q = r.q, cat = r.turn === "cat";
   var opts = q.opts.map(function(o){
     var cls = "m2-opt", chosen = cat ? r.catPick : r.picked;
@@ -360,12 +444,12 @@ function relayHTML(){
     if(cat && o === r.catPick) cls += " m2-cat";
     return '<button class="' + cls + '" data-m2="ans" data-v="' + e(o) + '"' + (cat || r.picked !== null ? " disabled" : "") + '>' + e(o) + '</button>';
   }).join("");
-  var who = cat ? (r.catPick === null ? '고양이 차례<span class="m2-think"><i></i><i></i><i></i></span>' : (r.catPick === q.a ? "고양이가 맞혔어요" : "고양이가 틀렸어요! 내가 한 칸"))
-    : (r.picked === null ? "내 차례" : (r.picked === q.a ? "정답! 한 칸 앞으로" : "아쉬워요, 고양이가 한 칸"));
-  return shell("relay", hud, '<div class="m2-vs"><span>도토리</span><span>고양이</span></div>' + lanes +
+  var who = cat ? (r.catPick === null ? foe + ' 차례<span class="m2-think"><i></i><i></i><i></i></span>' : (r.catPick === q.a ? foe + "가 맞혔어요" : foe + "가 틀렸어요! 내가 한 칸"))
+    : (r.picked === null ? "내 차례" : (r.picked === q.a ? "정답! 한 칸 앞으로" : "아쉬워요, " + foe + "가 한 칸"));
+  return shell("relay", hud, '<div class="m2-vs"><span>나</span><span>' + foe + '</span></div>' + lanes +
     '<div class="m2-qcard"><div class="m2-who">' + who + '</div><div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div></div><div class="m2-opts">' + opts + '</div>');
 }
-function relayBar(){ var r = S.g, bar = $("m2tbar"); if(bar) bar.style.width = Math.max(r.me, r.cat) / 5 * 100 + "%"; }
+function relayBar(){ var r = S.g, bar = $("m2tbar"); if(bar) bar.style.width = Math.max(r.me, r.cat) / r.N * 100 + "%"; }
 function relayStart(){ relayBar(); }
 function relayAns(v){
   var r = S.g; if(r.turn !== "me" || r.picked !== null) return;
@@ -375,10 +459,10 @@ function relayAns(v){
   later(function(){ relayNext("cat"); }, 1100);
 }
 function relayNext(turn){
-  var r = S.g;
-  if(r.me >= 5 || r.cat >= 5){
+  var r = S.g, N = r.N;
+  if(r.me >= N || r.cat >= N){
     var win = r.me > r.cat;
-    finish("relay", r.me * 20, win ? (r.cat <= 1 ? 3 : r.cat <= 3 ? 2 : 1) : 0, win ? "도토리가 이겼어요!" : "고양이가 이겼어요", r.miss, win); return;
+    finish("relay", Math.round(r.me / N * 100), win ? (r.cat <= N * 0.2 ? 3 : r.cat <= N * 0.6 ? 2 : 1) : 0, win ? "내가 이겼어요!" : r.foe.name + "가 이겼어요", r.miss, win); return;
   }
   r.turn = turn; r.picked = null; r.catPick = null; r.q = makeQ(r.P, r.p.opt, r.p.trap, r.used); draw(); relayBar();
   if(turn === "cat") later(function(){
@@ -391,15 +475,15 @@ function relayNext(turn){
 /* ---------- ④ 행운 쿠키 ---------- */
 function petNew(){
   var p = prof(), P = pool(), used = {}, qs = [];
-  for(var i = 0; i < Math.max(1, p.petQ); i++) qs.push(makeQ(P, p.opt, p.trap, used));
-  return { id: "pet", p: p, pets: 0, phase: "pet", fortune: pick(MG_FORTUNES), qs: qs, qi: 0, picked: null, right: 0, miss: [] };
+  for(var i = 0; i < Math.max(1, p.petQ || p.d); i++) qs.push(makeQ(P, p.opt, p.trap, used));
+  return { id: "pet", p: p, pets: 0, phase: "pet", fortune: pick(MG_FORTUNES), qs: qs, qi: 0, picked: null, right: 0, miss: [], pal: animalOf(p.d) };
 }
 function petHTML(){
   var p = S.g, body;
   var hud = '<span class="m2-pill">' + ACORN() + p.pets + '/3</span>';
   if(p.phase === "pet"){
-    body = '<div class="m2-mission m2-disp">도토리를 <em>세 번</em> 쓰다듬어 줘요</div>' +
-      '<div class="m2-petzone" id="m2pz"><button class="m2-pethero" id="m2ph" data-m2="pet" aria-label="도토리 쓰다듬기">' + SQ(p.pets ? "happy" : "") + '</button></div>' +
+    body = '<div class="m2-mission m2-disp">' + p.pal.name + '를 <em>세 번</em> 쓰다듬어 줘요</div>' +
+      '<div class="m2-petzone" id="m2pz"><button class="m2-pethero" id="m2ph" data-m2="pet" aria-label="' + p.pal.name + ' 쓰다듬기">' + petPic(p.pal, p.pets ? "happy" : "") + '</button></div>' +
       '<div class="m2-acorns">' + [0, 1, 2].map(function(i){ return ACORN().replace("<svg", '<svg class="' + (i < p.pets ? "m2-on" : "") + '"'); }).join("") + '</div>';
   } else if(p.phase === "cookie"){
     body = '<div class="m2-mission m2-disp">행운 쿠키가 나왔어요! <em>톡</em> 깨 봐요</div><button class="m2-cookie m2-wiggle" data-m2="crack" aria-label="행운 쿠키 깨기">' + COOKIE(false) + '</button>';
@@ -422,7 +506,7 @@ function petTap(){
     h.style.left = (40 + Math.random() * 20) + "%"; h.style.top = (20 + Math.random() * 30) + "%"; h.style.animationDelay = k * 0.1 + "s";
     zone.appendChild(h); (function(x){ setTimeout(function(){ x.remove(); }, 1300); })(h);
   }
-  hero.innerHTML = SQ("happy"); hero.classList.remove("m2-bounce"); void hero.offsetWidth; hero.classList.add("m2-bounce");
+  hero.innerHTML = petPic(p.pal, "happy"); hero.classList.remove("m2-bounce"); void hero.offsetWidth; hero.classList.add("m2-bounce");
   root.querySelectorAll(".m2-acorns svg").forEach(function(s, i){ s.classList.toggle("m2-on", i < p.pets); });
   var pill = root.querySelector(".m2-gtop .m2-pill"); if(pill) pill.innerHTML = ACORN() + p.pets + "/3";
   petBar();
@@ -449,7 +533,7 @@ function clawNew(){
   var good = shuffle(P.filter(function(x){ return x.ans === mission; }));
   var goal = Math.max(1, Math.min(p.clawTargets, good.length));
   var nGood = Math.min(good.length, goal + 1);
-  var bad = P.filter(function(x){ return x.ans !== mission; });
+  var bad = P.filter(function(x){ return !clash(x.ans, mission); });
   var traps = shuffle(bad.filter(function(x){ return x.trap; })), plain = shuffle(bad.filter(function(x){ return !x.trap; }));
   var words = good.slice(0, nGood), seen = {};
   words.forEach(function(x){ seen[x.w] = 1; });
@@ -502,13 +586,14 @@ function draw(){
   var html = S.screen === "hub" ? hubHTML() : VIEW[S.screen]();
   if(S.modal && S.modal.kind === "start") html += startModal(S.screen);
   if(S.modal && S.modal.kind === "result") html += resultModal();
+  root.setAttribute("data-tp", S.ctx.topic);
   root.firstChild.innerHTML = html;
   if(S.screen !== "hub" && S.modal){ var b = $("m2tbar"); if(b) b.style.width = S.modal.kind === "start" ? "100%" : "0%"; }
 }
 function openGame(id, d){
   clearAll();
-  var t = tierGet(id, S.ctx.level, S.ctx.topic);
-  S.d = Math.max(1, Math.min(d || (t + 1), t + 1, 5));
+  var t = tierOpen(id);
+  S.d = Math.max(1, Math.min(d || (tierGet(id, S.ctx.level, S.ctx.topic) + 1), t + 1, 5));
   S.screen = id; S.g = NEW[id](); S.modal = { kind: "start" }; draw();
 }
 function go(){ S.modal = null; draw(); START[S.screen](); }
@@ -519,6 +604,7 @@ function onClick(ev){
   var a = t.getAttribute("data-m2");
   if(a === "close"){ close(); return; }
   if(a === "open"){ beep("tap"); openGame(t.getAttribute("data-g")); }
+  else if(a === "locked"){ beep("bad"); toast2("길에서 앞의 버튼 3개를 깨면 열려요"); }
   else if(a === "go"){ beep("tap"); go(); }
   else if(a === "quit"){ if(S.fromMap){ close(); return; } clearAll(); S.screen = "hub"; S.g = null; S.modal = null; draw(); }
   else if(a === "again"){ openGame(S.modal.id, S.modal.d); go(); }
@@ -566,7 +652,7 @@ function close(){
 var SIDE = {
   mole: function(){ return '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="90" rx="40" ry="9" fill="#4a2f1d"/><g transform="translate(6 0) scale(.88)">' + inner(MOLE) + '</g></svg>'; },
   mem: function(){ return MEMART; },
-  relay: function(){ return CAT; },
+  relay: function(){ return boyPic("happy"); },
   pet: function(){ return SQ("happy"); },
   claw: function(){ return '<svg viewBox="0 0 50 50" aria-hidden="true">' + inner(DOLL(1, "#ff9ab2")) + '</svg>'; }
 };
