@@ -58,9 +58,10 @@ function bestOf(id){ var b = 0; for(var r = 1; r <= 3; r++) b = Math.max(b, num(
 /* ---------- 공통 조각 ---------- */
 var TAB_ICON = [6, 53, 8, 9, 41];
 function tabs(on){
-  var names = ['홈', '학습', '게임', '기록', '나'], to = ['home', 'map', 'games', 'record', 'me'];
+  /* Nam 12-25 13:01: 위쪽 톱니바퀴 대신 아래 탭 끝에 '설정' */
+  var names = ['홈', '학습', '게임', '기록', '나', '설정'], to = ['home', 'map', 'games', 'record', 'me', 'settings'];
   return '<nav class="sk-tabs" aria-label="아래 탭">' + names.map(function(n, i){
-    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + '>' + IC(TAB_ICON[i]) + '<span>' + n + '</span></a>';
+    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + (i === 5 ? ' data-kgo-tab' : '') + '>' + (i === 5 ? GEAR : IC(TAB_ICON[i])) + '<span>' + n + '</span></a>';
   }).join('') + '</nav>';
 }
 function chip(icon, txt){ return '<span class="sk-card" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px">' + icon + txt + '</span>'; }
@@ -78,7 +79,7 @@ function homeView(){
   var list = pathOf(lv, c), cont = nowOf(list) || list.filter(function(m){ return m.status === 'ready'; })[0] || null;
   var nm = nick();
   var h = '<div class="sk-ph sk-scr">';
-  h += '<div style="display:flex;align-items:center;gap:12px;padding:18px 18px 0">' + face(P(meWho()), 46) + '<div style="flex:1"><p style="font-size:19px;font-weight:900">' + (nm ? '안녕, ' + E(nm) + '!' : '안녕하세요!') + '</p><p class="sk-sub">오늘도 문법 한 걸음</p></div><a class="sk-ib" data-sk="page" data-p="settings" role="button" tabindex="0" aria-label="설정" style="background:#fff;border-radius:14px">' + GEAR + '</a></div>';
+  h += '<div style="display:flex;align-items:center;gap:12px;padding:18px 18px 0">' + face(P(meWho()), 46) + '<div style="flex:1"><p style="font-size:19px;font-weight:900">' + (nm ? '안녕, ' + E(nm) + '!' : '안녕하세요!') + '</p><p class="sk-sub">오늘도 문법 한 걸음</p></div></div>';
   h += '<div style="display:flex;gap:8px;padding:12px 18px 0">' + chip(IC(33), totalXP().toLocaleString('ko-KR') + ' XP') + chip(IC(42), streakDays() + '일 연속') + chip(IC(24), heartsNow()) + '</div>';
   if(cont){
     var reg = stagesOf(lv, c).filter(function(m){ return m.status === 'ready'; });
@@ -91,7 +92,7 @@ function homeView(){
       '<span style="position:absolute;right:18px;top:22px;width:52px;height:52px;border-radius:50%;background:#FFC531;color:#3B2DB8;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #E0A100">' + IC(43) + '</span></a>';
   }
   h += '<div style="margin:18px 18px 0">' + lvSeg(lv, 'lv') + '</div>';
-  try{ if(lv < 4 && !levelUnlocked(lv + 1)) h += '<p class="sk-sub" style="padding:8px 22px 0;font-size:12.5px;line-height:1.5">다음 수준은 ' + E(levelInfo(lv).name) + '의 핵심 단계를 80% 이상 끝내면 열려요. 설정의 모든 단계 바로 열기로도 열 수 있어요.</p>'; }catch(e){}
+  try{ if(lv < 4 && !levelUnlocked(lv + 1)) h += '<p class="sk-sub" style="padding:8px 22px 0;font-size:12.5px;line-height:1.5">다음 수준은 ' + E(levelInfo(lv).name) + '의 핵심 단계를 80% 이상 끝내면 열려요.</p>'; }catch(e){}
   h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 18px 0">' + COURSES.map(function(t){
     var l = stagesOf(lv, t.id).filter(function(s){ return s.status === 'ready'; }), d = l.filter(function(s){ return isDone(s.id); }).length;
     var ok = l.length > 0;
@@ -201,7 +202,7 @@ function topicSheet(){
     var on = t.id === c, ok = stagesOf(state.level, t.id).length > 0;
     return '<button type="button" data-sk="topic" data-c="' + t.id + '" class="sk-card" style="height:80px;border:2px solid ' + (on ? '#6B5BEF' : 'transparent') + ';border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;color:#1E2030;background:' + (on ? '#F4F2FF' : '#fff') + (ok ? '' : ';opacity:.55') + '"><span style="width:34px;height:34px;border-radius:12px;background:' + t.c + ';color:#fff;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)">' + E(t.icon) + '</span><span style="font-size:13px;font-weight:700">' + E(cName(t.id)) + '</span></button>';
   }).join('') + '</div>';
-  h += '<button type="button" data-act="toggle-allopen" class="sk-btn ' + (allOpen() ? 'sk-b-pri' : 'sk-b-gho') + '" style="width:100%;margin-top:16px;height:48px;font-size:15px">' + (allOpen() ? '모든 단계 열림 · 끄기' : '모든 단계 바로 열기') + '</button></section>';
+  h += '</section>';
   return h;
 }
 
@@ -633,7 +634,7 @@ function recordView(){
 /* ---------- 설정 (시안 26) — 실제 설정 ---------- */
 function tog(key, on, label, attr){ return '<button type="button" class="sk-tog" role="switch" aria-label="' + label + '" aria-checked="' + (on ? 'true' : 'false') + '" ' + (attr || 'data-rdset="' + key + '"') + '><i></i></button>'; }
 function srow(t, sub, right){ return '<div style="display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 16px"><span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:500;display:block">' + t + '</span>' + (sub ? '<span class="sk-sub" style="font-size:12px">' + sub + '</span>' : '') + '</span>' + right + '</div>'; }
-function sgroup(title, rows){ return '<p class="sk-lbl" style="padding:14px 22px 5px">' + title + '</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + rows.join('<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>') + '</div>'; }
+function sgroup(title, rows){ return '<p class="sk-lbl" style="padding:14px 22px 5px">' + title + '</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + rows.filter(function(r){ return !!r; }).join('<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>') + '</div>'; }
 function settingsView(){
   var fs = rdGet('fs', 'm'), sound = true; try{ sound = soundOn(); }catch(e){}
   var seg = '<div role="group" aria-label="글자 크기" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + [['s', '작게', 13], ['m', '보통', 15], ['l', '크게', 17]].map(function(o){
@@ -655,12 +656,18 @@ function settingsView(){
   var sbtn = function(dir, lab, dis){ return '<button type="button" data-sksfx="' + dir + '" aria-label="' + lab + '"' + (dis ? ' disabled aria-disabled="true"' : '') + ' style="width:38px;height:34px;border:0;border-radius:10px;font:inherit;font-weight:900;font-size:20px;line-height:1;background:' + (dis ? 'transparent' : '#fff') + ';color:' + (dis ? '#B8BACB' : '#4B3BC9') + '">' + (dir === 'down' ? '−' : '+') + '</button>'; };
   var sseg = '<div role="group" aria-label="효과음 크기" style="display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + sbtn('down', '소리 줄이기', sstep === 0) + '<span aria-live="polite" style="min-width:62px;text-align:center;font-weight:800;font-size:14px;color:' + (sstep >= 2 ? '#1E2030' : '#686C7E') + '">' + slab + '</span>' + sbtn('up', '소리 키우기', sstep === 6) + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
-  var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
+  /* 설정 탭에서 열면 뒤로 단추 없이 제목만. 문제 풀다가 톱니바퀴로 열면 닫기 단추로 문제로 돌아감 */
+  var h = '<div class="sk-ph sk-scr">' + (SK.fromTab && SK.back !== 'quiz' ? '<div style="padding:18px 20px 0"><h1 style="font-size:24px;font-weight:900">설정</h1></div>' : pageHead('설정'));
+  /* 다른 작업(계정·순위표·게시판 등)이 칸을 끼워 넣는 자리: window.KGSettingsSections = [{ id, title, order, html: function(){ return '...'; } }] — order가 작을수록 위. 0보다 작으면 '소리와 진동' 위, 크면 '기타' 위에 들어감 */
+  var xs = []; try{ xs = (window.KGSettingsSections || []).slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0); }); }catch(e){}
+  var xsec = function(pre){ return xs.filter(function(x){ return pre ? (x.order || 0) < 0 : (x.order || 0) >= 0; }).map(function(x){ var body = ''; try{ body = x.html ? x.html() : ''; }catch(e){} return body ? '<p class="sk-lbl" style="padding:14px 22px 5px">' + E(x.title || '') + '</p><div class="sk-card" data-sksec="' + E(x.id || '') + '" style="margin:0 18px;border-radius:20px;padding:4px 0">' + body + '</div>' : ''; }).join(''); };
+  h += xsec(true);
   h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '왼쪽은 짧게, 오른쪽은 길게 울려요. 고르면 한 번 울려 줘요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기'))]);
-  h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 기기의 점수와 진행 상황이 지워져요. 로그인했다면 계정 기록은 남아요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
+  h += xsec(false);
+  h += sgroup('기타', [(window.KGOnline ? '' : srow('순위표', '', link('열기', 'data-x="rank"'))), srow('의견 보내기', '', link('열기', 'data-x="fb"'))]);
   h += '<p class="sk-sub" style="text-align:center;padding:18px 20px 0;font-size:12px">로그인하면 기록이 계정에도 저장돼요</p>';
-  h += (SK.back === 'quiz' ? '' : tabs(-1)) + '</div>';
+  h += (SK.back === 'quiz' ? '' : tabs(5)) + '</div>';
   return h;
 }
 
@@ -757,18 +764,20 @@ function skAct(a, el){
     case 'tab':
       var to = el.getAttribute('data-to');
       SK.sheet = null; SK.backPage = null; SK.back = null;
+      SK.fromTab = false;
       if(to === 'me'){ SK.page = null; act('avatar-open'); return; }
+      if(to === 'settings'){ SK.page = 'settings'; SK.fromTab = true; skDraw(); return; }
       if(to === 'games'){ SK.page = 'games'; SK.gctx = null; skDraw(); return; }
       if(to === 'record'){ SK.page = 'record'; skDraw(); return; }
       SK.page = null; state.sheet = null;
       if(to === 'map'){ state.view = 'map'; state.resultCtx = null; }
       else state.view = 'home';
       window.render(); return;
-    case 'page': var np = el.getAttribute('data-p'); if(SK.page && SK.page !== np) SK.backPage = SK.page; else if(!SK.page){ SK.back = state.view; SK.backPage = null; } SK.page = np; SK.sheet = null; skDraw(); return;
+    case 'page': SK.fromTab = false; var np = el.getAttribute('data-p'); if(SK.page && SK.page !== np) SK.backPage = SK.page; else if(!SK.page){ SK.back = state.view; SK.backPage = null; } SK.page = np; SK.sheet = null; skDraw(); return;
     case 'page-close': SK.page = SK.backPage || null; SK.backPage = null; if(!SK.page) SK.back = null; skDraw(); return;
     case 'lv':
       var lv = +el.getAttribute('data-lv');
-      if(!levelUnlocked(lv)){ sktoast(levelInfo(lv - 1).name + ' 핵심 단계를 80% 이상 끝내거나 설정에서 모든 단계 바로 열기를 켜 주세요'); return; }
+      if(!levelUnlocked(lv)){ sktoast(levelInfo(lv - 1).name + ' 핵심 단계를 80% 이상 끝내면 열려요'); return; }
       state.level = lv; try{ soundTick(); }catch(e){} skDraw(); return;
     case 'topic':
       var c = el.getAttribute('data-c');

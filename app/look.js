@@ -84,7 +84,7 @@
     h += '<button type="button" class="lk-card lk-quest" data-act="winter-quest-open"><span class="lk-qic">' + ic(I.gift) + '</span>' +
       '<span class="lk-qt"><b>오늘의 퀘스트</b><span>' + (qLeft ? (qDone ? qDone + '개 끝, ' + qLeft + '개 남았어요' : qLeft + '개 남았어요') : '오늘 퀘스트를 다 끝냈어요!') + '</span></span>' + ic(I.chev, 20) + '</button>';
     h += '<div class="lk-more"><button type="button" class="btn ghost sm" data-act="open-mg" data-game="">미니게임</button>' +
-      '<button type="button" class="btn ghost sm ' + (allOpen() ? 'on' : '') + '" data-act="toggle-allopen">' + (allOpen() ? '전체 열림: 켜짐' : '전체 열림: 꺼짐') + '</button></div>';
+      '</div>';
     h += '</div>';
     return h;
   }
@@ -100,7 +100,7 @@
     }
     if(k === 'course'){
       var lv = parseInt(t.getAttribute('data-lv'), 10) || 1;
-      if(!levelUnlocked(lv)){ try{ toast(LV_NAMES[lv - 1] + ' 핵심 30단계 중 24단계를 완료하거나 전체 열림을 켜 주세요'); }catch(e2){} return; }
+      if(!levelUnlocked(lv)){ try{ toast(LV_NAMES[lv - 1] + ' 핵심 30단계 중 24단계를 완료하면 열려요'); }catch(e2){} return; }
       var c = t.getAttribute('data-c');
       store.set('kgapp.v1.course', c);
       state.level = lv; state.topic = c; state.view = 'map'; state.sheet = null; state.coursePanel = false;

@@ -289,7 +289,7 @@ function kqRefresh(){
   if(el.textContent !== next) el.textContent = next;
 }
 
-function allOpen(){ return store.get(K.allopen, "0") === "1"; }
+function allOpen(){ return false; }
 function soundOn(){ return store.get(K.sound, "1") === "1"; }
 function tierOf(id){ var v = parseInt(store.get(K.tier(id), "0"), 10); return isNaN(v) ? 0 : Math.max(0, Math.min(3, v)); }
 function setTier(id, t){ if(t > tierOf(id)) store.set(K.tier(id), String(t)); }
@@ -844,21 +844,21 @@ function renderHome(){
           return '<span class="ldot rbdot" style="' + rbStyle(lv.id, tp) + '"><i></i>' + esc(topicInfo(tp).short || topicInfo(tp).name) + ' ' + cnt + '</span>';
         }).join("") +
       '</span>' +
-      (unlocked ? '' : '<span class="lockmsg">🔒 ' + levelInfo(lv.id - 1).name + ' 핵심 30단계 중 24단계를 완료하면 열려요 (전체 열림으로도 열 수 있어요)</span>') +
+      (unlocked ? '' : '<span class="lockmsg">🔒 ' + levelInfo(lv.id - 1).name + ' 핵심 30단계 중 24단계를 완료하면 열려요</span>') +
     '</button>';
   });
   html += '</div>';
 
   html += '<div class="home-actions">' +
     '<button class="btn primary" data-act="open-mg" data-game="">🎮 미니게임 5종</button>' +
-    '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
+    '' +
     '<button class="btn ghost" data-act="open-mg" data-game="mole">⚡ 두더지 잡기</button>' +
-    '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더 누르기" : "기록 지우기") + '</button>' +
+    
   '</div>';
 
   html += '<p class="home-note">수준마다 <b>9과목 각 10단계(90단계)</b>와 과목 구간마다 놓인 <b>스페셜 48단계</b>, 모두 <b>138단계</b>가 있어요(4수준 합계 ' + (MF.stages || []).length + '단계). ' +
     '품사·형태소·문장성분 핵심 30단계 중 24단계(80%)를 완료하면 다음 수준이 열립니다.<br>' +
-    '상단 <b>전체 열림</b>을 켜면 잠긴 단계·수준도 바로 열려서 테스트하기 편해요.</p>';
+    '';
   html += '</div>';
   return html;
 }
@@ -991,8 +991,8 @@ function renderMap(){
   html += '<div class="mapfoot">' +
     '<button class="btn ghost" data-act="go-home">🏠 수준 선택으로</button>' +
     '<button class="btn primary" data-act="open-mg" data-game="">🎮 미니게임</button>' +
-    '<button class="btn ghost ' + (allOpen() ? "on" : "") + '" data-act="toggle-allopen" id="allopenBtn">' + (allOpen() ? "🔓 전체 열림: 켜짐" : "🔒 전체 열림: 꺼짐") + '</button>' +
-    '<button class="btn ghost" data-act="reset-all">' + (state.confirmReset ? "정말 지울까요? 한 번 더" : "기록 지우기") + '</button>' +
+    '' +
+    
   '</div>';
   html += '<p class="footnote">길은 기본 품사에서 최고급 스페셜까지 한 줄로 이어지고, 구간이 바뀔 때마다 색이 <b>빨 주 노 초 파 남 보</b> 순서로 바뀌어요. 버튼은 처음엔 옅은 파스텔색이고, 1회차를 마치면 진한 색, 2회차를 마치면 은색, 3회차까지 마치면 금색(👑)이 돼요.</p>';
   html += '</div>';
@@ -1041,7 +1041,7 @@ function renderStageSheet(st){
   if(st.status === "soon"){
     html += '<div class="soonbox">🧩 <b>준비 중인 단계예요.</b> 이 단계의 문항은 2차 업데이트에서 채워집니다. 지금은 기본(L1)의 품사·형태소·문장성분 30단계와 품사 중급·고급·최고급을 풀어 보세요.</div>';
   } else if(!open){
-    html += '<div class="soonbox">🔒 <b>아직 잠긴 단계예요.</b> 앞 단계를 완료하거나 위의 <b>전체 열림</b>을 켜면 바로 풀 수 있어요.</div>';
+    html += '<div class="soonbox">🔒 <b>아직 잠긴 단계예요.</b> 앞 단계를 완료하면 풀 수 있어요.</div>';
   }
 
   html += '<div class="tierlist">';
@@ -2584,14 +2584,14 @@ function doAction(act, t){
   }
   if(act === "enter-level"){
     var lv = parseInt(t.getAttribute("data-lv"), 10);
-    if(!levelUnlocked(lv)){ toast(levelInfo(lv - 1).name + " 핵심 30단계 중 24단계를 완료하거나 전체 열림을 켜 주세요"); return; }
+    if(!levelUnlocked(lv)){ toast(levelInfo(lv - 1).name + " 핵심 30단계 중 24단계를 완료하면 열려요"); return; }
     state.level = lv; state.topic = "pos"; state.view = "map"; state.sheet = null; keepScroll = false;
     if(state.confirmReset){ state.confirmReset = false; }
     soundTick(); render(); return;
   }
   if(act === "pick-level"){
     var l2 = parseInt(t.getAttribute("data-lv"), 10);
-    if(!levelUnlocked(l2)){ toast(levelInfo(l2 - 1).name + " 핵심 30단계 중 24단계를 완료하거나 전체 열림을 켜 주세요"); return; }
+    if(!levelUnlocked(l2)){ toast(levelInfo(l2 - 1).name + " 핵심 30단계 중 24단계를 완료하면 열려요"); return; }
     state.level = l2; keepScroll = false; soundTick(); render(); return;
   }
   if(act === "pick-topic"){
@@ -2600,13 +2600,15 @@ function doAction(act, t){
   if(act === "go-home"){ state.view = "home"; state.sheet = null; state.confirmReset = false; keepScroll = false; render(); return; }
   if(act === "go-map-keep"){ state.view = "map"; state.sheet = null; state.resultCtx = null; try{ window.scrollTo(0, 0); }catch(e){} render(); return; }
   if(act === "go-map"){ state.view = "map"; state.sheet = null; state.resultCtx = null; render(); return; }
-  if(act === "toggle-allopen"){
+  if(act === "toggle-allopen"){ return; }
+  if(false){
     var nv = allOpen() ? "0" : "1"; store.set(K.allopen, nv);
-    toast(nv === "1" ? "전체 열림 — 모든 수준과 단계를 바로 열 수 있어요" : "전체 열림 꺼짐 — 순서대로 열려요");
+    ;
     keepScroll = true; render(); return;
   }
   if(act === "toggle-sound"){ store.set(K.sound, soundOn() ? "0" : "1"); keepScroll = true; render(); if(soundOn()) soundTick(); return; }
-  if(act === "reset-all"){
+  if(act === "reset-all"){ return; }
+  if(false){
     if(!state.confirmReset){ state.confirmReset = true; keepScroll = true; render(); return; }
     var keys = [];
     try{ for(var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if(kk && kk.indexOf("kgapp.v1.") === 0) keys.push(kk); } }catch(e){}
@@ -2868,7 +2870,7 @@ function kgInit(){
   if(window.__kgInitDone) return; window.__kgInitDone = true;
   try{ migrateSpecialRecords(); }catch(e){}
   try{
-    var qs = new URLSearchParams(location.search);
+    var qs = new URLSearchParams("");
     store.set(K.allopen, "0");
     if(qs.get("allopen") === "0") store.set(K.allopen, "0");
     var qlv = parseInt(qs.get("level"), 10); if(qlv >= 1 && qlv <= 4) state.level = qlv;
@@ -2920,9 +2922,9 @@ window.__kg2 = {
 <link rel="stylesheet" href="look.css?v=1225k">
 <script src="look.js?v=1225g"></script><script src="poses.js?v=1225b"></script>
 
-<link rel="stylesheet" href="skin.css?v=1226n">
+<link rel="stylesheet" href="skin.css?v=1226q">
 <script src="sian/icons.js?v=1"></script>
-<script src="skin.js?v=1226p"></script>
+<script src="skin.js?v=1226r"></script>
 <link rel="stylesheet" href="online.css?v=1225d">
 <script src="firebase-config.js?v=1225d"></script>
 <script src="online.js?v=1225e"></script>

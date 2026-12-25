@@ -121,7 +121,6 @@
       '<p class="rd-lbl">기타</p><div class="rd-group">' +
         row('순위표', '', '<button type="button" class="rd-link" data-x="rank" data-rd="close">열기</button>') +
         row('의견 보내기', '', '<button type="button" class="rd-link" data-x="fb" data-rd="close">열기</button>') +
-        row('<span class="rd-danger">기록 지우기</span>', '이 기기의 점수와 진행 상황이 지워져요', '<button type="button" class="rd-link rd-danger" data-rd="reset">지우기</button>') +
       '</div>';
   }
   function num(k){ try{ var v = parseInt(store.get(k, '0'), 10); return isNaN(v) ? 0 : v; }catch(e){ return 0; } }
