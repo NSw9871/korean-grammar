@@ -19,7 +19,7 @@
   if(get(P + 'rd.off') === '1') set(P + 'rd.off', '0');
 
   var css = document.createElement('style');
-  css.textContent = '#screen [data-act="toggle-allopen"]{display:none!important}' +
+  css.textContent = '#sk [data-act="toggle-allopen"],#screen [data-act="toggle-allopen"]{display:none!important}' +
     '.kgc-bar{display:flex;justify-content:flex-end;padding:10px 14px 0}' +
     '.kgc-btn{font:700 13px/1 system-ui,sans-serif;border:1.5px solid #22303c;border-radius:99px;padding:7px 12px;background:#fff;color:#22303c;cursor:pointer}' +
     '.kgc-btn.on{background:#22303c;color:#FFD24A}' +
@@ -66,20 +66,20 @@
     while((n = w.nextNode())){ var t = n.nodeValue; if(t.length < 6) continue; TXT.forEach(function(p){ if(t.indexOf(p[0]) >= 0){ t = t.split(p[0]).join(p[1]); } }); if(t !== n.nodeValue) n.nodeValue = t; }
   }
   function hideRow(label){
-    var sp = Array.prototype.filter.call(document.querySelectorAll('#screen .sk-card span[style*="font-size:15px"]'), function(s){ return s.textContent.trim() === label; });
+    var sp = Array.prototype.filter.call(document.querySelectorAll('#sk .sk-card span[style*="font-size:15px"]'), function(s){ return s.textContent.trim() === label; });
     sp.forEach(function(s){ var row = s.parentNode && s.parentNode.parentNode; if(!row || row.getAttribute('data-kgc-hide')) return; var prev = row.previousElementSibling, next = row.nextElementSibling;
       if(prev && !prev.children.length && /height:\s*1px/.test(prev.getAttribute('style') || '')) prev.remove(); else if(next && !next.children.length && /height:\s*1px/.test(next.getAttribute('style') || '')) next.remove();
       row.setAttribute('data-kgc-hide', '1'); row.style.display = 'none'; });
   }
   function tidy(){
-    var scr = document.getElementById('screen'); if(!scr) return;
-    var st = window.state || {}, ph = scr.querySelector('.sk-ph');
-    if(ph && st.view === 'home' && !ph.querySelector('.kgc-bar')){
+    var scr = document.getElementById('sk') || document.getElementById('screen'); if(!scr) return;
+    var st = window.state || {}, page = window.KGSkin && window.KGSkin.SK ? window.KGSkin.SK.page : null, ph = scr.querySelector('.sk-ph');
+    if(ph && !page && st.view === 'home' && !ph.querySelector('.kgc-bar')){
       var bar = document.createElement('div'); bar.className = 'kgc-bar';
       bar.innerHTML = '<button type="button" class="kgc-btn' + (on() ? ' on' : '') + '">' + (on() ? '점검용 · 모두 열림' : '점검용') + '</button>';
       bar.firstChild.onclick = sheet; ph.insertBefore(bar, ph.firstChild);
     }
-    if(st.view === 'settings'){
+    if(page === 'settings'){
       hideRow('새 디자인'); hideRow('기록 지우기');
       Array.prototype.forEach.call(scr.querySelectorAll('p.sk-lbl'), function(p){ if(p.textContent.trim() === '학습' && p.nextElementSibling && p.nextElementSibling.querySelector('[data-act="toggle-allopen"]')){ p.style.display = 'none'; p.nextElementSibling.style.display = 'none'; } });
     }
