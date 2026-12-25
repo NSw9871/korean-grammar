@@ -1,0 +1,45 @@
+/* 학생 배포판: 계정·순위표·게시판 화면 (skin.css 위에) */
+#sk .kgo-body{padding-bottom:110px}
+#sk .kgo-card{margin:12px 18px 0;padding:16px;border-radius:20px}
+#sk .kgo-pad{padding:12px 22px 0}
+#sk .kgo-lbl{padding:16px 22px 0}
+#sk .kgo-big{font-size:22px;font-weight:900;margin-bottom:4px}
+#sk .kgo-in{display:block;width:100%;box-sizing:border-box;height:50px;margin:0 0 10px;padding:0 14px;border:1.5px solid #DCDDE6;border-radius:14px;background:#fff;font:inherit;font-size:16px;color:#1E2030}
+#sk .kgo-in:focus{outline:none;border-color:#6B5BEF;box-shadow:0 0 0 3px rgba(107,91,239,.18)}
+#sk .kgo-ta{height:auto;min-height:96px;padding:12px 14px;line-height:1.55;resize:vertical}
+#sk .kgo-btn{display:flex;align-items:center;justify-content:center;width:100%;height:50px;border:0;border-radius:16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;background:#EEEBFF;color:#4B3BC9;margin-top:4px}
+#sk .kgo-btn.pri{background:#6B5BEF;color:#fff;box-shadow:0 4px 0 #4F3FD0}
+#sk .kgo-btn.ghost{background:#fff;color:#4B3BC9;border:1.5px solid #DCD6FF}
+#sk .kgo-btn.danger{background:#FDECEC;color:#C9383D}
+#sk .kgo-btn[disabled]{opacity:.55;pointer-events:none}
+#sk .kgo-btn:active{transform:translateY(2px)}
+#sk .kgo-row{display:flex;gap:8px;align-items:center}
+#sk .kgo-row .kgo-in{margin:0;flex:1;min-width:0}
+#sk .kgo-row .kgo-btn{width:auto;padding:0 16px;margin:0;flex:none}
+#sk .kgo-between{justify-content:space-between}
+#sk .kgo-end{justify-content:flex-end;margin-top:8px}
+#sk .kgo-small{font-size:12px;margin-top:8px}
+#sk .kgo-link{color:#4B3BC9;font-weight:700;cursor:pointer;text-decoration:underline}
+#sk .kgo-msg{margin:12px 22px 0;padding:10px 14px;border-radius:12px;background:#FDECEC;color:#A12A2F;font-size:14px;font-weight:600;line-height:1.5}
+#sk .kgo-msg.ok{background:#E3F6EE;color:#0E7A52}
+#sk .kgo-warn{color:#A12A2F;font-weight:700;font-size:14px;margin-top:8px}
+#sk .kgo-list{margin:8px 0 12px;padding-left:18px;font-size:14px;line-height:1.6;color:#3A3D4D}
+#sk .kgo-note b{display:block;font-size:14px;margin-top:4px}
+#sk .kgo-seg{display:flex;gap:2px;margin:14px 18px 0;padding:4px;border-radius:14px;background:#ECEDF3}
+#sk .kgo-seg button{flex:1;height:40px;border:0;border-radius:11px;background:transparent;font:inherit;font-weight:800;font-size:15px;color:#686C7E;cursor:pointer}
+#sk .kgo-seg button[aria-selected="true"]{background:#fff;color:#4B3BC9}
+#sk .kgo-tbl{padding:8px 10px}
+#sk .kgo-r{display:grid;grid-template-columns:44px minmax(0,1fr) 78px 48px;align-items:center;gap:6px;min-height:42px;padding:4px 6px;border-radius:12px;font-size:14.5px}
+#sk .kgo-r span:nth-child(3),#sk .kgo-r span:nth-child(4){text-align:right;font-weight:700}
+#sk .kgo-r.kgo-head{min-height:30px;font-size:12px;font-weight:700;color:#686C7E}
+#sk .kgo-r.me{background:#EEEBFF}
+#sk .kgo-r:nth-child(2) .kgo-no,#sk .kgo-r:nth-child(3) .kgo-no,#sk .kgo-r:nth-child(4) .kgo-no{color:#C98A00;font-weight:900}
+#sk .kgo-no{font-weight:800;text-align:center}
+#sk .kgo-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#sk .kgo-tag{font-style:normal;font-size:11px;font-weight:700;color:#686C7E;background:#ECEDF3;border-radius:6px;padding:1px 5px;margin-left:2px}
+#sk .kgo-mini{border:0;background:#F3F3F8;color:#4B3BC9;font:inherit;font-size:12.5px;font-weight:700;border-radius:9px;padding:6px 10px;margin-left:6px;cursor:pointer}
+#sk .kgo-mini[disabled]{color:#9A9DAD}
+#sk .kgo-post .kgo-text{margin-top:8px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+#sk .kgo-post.hid{border:1.5px dashed #F0B7B9}
+#sk .sk-tabs{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#sk .sk-tabs a span{font-size:11px}

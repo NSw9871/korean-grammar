@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>진동 시험</title>
+<style>body{font-family:system-ui,"Noto Sans KR",sans-serif;padding:24px;background:#F4F5F9;color:#1E2030}button{display:block;width:100%;height:72px;margin:14px 0;border:0;border-radius:18px;background:#6B5BEF;color:#fff;font-size:20px;font-weight:800}#out{margin-top:18px;padding:14px;border-radius:14px;background:#fff;font-size:16px;line-height:1.6;white-space:pre-line}</style>
+</head><body>
+<h1 style="font-size:22px">진동 시험</h1>
+<p>아래 버튼을 눌러 보세요. 휴대폰이 떨리면 진동이 되는 브라우저예요.</p>
+<button id="b1">짧게 (0.2초)</button>
+<button id="b2">길게 (1초)</button>
+<div id="out"></div>
+<script>
+var out = document.getElementById('out');
+var has = typeof navigator.vibrate === 'function';
+var key = null; try{ key = localStorage.getItem('kgapp.v1.rd.vib'); }catch(e){}
+out.textContent = '이 브라우저에 진동 기능: ' + (has ? '있음' : '없음') + '\n3차 베타 진동 설정: ' + (key === '0' ? '꺼짐' : '켜짐');
+function go(ms){ var r = null; try{ r = has ? navigator.vibrate(ms) : null; }catch(e){ r = '오류'; } out.textContent = '이 브라우저에 진동 기능: ' + (has ? '있음' : '없음') + '\n3차 베타 진동 설정: ' + (key === '0' ? '꺼짐' : '켜짐') + '\n방금 누른 결과: ' + (r === true ? '브라우저가 진동을 보냈어요' : r === false ? '브라우저가 진동을 거절했어요' : r === null ? '진동 기능이 없어요' : String(r)); }
+document.getElementById('b1').onclick = function(){ go(200); };
+document.getElementById('b2').onclick = function(){ go(1000); };
+</script></body></html>
