@@ -107,3 +107,5 @@ html.kgo-lock{overflow:hidden}
 
 /* 설정 맨 아래 로그아웃 (online.js inject) */
 #sk .kgo-logout .kgo-srow button.kgo-lo{ color:#C9383D; }
+/* 대결: 맞힌 뒤 얻은 점수 */
+.kgd-gain{ text-align:center; font-weight:900; font-size:18px; color:#0B7A51; margin:10px 0 0; }

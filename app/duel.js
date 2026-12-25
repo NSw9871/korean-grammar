@@ -7,8 +7,14 @@
 (function(){
 'use strict';
 var O = window.KGOnline; if(!O || !O.ctx) return;
-var LIVE_MS = 2 * 60 * 1000, CHAL_MS = 7 * 864e5, Q_SEC = 12, N = 10;
-var SPELL_STAGES = [1902, 1903, 1904, 1905, 1906, 1907, 1908, 2901, 2902, 2903, 2904, 2905, 2907, 3901, 3902, 3909];
+var LIVE_MS = 2 * 60 * 1000, CHAL_MS = 7 * 864e5, Q_SEC = 12;
+/* Nam 12-25: 실시간 대결 10문제, 도전장 대결 20문제. 빨리 맞힐수록 점수가 높다(한 문제 100~200점). 뒤로 갈수록 어려워진다. */
+var N_LIVE = 10, N_CHAL = 20, PT_BASE = 100, PT_SPEED = 100;
+function nOf(mode){ return mode === 'chal' ? N_CHAL : N_LIVE; }
+function gN(){ return D.G ? D.G.qs.length : N_LIVE; }
+/* 맞춤법 대결: 어문 규범 단계의 객관식·OX 가운데 짧은 것(12초 안에 읽을 수 있는 것)을 모두 쓴다. 문장 호응·중의성처럼 맞춤법이 아닌 단계는 뺀다. */
+var SPELL_SKIP = [1909, 2908, 2909, 3905, 3906, 3907, 4904, 4908];
+var SPELL_TIER = { '맞춤법': 2, '띄어쓰기': 2, '표준어': 3, '외래어': 2 };
 var D = { kind: 'vocab', mode: 'live', inbox: [], mine: [], blocks: [], unsub: null, watch: null, wait: null, G: null, seen: {}, loaded: false };
 function C(){ return O.ctx(); }
 function col(){ return 'duels' + C().NS; }
@@ -24,19 +30,39 @@ function modeName(m){ return m === 'live' ? '실시간' : '도전장'; }
 function js(src){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 function vocabPool(){
   var out = [];
-  (function walk(x){ if(Array.isArray(x)) x.forEach(walk); else if(x && x.id && x.answer && x.q) out.push(x); else if(x && typeof x === 'object') Object.keys(x).forEach(function(k){ walk(x[k]); }); })(window.KGV2_VOCAB_BANK || {});
+  (function walk(x){ if(Array.isArray(x)) x.forEach(walk); else if(x && x.id && x.answer && x.q) out.push(x); else if(x && typeof x === 'object') Object.keys(x).forEach(function(k){ walk(x[k]); }); })([window.KGV2_VOCAB_BANK || {}, window.KGV2_VOCAB_PILOT || []]);
+  var seen = {}; return out.filter(function(x){ var a = x.answer[0]; if(seen[a]) return false; seen[a] = 1; return true; });
+}
+function needVocab(){
+  var jobs = [];
+  if(!window.KGV2_VOCAB_BANK) jobs.push(js('data/vocab-bank.js?v=duel1'));
+  if(!window.KGV2_VOCAB_PILOT) jobs.push(js('data/vocab-pilot.js?v=duel1').catch(function(){}));
+  return Promise.all(jobs);
+}
+/* 단계별로 고르고(낮은 단계부터) 쉬운 것에서 어려운 것 순서로 늘어놓는다 */
+function tierPick(pool, n){
+  var by = {}; pool.forEach(function(x){ var t = x.tier || 2; (by[t] = by[t] || []).push(x); });
+  var ts = Object.keys(by).map(Number).sort(function(a, b){ return a - b; }), out = [];
+  if(!ts.length || n <= 0) return out;
+  var base = Math.floor(n / ts.length), extra = n % ts.length, left = 0;
+  ts.forEach(function(t, i){ var want = base + (i >= ts.length - extra ? 1 : 0) + left; var got = shuffle(by[t].slice()).slice(0, want); left = want - got.length; out = out.concat(got); });
+  if(out.length < n){ var rest = shuffle(pool.filter(function(x){ return out.indexOf(x) < 0; })); out = out.concat(rest.slice(0, n - out.length)); }
   return out;
 }
-function needVocab(){ return window.KGV2_VOCAB_BANK ? Promise.resolve() : js('data/vocab-bank.js?v=duel1'); }
+function byTier(a){ return a.map(function(x, i){ return [x, i]; }).sort(function(p, q){ return ((p[0].tier || 2) - (q[0].tier || 2)) || (p[1] - q[1]); }).map(function(p){ return p[0]; }); }
 function needSpell(){
   var P = window.KGV2_PACK || {}, miss = [1, 2, 3, 4].filter(function(l){ return !P['lv' + l + '_norm']; });
   var jobs = miss.map(function(l){ return js('data/lv' + l + '_norm.js?v=duel1'); });
   if(!window.KGD_SPELL) jobs.push(js('duel-spell.js?v=1225a').catch(function(){}));
   return Promise.all(jobs);
 }
-function makeVocab(){
+var IDIOM = /성어|속담|관용/;
+function makeVocab(n){
   var pool = vocabPool(); if(pool.length < 20) throw new Error('어휘 문제를 불러오지 못했어요.');
-  var pick = shuffle(pool.slice()).slice(0, N);
+  /* 낱말(한자어·고유어)과 고사성어·속담·관용 표현을 섞는다: 열 문제 가운데 세 문제쯤이 성어·속담·관용 표현 */
+  var idioms = pool.filter(function(x){ return IDIOM.test(x.vocabKind || ''); }), words = pool.filter(function(x){ return !IDIOM.test(x.vocabKind || ''); });
+  var k = Math.min(idioms.length, Math.round(n * 0.3));
+  var pick = byTier(shuffle(tierPick(words, n - k).concat(tierPick(idioms, k))));
   return pick.map(function(it){
     var ans = it.answer[0], same = pool.filter(function(o){ return o.vocabKind === it.vocabKind && it.answer.indexOf(o.answer[0]) < 0; });
     if(same.length < 3) same = pool.filter(function(o){ return it.answer.indexOf(o.answer[0]) < 0; });
@@ -46,24 +72,27 @@ function makeVocab(){
     return { t: 'mc', q: String(it.q), ex: String(it.example || ''), o: opts, a: opts.indexOf(ans) };
   });
 }
-function makeSpell(){
+function shortOk(q, o){ q = String(q); return q.length + o.join('').length <= 110 && !/윗글|위 글|다음 글|<보기>|〈보기〉|\[자료\]|\[보기\]|ㄱ~|ㄱ～|[㉠-㉭]|호응|의미 중복|번역 투|우리말답게|중의/.test(q); }
+function makeSpell(n){
   var P = window.KGV2_PACK || {}, pool = [];
-  Object.keys(P).forEach(function(k){ if(!/_norm$/.test(k)) return; (P[k] || []).forEach(function(st){ if(SPELL_STAGES.indexOf(st.id) < 0) return; (st.items || []).forEach(function(it){
-    if(it.type === 'mc' && it.options && it.options.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.options.map(String), a: it.a, exp: String(it.exp || '') });
-    else if(it.type === 'ox' && typeof it.a === 'boolean') pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || '') });
+  Object.keys(P).forEach(function(k){ if(!/_norm$/.test(k)) return; (P[k] || []).forEach(function(st){ if(SPELL_SKIP.indexOf(st.id) >= 0) return; var tier = Math.floor(st.id / 1000) || 2; (st.items || []).forEach(function(it){
+    if(it.passage) return;
+    if(it.type === 'mc' && it.options && it.options.length >= 2 && typeof it.a === 'number' && shortOk(it.q, it.options)) pool.push({ t: 'mc', q: String(it.q), o: it.options.map(String), a: it.a, exp: String(it.exp || ''), tier: tier });
+    else if(it.type === 'ox' && typeof it.a === 'boolean' && shortOk(it.q, [])) pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || ''), tier: tier });
   }); }); });
   (window.KGD_SPELL || []).forEach(function(it){
-    if(it.t === 'mc' && it.o && it.o.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.o.map(String), a: it.a, exp: String(it.exp || '') });
-    else if(it.t === 'ox' && typeof it.a === 'boolean') pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || '') });
+    var tier = it.tier || SPELL_TIER[it.c] || 2;
+    if(it.t === 'mc' && it.o && it.o.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.o.map(String), a: it.a, exp: String(it.exp || ''), tier: tier });
+    else if(it.t === 'ox' && typeof it.a === 'boolean') pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || ''), tier: tier });
   });
-  if(pool.length < N) throw new Error('맞춤법 문제를 불러오지 못했어요.');
-  return shuffle(pool).slice(0, N).map(function(q){
-    if(q.t !== 'mc') return q;
+  if(pool.length < n) throw new Error('맞춤법 문제를 불러오지 못했어요.');
+  return byTier(tierPick(pool, n)).map(function(q){
+    if(q.t !== 'mc') return { t: 'ox', q: q.q, o: q.o, a: q.a, exp: q.exp };
     var idx = q.o.map(function(_, i){ return i; }); shuffle(idx);
     return { t: 'mc', q: q.q, o: idx.map(function(i){ return q.o[i]; }), a: idx.indexOf(q.a), exp: q.exp };
   });
 }
-function makeQs(kind){ return kind === 'spell' ? needSpell().then(makeSpell) : needVocab().then(makeVocab); }
+function makeQs(kind, n){ return kind === 'spell' ? needSpell().then(function(){ return makeSpell(n); }) : needVocab().then(function(){ return makeVocab(n); }); }
 
 /* ---------- 받은 신청 지켜보기 ---------- */
 function stopWatch(){ if(D.unsub){ try{ D.unsub(); }catch(e){} D.unsub = null; } }
@@ -114,9 +143,9 @@ function duelBody(){
   if(c.S.banned) return '<p class="kgo-warn kgo-pad">선생님이 대결 신청을 막아 두었어요.</p>';
   if(D.wait) return waitHTML();
   var h = '<p class="kgo-lbl">대결 신청하기</p>' + seg('kind', D.kind, [['vocab', '어휘 퀴즈'], ['spell', '맞춤법 퀴즈']]) + seg('mode', D.mode, [['live', '실시간 대결'], ['chal', '도전장 대결']]);
-  h += '<div class="kgo-card"><p class="kgo-sub">' + (D.mode === 'live' ? '친구가 지금 앱을 켜 두었을 때 함께 풀어요. 친구가 2분 안에 받으면 같은 10문제를 동시에 풀고, 서로의 진행이 바로 보여요.' : '내가 먼저 10문제를 풀고 도전장을 보내요. 친구는 7일 안에 같은 문제를 풀어 점수를 겨뤄요.') + '</p>' +
+  h += '<div class="kgo-card"><p class="kgo-sub">' + (D.mode === 'live' ? '친구가 지금 앱을 켜 두었을 때 함께 풀어요. 친구가 2분 안에 받으면 같은 ' + N_LIVE + '문제를 동시에 풀고, 서로의 진행이 바로 보여요.' : '내가 먼저 ' + N_CHAL + '문제를 풀고 도전장을 보내요. 친구는 7일 안에 같은 문제를 풀어 점수를 겨뤄요.') + '</p>' +
     '<div class="kgo-row" style="margin-top:10px"><input id="kgd-nick" type="text" maxlength="10" placeholder="친구 닉네임" class="kgo-in" aria-label="친구 닉네임">' + c.btn(D.mode === 'live' ? '신청하기' : '먼저 풀기', 'data-kgd="send"', 'kgo-btn pri') + '</div>' +
-    '<p class="kgo-sub kgo-small">한 문제에 ' + Q_SEC + '초예요. 맞힌 수가 같으면 더 빨리 푼 사람이 이겨요. 대결은 하트를 쓰지 않아요.</p></div>';
+    '<p class="kgo-sub kgo-small">한 문제에 ' + Q_SEC + '초예요. 맞히면 100점이고, 빨리 맞힐수록 최대 100점을 더 받아요. 뒤로 갈수록 어려운 문제가 나와요. 점수가 같으면 더 빨리 푼 사람이 이겨요. 대결은 하트를 쓰지 않아요.</p></div>';
   h += c.msgBox();
   h += '<div id="kgd-lists">' + listsHTML() + '</div>';
   return h;
@@ -127,7 +156,7 @@ function listsHTML(){
   if(!D.inbox.length) h += '<p class="kgo-sub kgo-pad">지금 받은 신청이 없어요.</p>';
   D.inbox.forEach(function(x){
     h += '<div class="kgo-card kgd-inv"><div class="kgo-row kgo-between"><b>' + esc(x.hostNick) + '</b><span class="kgo-tag">' + modeName(x.mode) + ' · ' + kindName(x.kind) + '</span></div>' +
-      (x.mode === 'chal' ? '<p class="kgo-sub" style="margin-top:6px">' + esc(x.hostNick) + ' 님이 10문제 중 ' + x.hostScore + '개를 맞혔어요. 이길 수 있을까요?</p>' : '<p class="kgo-sub" style="margin-top:6px">지금 같이 풀자고 해요.</p>') +
+      (x.mode === 'chal' ? '<p class="kgo-sub" style="margin-top:6px">' + esc(x.hostNick) + ' 님이 ' + ((x.qs && x.qs.length) || N_CHAL) + '문제에서 ' + x.hostScore + '점을 얻었어요. 이길 수 있을까요?</p>' : '<p class="kgo-sub" style="margin-top:6px">지금 같이 풀자고 해요.</p>') +
       '<div class="kgo-row kgo-end"><button type="button" class="kgo-mini" data-kgd="block" data-id="' + esc(x.id) + '">차단</button><button type="button" class="kgo-mini" data-kgd="decline" data-id="' + esc(x.id) + '">거절</button><button type="button" class="kgo-btn pri kgd-acc" data-kgd="accept" data-id="' + esc(x.id) + '">' + (x.mode === 'live' ? '받기' : '도전하기') + '</button></div></div>';
   });
   h += '<p class="kgo-lbl">내 대결 기록</p>';
@@ -165,7 +194,7 @@ function findNick(nick){
 function create(op, qs, host){
   var c = C(), m = me(), ref = c.db.collection(col()).doc(), b = c.db.batch();
   var data = { mode: D.mode, kind: D.kind, host: m.uid, hostNick: m.nick, guest: op.uid, guestNick: op.nick, qs: qs, status: 'invited', createdAt: c.FV.serverTimestamp(),
-    hostScore: host ? host.score : 0, hostAt: host ? N : 0, hostMs: host ? host.ms : 0, guestScore: -1, guestAt: 0, guestMs: 0 };
+    hostScore: host ? host.score : 0, hostAt: host ? qs.length : 0, hostMs: host ? host.ms : 0, hostOk: host ? host.ok : 0, guestScore: -1, guestAt: 0, guestMs: 0, guestOk: 0 };
   b.set(c.db.doc('meta/' + m.uid), { lastDuel: c.FV.serverTimestamp() }, { merge: true });
   b.set(ref, data);
   return b.commit().then(function(){ return ref; }, function(e){ throw (e && e.code === 'permission-denied') ? new Error('신청은 20초에 한 번만 보낼 수 있어요. 상대가 나를 차단했을 수도 있어요.') : e; });
@@ -174,7 +203,7 @@ function send(){
   var c = C(), el = document.getElementById('kgd-nick'), nick = el ? el.value : '';
   var btnEl = document.querySelector('[data-kgd="send"]'); if(btnEl) btnEl.disabled = true;
   var op;
-  findNick(nick).then(function(o){ op = o; return makeQs(D.kind); }).then(function(qs){
+  findNick(nick).then(function(o){ op = o; return makeQs(D.kind, nOf(D.mode)); }).then(function(qs){
     if(D.mode === 'chal'){ play({ mode: 'chal', role: 'host', qs: qs, op: op, kind: D.kind }); return; }
     return create(op, qs, null).then(function(ref){
       D.wait = { id: ref.id, nick: op.nick, until: Date.now() + LIVE_MS };
@@ -209,7 +238,7 @@ function accept(id){
   var x = findInbox(id), c = C(); if(!x) return;
   if(!alive(x)){ c.say('시간이 지나서 끝난 신청이에요.'); return; }
   var op = { uid: x.host, nick: x.hostNick };
-  if(x.mode === 'chal'){ play({ mode: 'chal', role: 'guest', id: id, qs: x.qs, op: op, kind: x.kind, hostScore: x.hostScore, hostMs: x.hostMs }); return; }
+  if(x.mode === 'chal'){ play({ mode: 'chal', role: 'guest', id: id, qs: x.qs, op: op, kind: x.kind, hostScore: x.hostScore, hostMs: x.hostMs, hostOk: x.hostOk }); return; }
   c.db.doc(col() + '/' + id).update({ status: 'playing', startedAt: c.FV.serverTimestamp() }).then(function(){
     play({ mode: 'live', role: 'guest', id: id, qs: x.qs, op: op, kind: x.kind });
   }).catch(function(){ c.say('신청을 받지 못했어요. 친구가 취소했을 수 있어요.'); });
@@ -225,9 +254,9 @@ function unblock(uid){ var m = me(); C().db.doc('blocks/' + m.uid + '/u/' + uid)
 /* ---------- 풀기 ---------- */
 O.addPage('duel-play', '대결', playBody);
 function play(g){
-  g.i = 0; g.score = 0; g.ms = 0; g.ans = []; g.opAt = 0; g.opScore = 0; g.opMs = 0; g.done = false; g.fb = null;
+  g.i = 0; g.score = 0; g.ok = 0; g.ms = 0; g.ans = []; g.opAt = 0; g.opScore = 0; g.opMs = 0; g.opOk = 0; g.done = false; g.fb = null;
   D.G = g;
-  if(g.mode === 'live') watchDoc(g.id, function(x){ if(!x || !D.G) return; var o = g.role === 'host' ? 'guest' : 'host'; g.opAt = x[o + 'At'] || 0; g.opScore = Math.max(0, x[o + 'Score'] || 0); g.opMs = x[o + 'Ms'] || 0; g.status = x.status; liveBar(); if(g.done) finishView(); maybeDone(x); });
+  if(g.mode === 'live') watchDoc(g.id, function(x){ if(!x || !D.G) return; var o = g.role === 'host' ? 'guest' : 'host'; g.opAt = x[o + 'At'] || 0; g.opScore = Math.max(0, x[o + 'Score'] || 0); g.opMs = x[o + 'Ms'] || 0; g.opOk = x[o + 'Ok'] || 0; g.status = x.status; liveBar(); if(g.done) finishView(); maybeDone(x); });
   var ban = document.getElementById('kgd-ban'); if(ban) ban.remove();
   C().open('duel-play'); startQ();
 }
@@ -235,8 +264,8 @@ function playBody(){
   var g = D.G; if(!g) return '<p class="kgo-sub kgo-pad">대결이 끝났어요.</p>';
   if(g.done) return resultHTML();
   var q = g.qs[g.i];
-  var h = '<div class="kgd-head"><span>' + kindName(g.kind) + ' · ' + (g.i + 1) + ' / ' + N + '</span><span>나 ' + g.score + '점</span></div>';
-  h += g.mode === 'live' ? '<div id="kgd-live" class="kgd-live">' + liveHTML() + '</div>' : (g.role === 'guest' ? '<p class="kgo-sub kgo-pad">' + esc(g.op.nick) + ' 님은 ' + g.hostScore + '개를 맞혔어요.</p>' : '');
+  var h = '<div class="kgd-head"><span>' + kindName(g.kind) + ' · ' + (g.i + 1) + ' / ' + gN() + '</span><span>나 ' + g.score + '점</span></div>';
+  h += g.mode === 'live' ? '<div id="kgd-live" class="kgd-live">' + liveHTML() + '</div>' : (g.role === 'guest' ? '<p class="kgo-sub kgo-pad">' + esc(g.op.nick) + ' 님은 ' + (g.hostOk != null ? g.hostOk + '개를 맞혀 ' : '') + g.hostScore + '점을 얻었어요.</p>' : '');
   h += '<div class="kgd-timer"><i id="kgd-bar"></i></div>';
   h += '<div class="kgo-card kgd-q"><p class="kgd-qt">' + (g.kind === 'vocab' ? '뜻에 맞는 낱말을 고르세요' : esc(q.q)) + '</p>' + (g.kind === 'vocab' ? '<p class="kgd-mean">' + esc(q.q) + '</p>' + (q.ex ? '<p class="kgo-sub">' + esc(q.ex) + '</p>' : '') : '') + '</div>';
   h += '<div class="kgd-opts' + (q.t === 'ox' ? ' ox' : '') + '">' + q.o.map(function(o, i){
@@ -244,10 +273,11 @@ function playBody(){
     if(g.fb){ if(i === q.a) cls = ' ok'; else if(i === g.fb.pick) cls = ' no'; }
     return '<button type="button" class="kgd-opt' + cls + '" data-kgd="pick" data-v="' + i + '"' + (g.fb ? ' disabled' : '') + '>' + esc(o) + '</button>';
   }).join('') + '</div>';
+  if(g.fb && g.fb.ok) h += '<p class="kgd-gain">+' + g.fb.pts + '점' + (g.fb.pts >= 180 ? ' 아주 빨라요!' : '') + '</p>';
   if(g.fb && q.exp) h += '<p class="kgo-sub kgo-pad">' + esc(q.exp) + '</p>';
   return h;
 }
-function liveHTML(){ var g = D.G; return '<span>나 ' + g.i + '/' + N + ' · ' + g.score + '점</span><span>' + esc(g.op.nick) + ' ' + g.opAt + '/' + N + ' · ' + g.opScore + '점</span>'; }
+function liveHTML(){ var g = D.G, n = gN(); return '<span>나 ' + g.i + '/' + n + ' · ' + g.score + '점</span><span>' + esc(g.op.nick) + ' ' + g.opAt + '/' + n + ' · ' + g.opScore + '점</span>'; }
 function liveBar(){ var el = document.getElementById('kgd-live'); if(el) el.innerHTML = liveHTML(); }
 var qTimer = null, barRaf = null;
 function startQ(){
@@ -261,42 +291,45 @@ function pick(i){
   var g = D.G; if(!g || g.fb || g.done) return;
   clearTimeout(qTimer);
   var q = g.qs[g.i], ok = i === q.a, t = Math.min(Q_SEC * 1000, Date.now() - g.t0);
-  if(ok) g.score++;
-  g.ms += t; g.ans.push(ok ? 1 : 0); g.fb = { pick: i, ok: ok };
+  /* 맞히면 100점, 남은 시간만큼 최대 100점을 더 준다 */
+  var pts = ok ? PT_BASE + Math.round(PT_SPEED * Math.max(0, Q_SEC * 1000 - t) / (Q_SEC * 1000)) : 0;
+  if(ok){ g.ok++; g.score += pts; }
+  g.ms += t; g.ans.push(ok ? 1 : 0); g.fb = { pick: i, ok: ok, pts: pts };
   try{ if(typeof window.soundCorrect === 'function' && ok) soundCorrect(); }catch(e){}
   C().renderOv();
   pushProgress();
-  setTimeout(function(){ if(!D.G) return; g.i++; if(g.i >= N){ finish(); } else startQ(); }, ok ? 700 : 1500);
+  setTimeout(function(){ if(!D.G) return; g.i++; if(g.i >= gN()){ finish(); } else startQ(); }, ok ? 900 : 1500);
 }
 function role(){ return D.G.role; }
 function pushProgress(){
   var g = D.G; if(!g || g.mode !== 'live') return;
-  var u = {}; u[role() + 'Score'] = g.score; u[role() + 'At'] = g.i + 1; u[role() + 'Ms'] = g.ms;
+  var u = {}; u[role() + 'Score'] = g.score; u[role() + 'At'] = g.i + 1; u[role() + 'Ms'] = g.ms; u[role() + 'Ok'] = g.ok;
   C().db.doc(col() + '/' + g.id).update(u).catch(function(){});
 }
 function maybeDone(x){
-  if(x && x.status === 'playing' && x.hostAt >= N && x.guestAt >= N) C().db.doc(col() + '/' + x.id).update({ status: 'done' }).catch(function(){});
+  var n = (x && x.qs && x.qs.length) || N_LIVE;
+  if(x && x.status === 'playing' && x.hostAt >= n && x.guestAt >= n) C().db.doc(col() + '/' + x.id).update({ status: 'done' }).catch(function(){});
 }
 function finish(){
   var g = D.G; g.done = true; clearTimeout(qTimer);
   var c = C();
   if(g.mode === 'chal' && g.role === 'host'){
-    create(g.op, g.qs, { score: g.score, ms: g.ms }).then(function(){ g.sent = true; finishView(); }).catch(function(e){ g.sendErr = e && e.message && /[가-힣]/.test(e.message) ? e.message : '도전장을 보내지 못했어요.'; finishView(); });
+    create(g.op, g.qs, { score: g.score, ms: g.ms, ok: g.ok }).then(function(){ g.sent = true; finishView(); }).catch(function(e){ g.sendErr = e && e.message && /[가-힣]/.test(e.message) ? e.message : '도전장을 보내지 못했어요.'; finishView(); });
   } else if(g.mode === 'chal'){
-    c.db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: N, guestMs: g.ms, status: 'done' }).catch(function(){});
+    c.db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: gN(), guestMs: g.ms, guestOk: g.ok, status: 'done' }).catch(function(){});
   }
   finishView();
 }
 function finishView(){ if(C().page() === 'duel-play') C().renderOv(); }
 function resultHTML(){
-  var g = D.G, h = '<div class="kgo-card" style="text-align:center"><p class="kgd-final">' + g.score + ' / ' + N + '</p>';
+  var g = D.G, n = gN(), h = '<div class="kgo-card" style="text-align:center"><p class="kgd-final">' + g.score + '점</p><p class="kgo-sub">' + n + '문제 가운데 ' + g.ok + '개를 맞혔어요</p>';
   if(g.mode === 'chal' && g.role === 'host') h += '<p class="kgo-sub">' + (g.sent ? esc(g.op.nick) + ' 님에게 도전장을 보냈어요. 친구가 풀면 내 대결 기록에 결과가 나와요.' : g.sendErr ? esc(g.sendErr) : '도전장을 보내는 중…') + '</p>';
   else {
-    var opDone = g.mode === 'chal' ? true : g.opAt >= N, os = g.mode === 'chal' ? g.hostScore : g.opScore, om = g.mode === 'chal' ? g.hostMs : g.opMs;
-    if(!opDone) h += '<p class="kgo-sub">' + esc(g.op.nick) + ' 님이 아직 풀고 있어요. ' + g.opAt + '/' + N + ' · ' + g.opScore + '점</p>';
+    var opDone = g.mode === 'chal' ? true : g.opAt >= n, os = g.mode === 'chal' ? g.hostScore : g.opScore, om = g.mode === 'chal' ? g.hostMs : g.opMs, ook = g.mode === 'chal' ? g.hostOk : g.opOk;
+    if(!opDone) h += '<p class="kgo-sub">' + esc(g.op.nick) + ' 님이 아직 풀고 있어요. ' + g.opAt + '/' + n + ' · ' + g.opScore + '점</p>';
     else {
       var w = g.score > os || (g.score === os && g.ms < om) ? '이겼어요!' : g.score < os || (g.score === os && g.ms > om) ? '아쉽게 졌어요' : '비겼어요';
-      h += '<p class="kgo-big">' + w + '</p><p class="kgo-sub">' + esc(g.op.nick) + ' 님 ' + os + '개 · 나 ' + g.score + '개' + (g.score === os ? ' (걸린 시간으로 정함)' : '') + '</p>';
+      h += '<p class="kgo-big">' + w + '</p><p class="kgo-sub">' + esc(g.op.nick) + ' 님 ' + os + '점' + (ook != null ? '(' + ook + '개)' : '') + ' · 나 ' + g.score + '점(' + g.ok + '개)' + (g.score === os ? ' · 점수가 같아 걸린 시간으로 정함' : '') + '</p>';
     }
   }
   h += '<div class="kgd-dots">' + g.ans.map(function(a){ return '<i class="' + (a ? 'ok' : 'no') + '"></i>'; }).join('') + '</div>';
@@ -308,9 +341,10 @@ document.addEventListener('kgo-close-duel-play', function(){
   var g = D.G; if(!g) return;
   if(!g.done){
     /* 중간에 나가면 남은 문제는 틀린 것으로 */
-    clearTimeout(qTimer); while(g.ans.length < N) g.ans.push(0); g.i = N - 1; g.done = true;
-    if(g.mode === 'live'){ var u = {}; u[g.role + 'Score'] = g.score; u[g.role + 'At'] = N; u[g.role + 'Ms'] = g.ms + 60000; C().db.doc(col() + '/' + g.id).update(u).catch(function(){}); }
-    else if(g.role === 'guest') C().db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: N, guestMs: g.ms + 60000, status: 'done' }).catch(function(){});
+    var n = g.qs.length;
+    clearTimeout(qTimer); while(g.ans.length < n) g.ans.push(0); g.i = n - 1; g.done = true;
+    if(g.mode === 'live'){ var u = {}; u[g.role + 'Score'] = g.score; u[g.role + 'At'] = n; u[g.role + 'Ms'] = g.ms + 60000; u[g.role + 'Ok'] = g.ok; C().db.doc(col() + '/' + g.id).update(u).catch(function(){}); }
+    else if(g.role === 'guest') C().db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: n, guestMs: g.ms + 60000, guestOk: g.ok, status: 'done' }).catch(function(){});
   }
   unwatch(); D.G = null; setTimeout(loadLists, 500);
 });
@@ -354,7 +388,7 @@ function gamesInject(){
   if(ht === '미니게임'){ h1.textContent = '게임'; h1.setAttribute('data-kgd-h', '1'); } /* 위에 대결이 오니 화면 제목은 '게임', 아래 묶음 이름이 '미니게임' */
   var n = (D.inbox || []).length, box = ph.querySelector('.kgd-games');
   if(box && box.getAttribute('data-n') === String(n)) return;
-  var html = '<p class="kgd-gh">친구와 대결</p><div class="kgd-gg">' + gCard('live', '실시간 대결', '친구와 같은 10문제를 동시에 풀어요') + gCard('chal', '도전장 대결', '먼저 풀고 친구가 7일 안에 겨뤄요') + '</div>' +
+  var html = '<p class="kgd-gh">친구와 대결</p><div class="kgd-gg">' + gCard('live', '실시간 대결', '친구와 같은 ' + N_LIVE + '문제를 동시에 풀어요') + gCard('chal', '도전장 대결', '먼저 ' + N_CHAL + '문제를 풀고 친구가 7일 안에 겨뤄요') + '</div>' +
     (n ? '<button type="button" class="kgd-gin" data-kgd="g-open" data-v="">받은 대결 신청 ' + n + '개 보기</button>' : '') +
     '<p class="kgd-gh kgd-gh2">미니게임</p>';
   if(!box){ box = document.createElement('div'); box.className = 'kgd-games'; var head = h1.parentNode; if(head && head.parentNode === ph) ph.insertBefore(box, head.nextSibling); else ph.insertBefore(box, ph.firstChild); }
