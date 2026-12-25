@@ -350,7 +350,8 @@ function gCard(m, t, sub){ return '<button type="button" class="kgd-gc kgd-gc-' 
 function gamesInject(){
   var sk = document.getElementById('sk'); if(!sk) return;
   var ph = sk.querySelector('.sk-ph'); if(!ph) return;
-  var h1 = ph.querySelector('h1'); if(!h1 || h1.textContent.trim() !== '미니게임'){ return; }
+  var h1 = ph.querySelector('h1'); if(!h1) return; var ht = h1.textContent.trim(); if(ht !== '미니게임' && !(ht === '게임' && h1.getAttribute('data-kgd-h'))) return;
+  if(ht === '미니게임'){ h1.textContent = '게임'; h1.setAttribute('data-kgd-h', '1'); } /* 위에 대결이 오니 화면 제목은 '게임', 아래 묶음 이름이 '미니게임' */
   var n = (D.inbox || []).length, box = ph.querySelector('.kgd-games');
   if(box && box.getAttribute('data-n') === String(n)) return;
   var html = '<p class="kgd-gh">친구와 대결</p><div class="kgd-gg">' + gCard('live', '실시간 대결', '친구와 같은 10문제를 동시에 풀어요') + gCard('chal', '도전장 대결', '먼저 풀고 친구가 7일 안에 겨뤄요') + '</div>' +
