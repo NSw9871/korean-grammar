@@ -438,8 +438,8 @@ function sfxBlip(f1, f2, at, dur, peak, type){
 }
 var SFXN = { G4: 392, C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, A6: 1760, C7: 2093 };
 var SFX_LIB = {
-  tick: function(){ sfxBlip(1400, 900, 0, .06, .16); },
-  place: function(){ sfxBlip(620, 300, 0, .07, .38); sfxBlip(1250, 700, .005, .035, .1, "triangle"); sfxSpark(0, .03, .08, 3500); },
+  tick: function(){ sfxBlip(1400, 900, 0, .07, .45); },
+  place: function(){ sfxBlip(620, 300, 0, .09, .8); sfxBlip(1250, 700, .005, .05, .25, "triangle"); sfxSpark(0, .04, .15, 3500); },
   right: function(){ sfxBell(SFXN.G5, 0, .45, .26); sfxBell(SFXN.C6, .075, .55, .28); sfxBell(SFXN.E6, .15, .8, .3); sfxSpark(.15, .25, .07); sfxSpark(.24, .3, .05, 9000); },
   wrong: function(){ sfxHorn(311.13, 0, .2, .2); sfxHorn(233.08, .17, .34, .22); sfxBlip(140, 90, .17, .3, .25, "sine"); },
   streak: function(){ [SFXN.C6, SFXN.E6, SFXN.G6, SFXN.C7].forEach(function(f, i){ sfxBell(f, i * .065, .7, .2); }); sfxSpark(.2, .5, .09); sfxSpark(.3, .6, .06, 10000); },
