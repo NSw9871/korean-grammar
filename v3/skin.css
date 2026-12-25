@@ -138,3 +138,14 @@ html[data-sk] .tt-fab{bottom:auto;top:120px;left:auto;right:12px}
 #sk .sk-hl{background:linear-gradient(transparent 58%,#FFE58A 58%) no-repeat 0 0/0% 100%;transition:background-size .7s ease}
 #sk .sk-hl.go{background-size:100% 100%}
 html[data-calm] .sk-combo{animation:none;opacity:0}
+/* 채점 움직임: 2차 베타와 같게 */
+#sk .sk-fbs{animation:sk-up2 .34s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes sk-up2{from{transform:translate(-50%,105%)}to{transform:translate(-50%,0)}}
+#sk .sk-caret{display:inline-block;width:2px;height:1em;background:currentColor;vertical-align:-2px;margin-left:2px;animation:sk-blink .8s steps(1) infinite}
+@keyframes sk-blink{50%{opacity:0}}
+#sk .sk-react{display:block;margin-top:6px;font-size:13px;font-weight:800}
+#sk .sk-react.ok{color:#3f9a12}#sk .sk-react.bad{color:#b5303a}
+html[data-calm] #sk .sk-fbs,html[data-calm] #sk .sk-caret{animation:none!important}
+@media (prefers-reduced-motion:reduce){#sk .sk-fbs,#sk .sk-caret{animation:none!important}}
+html[data-calm] #sk .sk-hl{transition:none;background-size:100% 100%}
+@media (prefers-reduced-motion:reduce){#sk .sk-hl{transition:none;background-size:100% 100%}}

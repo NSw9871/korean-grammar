@@ -330,7 +330,7 @@ function quizView(){
           if(v >= 0){
             var bg = '#6B5BEF', sh = '#4F3FD0';
             if(last){ var ok = String(it.chips[v]).trim() === String(it.a[idx]).trim(); bg = ok ? '#18B47B' : '#E5484D'; sh = ok ? '#0F8A5C' : '#B8353A'; }
-            out += '<button type="button" class="sk-slot"' + (last ? ' disabled' : ' data-act="slot" data-i="' + idx + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:44px;padding:0 12px;margin:0 4px;vertical-align:middle;border:0;border-radius:12px;background:' + bg + ';color:#fff;font:inherit;font-weight:900;box-shadow:0 3px 0 ' + sh + ';animation:sk-pop .25s">' + E(it.chips[v]) + '</button>';
+            out += '<button type="button" class="sk-slot' + (last && bg === '#E5484D' ? ' sk-no' : '') + '" data-si="' + idx + '"' + (last ? ' disabled' : ' data-act="slot" data-i="' + idx + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:44px;padding:0 12px;margin:0 4px;vertical-align:middle;border:0;border-radius:12px;background:' + bg + ';color:#fff;font:inherit;font-weight:900;box-shadow:0 3px 0 ' + sh + '">' + E(it.chips[v]) + '</button>';
           } else out += '<span class="sk-slot" role="img" aria-label="빈칸 ' + (idx + 1) + '" style="display:inline-flex;min-width:64px;height:44px;margin:0 4px;vertical-align:middle;border-radius:12px;border:2px dashed #C9C2F7;background:#F8F7FF"></span>';
         }
       });
@@ -352,7 +352,7 @@ function quizView(){
     var tray = d3.placed.map(function(ci, p){
       var bg = '#6B5BEF', sh = '#4F3FD0';
       if(last){ var ok = ci === it.answer[p]; bg = ok ? '#18B47B' : '#E5484D'; sh = ok ? '#0F8A5C' : '#B8353A'; }
-      return '<button type="button"' + (last ? ' disabled' : ' data-act="oplace" data-p="' + p + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:48px;padding:0 14px;border:0;border-radius:14px;background:' + bg + ';color:#fff;font:inherit;font-size:18px;font-weight:700;box-shadow:0 3px 0 ' + sh + ';animation:sk-pop .25s">' + E(it.cards[ci]) + '</button>';
+      return '<button type="button"' + (last && bg === '#E5484D' ? ' class="sk-no"' : '') + ' data-tp="' + p + '"' + (last ? ' disabled' : ' data-act="oplace" data-p="' + p + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:48px;padding:0 14px;border:0;border-radius:14px;background:' + bg + ';color:#fff;font:inherit;font-size:18px;font-weight:700;box-shadow:0 3px 0 ' + sh + '">' + E(it.cards[ci]) + '</button>';
     }).join('');
     for(var e = d3.placed.length; e < it.answer.length; e++) tray += '<span style="display:inline-block;width:58px;height:48px;border-radius:14px;border:2px dashed #C9C2F7;background:#F8F7FF"></span>';
     h += bubble(it.q) + card((it.cond ? '<p class="sk-lbl" style="display:flex;justify-content:space-between"><span>조건</span><span>' + run.draft.placed.length + ' / ' + it.answer.length + '</span></p><p style="margin-top:6px;font-size:15px;font-weight:700;color:#3B2DB8;background:#F4F2FF;border-radius:12px;padding:10px 12px">' + E(it.cond) + '</p>' : '') + '<div class="sk-tray" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:' + (it.cond ? 16 : 0) + 'px;padding:14px 0 16px;border-bottom:2px solid #ECEDF3;min-height:80px">' + tray + '</div>', 'padding:18px');
@@ -379,7 +379,8 @@ function quizView(){
         } else if(!last && c[5]) st = 'background:#F4F2FF;border:2px solid #6B5BEF;box-shadow:0 3px 0 #6B5BEF';
         else if(c[4] !== null){ var pc = PAST[c[4] % PAST.length]; st = 'background:' + pc[0] + ';border:2px solid ' + pc[1]; }
         var mk = ''; if(last && c[4] !== null){ var ok2 = it.pairs[d4.map[c[4]]][1] === it.pairs[c[4]][1]; mk = '<span aria-hidden="true" style="position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:50%;background:' + (ok2 ? '#18B47B' : '#E5484D') + ';color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center">' + (ok2 ? '✓' : '✕') + '</span><span class="sk-sr"> · ' + (ok2 ? '맞게 이음' : '틀리게 이음') + '</span>'; }
-        cells += '<button type="button"' + (last ? ' disabled' : ' data-act="' + c[0] + '" ' + c[1] + '="' + c[2] + '"') + ' aria-pressed="' + (!!c[5]) + '" style="position:relative;min-height:64px;border-radius:18px;font:inherit;font-size:16px;font-weight:500;color:#1E2030;padding:6px 10px;line-height:1.35;' + st + '">' + c[3] + mk + '</button>';
+        var mcls = ''; if(last && c[4] !== null) mcls = it.pairs[d4.map[c[4]]][1] === it.pairs[c[4]][1] ? ' class="sk-mok"' : ' class="sk-no"';
+        cells += '<button type="button"' + mcls + (last ? ' disabled' : ' data-act="' + c[0] + '" ' + c[1] + '="' + c[2] + '"') + ' aria-pressed="' + (!!c[5]) + '" style="position:relative;min-height:64px;border-radius:18px;font:inherit;font-size:16px;font-weight:500;color:#1E2030;padding:6px 10px;line-height:1.35;' + st + '">' + c[3] + mk + '</button>';
       });
     });
     var np = Object.keys(d4.map).filter(function(k){ return d4.map[k] !== undefined; }).length, allp = np === it.pairs.length;
@@ -401,7 +402,7 @@ function quizView(){
     } else {
       var c5 = d5.cards[d5.idx] || {}, fl = SK.flash, plh = stkPh(c5), left5 = d5.cards.length - d5.idx;
       h += '<div style="display:flex;justify-content:center;gap:5px;padding:14px 18px 0" aria-hidden="true">' + d5.cards.map(function(_, j){ var r = d5.results[j]; return '<i style="width:' + (j === d5.idx ? 18 : 8) + 'px;height:8px;border-radius:99px;background:' + (r ? (r.ok ? '#18B47B' : '#E5484D') : j === d5.idx ? '#6B5BEF' : '#DCDDE6') + '"></i>'; }).join('') + '</div>';
-      h += '<div style="position:relative;height:250px;margin:16px 34px 0"><div style="position:absolute;left:24px;right:24px;top:28px;bottom:-16px;border-radius:26px;background:#DCD6FF;' + (left5 < 3 ? 'display:none' : '') + '"></div><div style="position:absolute;left:12px;right:12px;top:14px;bottom:-8px;border-radius:26px;background:#EAE6FF;' + (left5 < 2 ? 'display:none' : '') + '"></div>' +
+      h += '<div style="position:relative;height:250px;margin:16px 34px 0"><div class="sk-under" style="position:absolute;left:24px;right:24px;top:28px;bottom:-16px;border-radius:26px;background:#DCD6FF;' + (left5 < 3 ? 'display:none' : '') + '"></div><div class="sk-under" style="position:absolute;left:12px;right:12px;top:14px;bottom:-8px;border-radius:26px;background:#EAE6FF;' + (left5 < 2 ? 'display:none' : '') + '"></div>' +
         '<div class="sk-card sk-stkcard' + (fl === false ? ' sk-shake' : '') + '" style="position:absolute;inset:0;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px solid ' + (fl === true ? '#18B47B' : fl === false ? '#E5484D' : '#E3E0F7') + ';' + (fl == null ? 'animation:sk-slideIn .3s' : '') + '"><span class="sk-lbl" style="position:absolute;top:16px;right:18px">' + (d5.idx + 1) + ' / ' + d5.cards.length + '</span><span class="sk-lbl" style="position:absolute;top:16px;left:18px;color:#0B7A51">맞힘 ' + d5.results.filter(function(r){ return r.ok; }).length + '</span><span class="sk-lbl">' + E(it.prompt || '이 단어의 품사는?') + '</span><p style="font-size:' + (plh ? 24 : 46) + 'px;font-weight:900;color:#3B2DB8;text-align:center;padding:0 14px;line-height:1.3">' + (plh ? Rt(c5.ex) : E(c5.word)) + '</p>' + (plh ? '' : '<p style="font-size:18px;text-align:center;padding:0 12px">' + Rt(c5.ex || '') + '</p>') +
         (fl != null ? '<p style="font-size:14px;font-weight:900;color:' + (fl ? '#0B7A51' : '#A52A30') + '">' + (fl ? '맞았어요!' : '정답은 ' + E(c5.pos)) + '</p>' : '') + '</div></div>';
       h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:34px 18px 0">' + (it.options || []).map(function(o, i){
@@ -423,7 +424,7 @@ function quizView(){
     });
     if(!last && !ready){
       var nx = lines[step + 1], meNext = nx && nx.who === 'me', nsrc = nx ? artOf(cast && cast[nx.who] ? cast[nx.who] : (meNext ? 'student' : 'hajun')) : P('hajun');
-      h += '<div data-sk="dnext" role="button" tabindex="0" aria-label="다음 대사 보기" style="display:flex;align-items:center;gap:8px;cursor:pointer;' + (meNext ? 'justify-content:flex-end' : '') + '">' + (meNext ? '' : face(nsrc, 40)) + '<div class="sk-bub sk-typing" style="padding:14px 16px;display:flex;gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:#B6B9C8;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#C9CBD6;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#DCDDE6;display:block"></i></div>' + (meNext ? face(nsrc, 40) : '') + '</div>';
+      h += '<div aria-hidden="true" style="display:flex;align-items:center;gap:8px;' + (meNext ? 'justify-content:flex-end' : '') + '">' + (meNext ? '' : face(nsrc, 40)) + '<div class="sk-bub sk-typing" style="padding:14px 16px;display:flex;gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:#B6B9C8;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#C9CBD6;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#DCDDE6;display:block"></i></div>' + (meNext ? face(nsrc, 40) : '') + '</div>';
     }
     h += '</div>';
     if(!last && !ready) h += '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button type="button" class="sk-btn sk-b-pri" data-sk="dnext" style="flex:1">다음 대사</button></div>';
@@ -525,13 +526,13 @@ function resultView(){
   var mood = stopped ? (run.reason === 'hearts' ? 'sad' : 'talk') : pct === 100 ? 'cheer' : pct >= 80 ? 'joy' : pct < 50 ? 'sad' : 'talk';
   var conf = [[40, 70, 10, '#FFC531'], [330, 90, 12, '#6B5BEF'], [70, 200, 8, '#F0565B'], [318, 220, 10, '#18B47B'], [190, 50, 8, '#2D9CDB'], [110, 120, 14, '#C9C1FF'], [285, 150, 7, '#FFC531']];
   var h = '<div class="sk-ph sk-scr" style="align-items:center;overflow:hidden;padding-bottom:40px">' + (!stopped && pct >= 70 ? conf.map(function(q, i){ return '<i aria-hidden="true" style="position:absolute;left:' + (q[0] / 390 * 100) + '%;top:' + q[1] + 'px;width:' + q[2] + 'px;height:' + q[2] + 'px;border-radius:3px;background:' + q[3] + ';transform:rotate(25deg);animation:sk-pop .5s ' + (i * 0.06).toFixed(2) + 's both"></i>'; }).join('') : '');
-  h += '<div style="position:relative;margin-top:60px;width:170px;height:170px;border-radius:50%;background:#EEEBFF;display:flex;align-items:center;justify-content:center;animation:sk-pop .45s">' + (avHTML ? '<div class="sk-av" style="width:146px;height:146px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #fff;display:flex;align-items:flex-end;justify-content:center">' + avHTML + '</div>' : face(P(who, mood, 'full'), 146, 'object-position:50% 8%')) + '<span style="position:absolute;right:-6px;bottom:6px;background:#FFC531;color:#5A3A00;font-weight:900;border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 #E0A100">' + pct + '점</span></div>';
+  h += '<div class="sk-rhero" style="position:relative;margin-top:60px;width:170px;height:170px;border-radius:50%;background:#EEEBFF;display:flex;align-items:center;justify-content:center;animation:sk-pop .45s">' + (avHTML ? '<div class="sk-av" style="width:146px;height:146px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #fff;display:flex;align-items:flex-end;justify-content:center">' + avHTML + '</div>' : face(P(who, mood, 'full'), 146, 'object-position:50% 8%')) + '<span style="position:absolute;right:-6px;bottom:6px;background:#FFC531;color:#5A3A00;font-weight:900;border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 #E0A100">' + pct + '점</span></div>';
   h += '<div style="display:flex;gap:6px;margin-top:20px" aria-label="별 ' + stars + '개">' + [0, 1, 2].map(function(i){ var s = IC(i === 1 ? 73 : 72); if(i >= stars) s = IC(74).replace(i === 1 ? 'width="40" height="40"' : 'x', i === 1 ? 'width="46" height="46"' : 'x'); return '<span style="animation:sk-pop .4s ' + (0.3 + i * 0.15) + 's both">' + s + '</span>'; }).join('') + '</div>';
   h += '<h1 style="font-size:28px;font-weight:900;margin-top:10px">' + E(title) + '</h1><p class="sk-sub" style="margin-top:4px;font-size:14px;text-align:center;padding:0 20px">' + E(cName(tp)) + ' · ' + E(stLabel(m)) + ' · ' + run.round + '회차 · 정답 ' + run.correct + '/' + answeredN + '</p>';
   var secs = Math.max(0, Math.floor(((run.endedAt || Date.now()) - (run.startedAt || Date.now())) / 1000));
   var earned = (run.gain || 0) + (run.bonus || 0) + (run.questExtra || 0);
   h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;padding:22px 18px 0">' + [[75, '#FFF4D6', '#9D6700', '얻은 XP', earned], [76, '#E4F1FB', '#1E6FA8', '정답률', pct + '%'], [69, '#E7F8F0', '#0B7A51', '걸린 시간', Math.floor(secs / 60) + ':' + pad2(secs % 60)]].map(function(x){
-    return '<div style="background:#fff;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 1px 2px rgba(30,32,48,.05),0 6px 16px rgba(30,32,48,.05)"><span style="width:34px;height:34px;border-radius:11px;background:' + x[1] + ';color:' + x[2] + ';display:inline-flex;align-items:center;justify-content:center">' + IC(x[0]) + '</span><p style="font-size:12px;color:#5F6375;margin-top:6px">' + x[3] + '</p><p class="sk-cu" style="font-size:22px;font-weight:900;color:' + x[2] + '">' + x[4] + '</p></div>';
+    return '<div class="sk-rt" style="background:#fff;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 1px 2px rgba(30,32,48,.05),0 6px 16px rgba(30,32,48,.05)"><span style="width:34px;height:34px;border-radius:11px;background:' + x[1] + ';color:' + x[2] + ';display:inline-flex;align-items:center;justify-content:center">' + IC(x[0]) + '</span><p style="font-size:12px;color:#5F6375;margin-top:6px">' + x[3] + '</p><p class="sk-cu" style="font-size:22px;font-weight:900;color:' + x[2] + '">' + x[4] + '</p></div>';
   }).join('') + '</div>';
   if(run.bonus || run.questExtra) h += '<p class="sk-sub" style="margin-top:10px;font-size:13px">' + [(run.gain ? '문항 +' + run.gain : ''), (run.bonus ? '완료 +' + run.bonus : ''), (run.questExtra ? '퀘스트 보너스 +' + run.questExtra : '')].filter(Boolean).join(' · ') + ' XP</p>';
   if(!stopped) h += '<p class="sk-sub" style="margin-top:12px">' + (run.passed ? '80점을 넘어서 통과했어요.' : '80점 이상이면 통과해서 다음 칸이 열려요.') + '</p>';
@@ -917,14 +918,29 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(!on() || calm()) return;
     var b = e.target.closest && e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"]');
     if(!b) return;
-    pf = { text: b.textContent.trim(), rect: b.getBoundingClientRect(), act: b.getAttribute('data-act'), at: Date.now() };
+    var act = b.getAttribute('data-act'), d = window.run && run.draft, ci = null;
+    try{
+      if(act === 'ocard' || act === 'chip') ci = +b.getAttribute('data-i');
+      else if(act === 'oplace') ci = d.placed[+b.getAttribute('data-p')];
+      else if(act === 'slot') ci = d.slots[+b.getAttribute('data-i')];
+    }catch(x){}
+    pf = { text: b.textContent.trim(), rect: b.getBoundingClientRect(), act: act, ci: ci, at: Date.now() };
   }, true);
   function doFly(){
     if(!pf || Date.now() - pf.at > 800) return;
     var f = pf; pf = null;
     var sel = f.act === 'ocard' ? '#sk .sk-tray [data-act="oplace"]' : f.act === 'chip' ? '#sk [data-act="slot"]' : f.act === 'oplace' ? '#sk [data-act="ocard"]' : '#sk [data-act="chip"]';
-    var target = null;
-    $$(sel).forEach(function(el){ if(el.textContent.trim() === f.text) target = el; });
+    /* 7회차 [3]: 글자가 같은 카드가 여럿이어도 엉뚱한 칸으로 날지 않게, 카드 번호로 찾기 */
+    var target = null, d = window.run && run.draft;
+    try{
+      if(f.ci !== null && f.ci !== undefined && d){
+        if(f.act === 'ocard'){ var p = d.placed.indexOf(f.ci); if(p >= 0) target = $('#sk [data-tp="' + p + '"]'); }
+        else if(f.act === 'chip'){ var si = d.slots.indexOf(f.ci); if(si >= 0) target = $('#sk [data-si="' + si + '"]'); }
+        else if(f.act === 'oplace') target = $('#sk [data-act="ocard"][data-i="' + f.ci + '"]');
+        else if(f.act === 'slot') target = $('#sk [data-act="chip"][data-i="' + f.ci + '"]');
+      }
+    }catch(x){}
+    if(!target) $$(sel).forEach(function(el){ if(!target && el.textContent.trim() === f.text) target = el; });
     if(!target) return;
     var tr = target.getBoundingClientRect();
     if(f.act === 'chip'){
@@ -968,6 +984,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   function doStackRise(){
     if(!stk || Date.now() - stk > 900) return; stk = null;
     var n = $('#sk .sk-stkcard'); anim(n, [{ transform: 'translateY(10px) scale(.95)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    /* 7회차: 2차 베타 fx-under-shift처럼 아래 대기 카드도 한 칸씩 올라옴 */
+    $$('#sk .sk-under').forEach(function(u, i){ anim(u, [{ transform: 'translateY(' + (8 + i * 6) + 'px) scale(.97)' }, { transform: 'none' }], { duration: 360, delay: 40 + i * 40, easing: 'cubic-bezier(.3,1.4,.5,1)' }); });
   }
 
   /* 3. 채점 뒤 반응: 맞으면 폴짝 + 꽃가루, 틀리면 흔들기, 연속 정답 */
@@ -996,6 +1014,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
         cards.forEach(function(cd, i){ anim(cd, [{ transform: 'none' }, { transform: 'translateY(-16px) scale(1.12) rotate(-4deg)', offset: .35 }, { transform: 'translateY(0) scale(.96,1.04)', offset: .6 }, { transform: 'translateY(-4px) scale(1.02)', offset: .8 }, { transform: 'none' }], { duration: 620, delay: 120 + i * 110, easing: 'cubic-bezier(.3,1.6,.5,1)' }); });
         if(cards.length) setTimeout(function(){ burst($('#sk .sk-tray')); }, 120 + cards.length * 110);
       }
+      $$('#sk .sk-mok').forEach(function(b, i){ anim(b, [{ boxShadow: '0 0 0 0 rgba(24,180,123,.55)' }, { transform: 'scale(1.05)', offset: .4 }, { boxShadow: '0 0 0 14px rgba(24,180,123,0)' }], { duration: 600, delay: i * 60, easing: 'ease-out' }); });
       if(window.run && run.streak >= 2) combo(run.streak);
     } else {
       $$('#sk .sk-no').forEach(function(b){ anim(b, [{ transform: 'none' }, { transform: 'translateX(-6px)', offset: .2 }, { transform: 'translateX(6px)', offset: .4 }, { transform: 'translateX(-3px)', offset: .6 }, { transform: 'none' }], { duration: 420 }); });
@@ -1011,8 +1030,12 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var k = key(); if(!k || window.last){ return; }
     if(shown === k) return; shown = k;
     if(calm()) return;
-    var c = $('#sk .sk-card'); anim(c, [{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    /* 2차 베타 motion.js rdin: 오른쪽 끝에서 살짝 튀며 들어옴 */
+    $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs') && !x.classList.contains('sk-fxb'); }).forEach(function(c){
+      anim(c, [{ transform: 'translateX(100%)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+    });
   }
+
 
   /* 5. 해설 첫 문장에 형광펜 */
   function doMark(){
@@ -1021,31 +1044,60 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(calm()) return;
     var tn = null, w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
     while(w.nextNode()){ if(w.currentNode.nodeValue.trim().length > 6){ tn = w.currentNode; break; } }
-    if(!tn) return;
-    var t = tn.nodeValue, m = /^(\s*)([\s\S]*?(?:다|요)\.)(?=\s|$)/.exec(t) || /^(\s*)([\s\S]*?\.)(?=\s|$)/.exec(t);
-    var lead = m ? m[1] : '', first = m ? m[2] : t;
-    if(first.length > 160) return;
-    var sp = document.createElement('span'); sp.className = 'sk-hl'; sp.textContent = first;
-    var par = tn.parentNode; if(lead) par.insertBefore(document.createTextNode(lead), tn);
-    par.insertBefore(sp, tn); tn.nodeValue = t.slice(lead.length + first.length);
-    setTimeout(function(){ sp.classList.add('go'); }, 250);
+    if(tn){
+      var t = tn.nodeValue, m = /^(\s*)([\s\S]*?(?:다|요)\.)(?=\s|$)/.exec(t) || /^(\s*)([\s\S]*?\.)(?=\s|$)/.exec(t);
+      var lead = m ? m[1] : '', first = m ? m[2] : t;
+      if(first.length <= 160){
+        var sp = document.createElement('span'); sp.className = 'sk-hl'; sp.textContent = first;
+        var par = tn.parentNode; if(lead) par.insertBefore(document.createTextNode(lead), tn);
+        par.insertBefore(sp, tn); tn.nodeValue = t.slice(lead.length + first.length);
+      }
+    }
+    /* 7회차 [5]: 2차 베타 markExp처럼 굵은 글씨·밑줄 등 강조한 말에도 차례로 형광펜 */
+    $$('.sk-hl, b, strong, mark, u', p).forEach(function(x, i){ x.classList.add('sk-hl'); setTimeout(function(){ x.classList.add('go'); }, 250 + i * 350); });
   }
 
   /* 6. 결과: 숫자 올라가기, 만점 축하 */
   var resKey = '';
-  function countUp(el, delay){
-    var raw = el.textContent, m = /^([\d,]+)(.*)$/.exec(raw); if(!m) return;
-    var to = parseInt(m[1].replace(/,/g, ''), 10), suf = m[2]; if(!(to > 0)) return;
-    el.textContent = '0' + suf;
-    setTimeout(function(){ var t0 = null; function step(ts){ if(!t0) t0 = ts; var p = Math.min(1, (ts - t0) / 700), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = v.toLocaleString('ko-KR') + suf; if(p < 1) requestAnimationFrame(step); } requestAnimationFrame(step); }, delay);
+  /* 2차 베타 fx.js countUp·doStats, motion.js perfect와 같게: 칸이 차례로 올라오고 숫자가 1.3초 동안 오르고 끝나면 통, 캐릭터 폴짝, 80점 이상 꽃가루, 100점은 크게 터지며 "완벽해요!" */
+  function countUp(el, delay, done){
+    var raw = el.textContent.trim(), m, fmt, to;
+    if((m = /^(\d+):(\d{2})$/.exec(raw))){ to = (+m[1]) * 60 + (+m[2]); fmt = function(v){ return Math.floor(v / 60) + ':' + ('0' + (v % 60)).slice(-2); }; }
+    else if((m = /^([\d,]+)(%?)$/.exec(raw))){ to = parseInt(m[1].replace(/,/g, ''), 10); var suf = m[2]; fmt = function(v){ return v.toLocaleString('ko-KR') + suf; }; }
+    else return;
+    if(!(to > 0)) return;
+    el.textContent = fmt(0);
+    setTimeout(function(){ var t0 = null; function step(ts){ if(!el.isConnected) return; if(t0 === null) t0 = ts; var p = Math.min(1, (ts - t0) / 1300); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))); if(p < 1) requestAnimationFrame(step); else { el.textContent = raw; if(done) done(); } } requestAnimationFrame(step); }, delay);
+  }
+  function party(){
+    var box = document.createElement('div'); box.className = 'rd-party'; box.setAttribute('aria-hidden', 'true');
+    var cols = ['#6B5BEF', '#FFC531', '#18B47B', '#FF8FB1', '#4FC3F7'];
+    for(var k = 0; k < 48; k++){
+      var i = document.createElement('i'), ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 200;
+      i.style.background = cols[k % 5]; if(k % 3 === 0) i.style.borderRadius = '50%';
+      i.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); i.style.setProperty('--dy', Math.sin(ang) * dist + 'px'); i.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+      i.style.animationDelay = (Math.random() * .15) + 's'; box.appendChild(i);
+    }
+    var big = document.createElement('div'); big.className = 'rd-perfect'; big.textContent = '완벽해요!'; box.appendChild(big);
+    document.body.appendChild(box);
+    setTimeout(function(){ if(box.parentNode) box.parentNode.removeChild(box); }, 2200);
   }
   function doResult(){
     var cu = $$('#sk .sk-cu'); if(!cu.length){ resKey = ''; return; }
     var k = window.run ? run.startedAt + '.' + run.round : 'x'; if(resKey === k) return; resKey = k;
     if(calm()) return;
-    cu.forEach(function(el, i){ if(/^\d/.test(el.textContent)) countUp(el, 250 + i * 150); });
+    $$('#sk .sk-rt').forEach(function(t, i){
+      t.style.opacity = '0'; t.style.transform = 'translateY(14px)';
+      setTimeout(function(){ t.style.transition = 'opacity .35s, transform .35s cubic-bezier(.3,1.5,.5,1)'; t.style.opacity = ''; t.style.transform = ''; }, 250 + i * 200);
+    });
+    cu.forEach(function(el, i){ countUp(el, 300 + i * 200, function(){ anim(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: .5 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' }); }); });
     var pct = 0; try{ var ans = run.hits.filter(function(v){ return v !== undefined; }).length || run.len; pct = Math.round(run.correct / Math.max(1, ans) * 100); }catch(e){}
-    if(pct >= 100 && run.reason === 'done') setTimeout(function(){ var h = $('#sk h1'); burst(h, 40); setTimeout(function(){ burst(h, 30); }, 260); }, 400);
+    var hero = $('#sk .sk-rhero');
+    if(hero){
+      setTimeout(function(){ anim(hero, [{ transform: 'none' }, { transform: 'translateY(-8px)', offset: .4 }, { transform: 'none' }], { duration: 550, easing: 'ease-out' }); }, 450);
+      if(pct >= 80) setTimeout(function(){ burst(hero); }, 1300);
+    }
+    if(pct >= 100 && run.reason === 'done') setTimeout(party, 350);
   }
 
 
@@ -1060,6 +1112,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var firstTime = dlgSeen < 0;
     dlgSeen = maxK;
     if(calm() || !fresh.length) return;
+    var itd = null; try{ itd = currentItem(); }catch(x){}
+    if(firstTime && (window.last || (itd && typeof dialogReady === 'function' && dialogReady(itd)))) return; /* 7회차 [4]: 이미 다 열린 대화는 다시 천천히 보이지 않게 */
     if(firstTime) fresh = fresh.slice(1); /* 처음 화면: 첫 줄은 바로, 나머지는 차례로 */
     var later = $$('#sk .sk-dlq, #sk .sk-dlq ~ *').filter(function(x){ return !x.classList.contains('sk-fxb') || x.querySelector('[data-act="answer"]'); });
     var tail = $('#sk [data-sk="dnext"].sk-btn');
@@ -1076,6 +1130,54 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     dlgTimers.push(setTimeout(function(){ later.forEach(function(x){ if(x.isConnected) x.style.visibility = ''; }); if(tail && tail.isConnected) tail.disabled = false; }, 60 + fresh.length * 750 - 400));
   }
 
+
+  /* 8. 채점 움직임을 2차 베타와 같게 (fx.js react·doSheet, motion.js afterGrade·slideIn·slideOutBeforeAdvance)
+     - 질문하는 캐릭터 말풍선: 새 문제마다 글자가 하나씩 써지고(2초 안), 채점 뒤 한마디가 붙음
+     - 채점 판: 아래에서 살짝 튀어 오르며 올라옴
+     - 계속하기: 지금 문제 카드가 왼쪽으로 빠지고 채점 판이 내려간 뒤 다음 문제 */
+  var OK_LINES = ['와, 정확해! 🎉', '딱 맞혔어!', '좋아, 그거야!', '역시! 잘 봤어.'];
+  var BAD_LINES = ['아깝다… 다시 볼까?', '괜찮아, 해설을 같이 보자.', '음, 한 번 더 살펴보자.'];
+  var typedKey = '', typer = null, saidKey = '';
+  function askBub(){ var b = $('#sk .sk-ph > div > .sk-bub'); return b && !b.closest('.sk-dl') ? b : null; }
+  function doType(){
+    var k = key(); if(!k || window.last) return;
+    if(typedKey === k) return; typedKey = k;
+    var q = askBub(); if(!q || calm()) return;
+    clearInterval(typer);
+    var html = q.innerHTML, text = q.textContent, i = 0, step = Math.max(1, Math.ceil(text.length / 40));
+    q.setAttribute('aria-label', text);
+    q.innerHTML = '<span class="sk-tt"></span><span class="sk-caret" aria-hidden="true"></span>';
+    var tt = q.querySelector('.sk-tt');
+    typer = setInterval(function(){
+      if(!q.isConnected){ clearInterval(typer); return; }
+      i += step; tt.textContent = text.slice(0, i);
+      if(i >= text.length){ clearInterval(typer); q.innerHTML = html; q.removeAttribute('aria-label'); }
+    }, 55);
+  }
+  function doSay(){
+    var L = window.last, k = key();
+    if(!L || !k) return;
+    var q = askBub(); if(!q || q.querySelector('.sk-react')) return;
+    if(saidKey !== k){ saidKey = k; saidLine = (L.correct ? OK_LINES : BAD_LINES)[Math.floor(Math.random() * (L.correct ? OK_LINES : BAD_LINES).length)]; }
+    var r = document.createElement('span'); r.className = 'sk-react ' + (L.correct ? 'ok' : 'bad'); r.textContent = saidLine;
+    q.appendChild(r);
+  }
+  var saidLine = '';
+  var leaving = false;
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="continue"]') : null;
+    if(!b || calm() || b.__skGo) return;
+    if(leaving){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    var cards = $$('#sk .sk-ph > *').filter(function(x, i){ return i > 1 && !x.classList.contains('sk-fbs'); });
+    var fb = $('#sk .sk-fbs');
+    if(!cards.length) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    leaving = true;
+    cards.forEach(function(c){ anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-40%)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }); });
+    if(fb) anim(fb, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,110%)' }], { duration: 250, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(function(){ leaving = false; b.__skGo = true; try{ b.click(); }catch(x){} b.__skGo = false; }, 270);
+  }, true);
+
   function after(){
     if(!on()) return;
     try{ doFly(); }catch(e){}
@@ -1085,6 +1187,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     try{ doMark(); }catch(e){}
     try{ doResult(); }catch(e){}
     try{ doDialog(); }catch(e){}
+    try{ doType(); }catch(e){}
+    try{ doSay(); }catch(e){}
   }
   var mo = null;
   function watch(){
