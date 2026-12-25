@@ -642,7 +642,7 @@ function settingsView(){
   }).join('') + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
   var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
-  h += sgroup('소리와 진동', [srow('효과음', '맞히거나 틀리면 소리가 나요', tog('sound', sound, '효과음')), srow('진동', '휴대폰에서 채점할 때 짧게 울려요', tog('vib', rdGet('vib', '1') === '1', '진동'))]);
+  h += sgroup('소리와 진동', [srow('효과음', '맞히거나 틀리면 소리가 나요', tog('sound', sound, '효과음')), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동'))]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), srow('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', true, '새 디자인'))]);
   h += sgroup('학습', [srow('모든 단계 바로 열기', '점검할 때 순서와 상관없이 열어요', tog('', allOpen(), '모든 단계 바로 열기', 'data-act="toggle-allopen"'))]);
   h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
@@ -1386,6 +1386,16 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     }
   }, true);
 
+  /* Nam 12-25: 터치 진동 — 카드 놓기·버튼 누르기에 아주 짧게 (채점 진동은 redesign.js가 따로 함). 설정의 '진동'을 끄면 안 울림. 아이폰 브라우저는 navigator.vibrate가 없어 조용히 넘어감 */
+  function vibOn(){ try{ return localStorage.getItem('kgchk_v3.v1.rd.vib') !== '0'; }catch(e){ return true; } }
+  function buzz(ms){ try{ if(vibOn() && navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+  document.addEventListener('click', function(e){
+    if(!on() || !e.target || !e.target.closest) return;
+    var c = e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"],#sk [data-act="mleft"],#sk [data-act="mright"]');
+    if(c){ buzz(12); return; }
+    var b = e.target.closest('#sk button,#sk [role="button"],.skx-go');
+    if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') buzz(8);
+  }, true);
   function dropRings(){ $$('.skx-ring').forEach(drop); }
   window.addEventListener('scroll', function(){ if(document.querySelector('.skx-ring')) dropRings(); }, { passive: true, capture: true });
   function after(){
