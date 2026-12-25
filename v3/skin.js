@@ -645,9 +645,14 @@ function settingsView(){
     var on = vlv === v;
     return '<button type="button" data-skvib="' + v + '" aria-pressed="' + on + '" aria-label="진동 길이 0.' + v + '초" style="min-width:38px;height:34px;padding:0 4px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:14px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">0.' + v + '</button>';
   }).join('') + '</div>';
+  var slv = rdGet('sfxLv', '3');
+  var sseg = '<div role="group" aria-label="효과음 크기" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + ['1', '2', '3', '4', '5'].map(function(v){
+    var on = slv === v;
+    return '<button type="button" data-sksfx="' + v + '" aria-pressed="' + on + '" aria-label="효과음 크기 ' + v + '단계" style="min-width:38px;height:34px;padding:0 4px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:14px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + v + '</button>';
+  }).join('') + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
   var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
-  h += sgroup('소리와 진동', [srow('효과음', '맞히거나 틀리면 소리가 나요', tog('sound', sound, '효과음')), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 고르면 한 번 울려 줘요', vseg)]);
+  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('효과음 크기', '1이 가장 작고 5가 가장 커요. 고르면 한 번 들려 줘요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 고르면 한 번 울려 줘요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), srow('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', true, '새 디자인'))]);
   h += sgroup('학습', [srow('모든 단계 바로 열기', '점검할 때 순서와 상관없이 열어요', tog('', allOpen(), '모든 단계 바로 열기', 'data-act="toggle-allopen"'))]);
   h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
@@ -1265,7 +1270,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     }
     var title = ok === 5 ? '다섯 문항 모두 맞혔어요!' : ok >= 3 ? '잘하고 있어요!' : '조금만 더 힘내요!';
     var ro = ovOpen('<p class="skx-kick">' + r.i + ' / ' + r.len + ' 문항</p><h2 class="skx-h">' + title + '</h2><p class="skx-sub">방금 푼 다섯 문항이에요 · ' + ok + '개 맞힘</p><ul class="skx-list">' + rows.join('') + '</ul>', null, '다섯 문항 정리');
-    if(ro){ var rg = ro.querySelector('.skx-go'); if(rg) rg.classList.add('grn'); }
+    if(ro){ var rg = ro.querySelector('.skx-go'); if(rg) rg.classList.add('grn'); sfxP('recap'); }
   }
 
   /* 9-2. 연속 정답에 따라 진행 막대 색 바꾸기 */
@@ -1303,8 +1308,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     setTimeout(function(){ if(ok4()) tg.slice(0, 4).filter(function(x){ return x.isConnected; }).forEach(shine); }, 140);
     /* 9-4. 한 판을 다 맞히면 마지막 문항에 '완벽해요' 도장, 5개 연속마다 큰 표시 */
     if(r && r.i === r.len - 1 && r.correct === r.len) setTimeout(function(){ if(ok4()) stamp('완벽해요!', 'pf'); }, 250);
-    else if(r && r.streak >= 5 && r.streak % 5 === 0) setTimeout(function(){ if(ok4()) stamp(r.streak + '개 연속 정답!', 'cb'); }, 250);
-    else { var itm = null; try{ itm = currentItem(); }catch(e){} if(itm && itm.type === 'match') setTimeout(function(){ if(ok4()) stamp('완벽해요!', 'pf'); }, 250); }
+    else if(r && r.streak >= 5 && r.streak % 5 === 0) setTimeout(function(){ if(ok4()){ stamp(r.streak + '개 연속 정답!', 'cb'); sfxP('streak'); } }, 250);
+    else { var itm = null; try{ itm = currentItem(); }catch(e){} if(itm && itm.type === 'match') setTimeout(function(){ if(ok4()){ stamp('완벽해요!', 'pf'); sfxP('streak'); } }, 250); }
   }
 
   /* 9-5. 끝난 뒤 화면: 완료 화면 → 점수 → 진도·기록 화면 → 다음 */
@@ -1344,14 +1349,16 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(calm()) return;
     setTimeout(function(){
       if(!window.state || state.view !== 'map') return;
+      var rung = 0;
       ids.forEach(function(id){
         var n = $('#sk [data-act="open-stage"][data-id="' + id + '"]'); if(!n || !document.body) return;
         var r = n.getBoundingClientRect(); if(r.width < 10 || r.bottom < 0 || r.top > window.innerHeight) return;
         var g = document.createElement('div'); g.className = 'skx-ring'; g.setAttribute('aria-hidden', 'true');
         var sz = Math.max(r.width, r.height) + 16;
         g.style.left = (r.left + r.width / 2 - sz / 2) + 'px'; g.style.top = (r.top + r.height / 2 - sz / 2) + 'px'; g.style.width = sz + 'px'; g.style.height = sz + 'px';
-        document.body.appendChild(g); setTimeout(function(){ drop(g); }, 2000);
+        document.body.appendChild(g); setTimeout(function(){ drop(g); }, 2000); rung++;
       });
+      if(rung) sfxP('unlock');
     }, 450);
   }
   function doDone(){
@@ -1398,6 +1405,15 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   /* Nam 12-25 11:38: '진동 길이' 0.1~0.5초 5단계, 카드·버튼·정답 모두 고른 길이, 오답은 그 길이로 두 번 */
   function vibMs(){ return vibLv() * 100; }
   function buzz(){ try{ if(vibOn() && navigator.vibrate) navigator.vibrate(vibMs()); }catch(e){} }
+  /* Nam 12-25: 화려한 효과음 — 소리는 index.html의 KGSfx가 만들고, 여기서는 때만 알려 줌 (카드 놓기, 연속 정답, 5문항 정리, 새 단계 열림) */
+  function sfxP(n){ try{ if(window.KGSfx) window.KGSfx.play(n); }catch(e){} }
+  document.addEventListener('click', function(e){
+    var v = e.target && e.target.closest ? e.target.closest('#sk [data-sksfx]') : null; if(!v) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try{ localStorage.setItem('kgchk_v3.v1.rd.sfxLv', v.getAttribute('data-sksfx')); }catch(x){}
+    $$('#sk [data-sksfx]').forEach(function(b){ var on = b === v; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? '#fff' : 'transparent'; b.style.color = on ? '#4B3BC9' : '#686C7E'; });
+    sfxP('right'); /* 고른 크기로 한 번 들려 줌 */
+  }, true);
   window.KGVib = { lv: vibLv, on: vibOn, ms: vibMs }; /* redesign.js 채점 진동도 같은 길이를 씀 */
   document.addEventListener('click', function(e){
     var v = e.target && e.target.closest ? e.target.closest('#sk [data-skvib]') : null; if(!v) return;
@@ -1410,7 +1426,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   document.addEventListener('click', function(e){
     if(!on() || !e.target || !e.target.closest) return;
     var c = e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"],#sk [data-act="mleft"],#sk [data-act="mright"]');
-    if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true') buzz('card'); return; }
+    if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true'){ buzz('card'); sfxP('place'); } return; }
     var b = e.target.closest('#sk button,#sk [role="button"],.skx-go');
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
