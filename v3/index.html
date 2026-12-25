@@ -311,8 +311,8 @@ function tierOf(id){ var v = parseInt(store.get(K.tier(id), "0"), 10); return is
 function setTier(id, t){ if(t > tierOf(id)) store.set(K.tier(id), String(t)); }
 function isDone(id){ return tierOf(id) >= 1; }
 
-/* ---------- 하트 (5개 · 10분에 1개) ---------- */
-var HEART_MAX = 5, HEART_MS = 10 * 60 * 1000;
+/* ---------- 하트 (5개 · 5분에 1개, Nam 12-25 12:54) ---------- */
+var HEART_MAX = 5, HEART_MS = 5 * 60 * 1000;
 /* 무한 하트 링크: ?free=<만료 분>.<서명> — 링크를 만든 때부터 1시간 동안 하트가 줄지 않는다 */
 function freeSig(m){ var s = "kg2-free:" + m, h = 0x811c9dc5; for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16).slice(-6); }
 function makeFreeLink(){ var m = Math.floor((Date.now() + 60 * 60 * 1000) / 60000); return location.origin + location.pathname + "?free=" + m + "." + freeSig(m); }
@@ -367,7 +367,7 @@ function heartsChipHTML(){
   if(st.free) return '<span class="chip plain" id="heartChip" title="무한 하트 시간">♥∞ <span style="font-size:10px">' + fmtMMSS(freeLeftMs()) + '</span></span>';
   var h = ""; for(var i = 0; i < HEART_MAX; i++){ h += '<b style="opacity:' + (i < st.hearts ? 1 : .28) + '">♥</b>'; }
   var t = st.hearts < HEART_MAX ? '<span style="font-size:10px">' + fmtMMSS(heartRemainMs()) + '</span>' : '';
-  return '<span class="chip plain" id="heartChip" title="하트는 10분마다 1개 충전">' + h + t + '</span>';
+  return '<span class="chip plain" id="heartChip" title="하트는 5분마다 1개 충전">' + h + t + '</span>';
 }
 
 /* ---------- 효과음 (Web Audio · 없으면 조용히 넘어감) ----------
