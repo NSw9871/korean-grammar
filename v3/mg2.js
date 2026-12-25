@@ -145,7 +145,22 @@ var GAMES = [
   { id: "pet", name: "행운 쿠키", tag: "쓰다듬고 행운 뽑기", c: "--blu", d: "--blud", art: PETART, bg: "m2-g-pet", bc: "#2f8cff" },
   { id: "claw", name: "인형 뽑기", tag: "미션 인형을 집어라", c: "--pur", d: "--purd", art: CLAWART, bg: "m2-g-claw", bc: "#9a5cf0" }
 ];
+/* 게임 아이콘 — 받은 그림(두더지·동물 카드·하준 얼굴)으로 만든다(Nam 12-26). 지도·게임 탭·로비·시작 창이 같이 쓴다.
+   sz: 숫자(px) 또는 "100%"(감싼 상자에 맞춤) */
+function mgIcon(id, sz){
+  var v = MG_VER, I = function(src, cls){ return '<img class="' + cls + '" src="img/' + src + v + '" alt="" draggable="false">'; };
+  var body = {
+    mole: '<i class="h"></i>' + I("mg/mole_up.webp", "a"),
+    mem: '<i class="c c1">' + I("mg/cat.webp", "") + '</i><i class="c c2">' + I("mg/dog.webp", "") + '</i>',
+    relay: I("poses/hajun_joy_face.webp", "b") + I("mg/squirrel.webp", "a"),
+    pet: I("mg/squirrel.webp", "a") + '<i class="k">' + COOKIE(false) + '</i>',
+    claw: '<i class="cl"><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M20 0v10" stroke="#7a7f94" stroke-width="3"/><path d="M8 26c0-10 6-14 12-14s12 4 12 14" fill="none" stroke="#7a7f94" stroke-width="4" stroke-linecap="round"/></svg></i>' + I("mg/panda.webp", "a")
+  }[id] || "";
+  var wh = typeof sz === "number" ? "width:" + sz + "px;height:" + sz + "px" : "width:100%;height:100%";
+  return '<span class="m2ico m2ico-' + id + '" style="' + wh + '" aria-hidden="true">' + body + '</span>';
+}
 function G(id){ for(var i = 0; i < GAMES.length; i++) if(GAMES[i].id === id) return GAMES[i]; return GAMES[0]; }
+GAMES.forEach(function(g){ g.art = mgIcon(g.id, "100%"); });
 /* 게임 난이도 5단계 — 낱말은 지금 수준·주제에서, 빠르기·보기 수 등은 난이도에서 */
 var DIFF = {
   1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 40, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
@@ -679,5 +694,5 @@ function sideHTML(game, level, topic, side){
     '<span class="pchar-stars">' + starsRow(t) + '</span></button>';
 }
 var ORDER = ["mole", "mem", "relay", "pet", "claw"];
-window.MG2 = { open: open, close: close, sideHTML: sideHTML, order: ORDER, tier: tierGet, _state: S };
+window.MG2 = { open: open, close: close, sideHTML: sideHTML, order: ORDER, tier: tierGet, icon: mgIcon, _state: S };
 })();

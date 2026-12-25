@@ -56,7 +56,7 @@ function mgSpots(list){
 }
 function mgSpotAfter(g, N){ var k = MG_ORDER.indexOf(g); return k < 0 || N < 3 ? -1 : Math.min(3 * (k + 1), N) - 1; }
 function mgSpotOpenIn(list, g){
-  var at = mgSpotAfter(g, list.length); if(at < 0) return false;
+  var at = mgSpotAfter(g, list.length); if(at < 0) return list.length > 0 && list.every(function(x){ return isDone(x.id); }); /* 버튼이 3개보다 적으면 모두 깼을 때 열림 */
   if(/[?&]mgall\b/.test(location.search)) return true; /* 점검용: 기록은 바꾸지 않고 모두 열어 보기 */
   for(var i = Math.max(0, at - 2); i <= at; i++) if(!isDone(list[i].id)) return false;
   return true;
@@ -166,27 +166,34 @@ function mapView(){
     var x = Math.round(XS[i % XS.length] * KX);
     pts.push({ x: x, y: y + 33, s: s });
     if(cur && s.id === cur.id) y += 104 + 140; else y += s.sp ? 120 : 98;
-    (spots[i] || []).forEach(function(g){ pts.push({ g: g, y: y + 26, at: i }); y += 100; });
+    (spots[i] || []).forEach(function(g){ pts.push({ g: g, y: y + 29, at: i }); y += 90; });
   });
-  /* 게임 자리는 앞뒤 버튼 사이 길 위에 */
+  /* 게임 자리는 앞뒤 버튼 사이, 길 옆에(Nam 12-26: 길 위가 아니라 옆) */
+  var gside = 0;
   pts.forEach(function(p, k){
     if(!p.g) return;
-    var a = pts[k - 1], b = null;
-    for(var j = k + 1; j < pts.length; j++) if(!pts[j].g){ b = pts[j]; break; }
-    p.x = Math.round(b ? (a.x + b.x) / 2 : a.x);
+    var a = null, b = null, j;
+    for(j = k - 1; j >= 0; j--) if(!pts[j].g){ a = pts[j]; break; }
+    for(j = k + 1; j < pts.length; j++) if(!pts[j].g){ b = pts[j]; break; }
+    var mid = Math.round(b ? (a.x + b.x) / 2 : a.x), sd = mid >= MW / 2 ? -1 : 1;
+    if(pts[k - 1] && pts[k - 1].g) sd = -gside; /* 한 자리에 둘이면 반대쪽 */
+    var cx = Math.max(62, Math.min(MW - 62, mid + sd * 120));
+    if(Math.abs(cx - mid) < 84){ sd = -sd; cx = Math.max(62, Math.min(MW - 62, mid + sd * 120)); }
+    p.x = cx; gside = sd;
   });
+  var road = pts.filter(function(p){ return !p.g; });
   var H = y + 40;
-  var d = 'M ' + pts[0].x + ' ' + (pts[0].y - 50) + ' L ' + pts[0].x + ' ' + pts[0].y;
-  for(var i = 1; i < pts.length; i++){ var a = pts[i - 1], b = pts[i], my = (a.y + b.y) / 2; d += ' C ' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y; }
-  d += ' C ' + pts[pts.length - 1].x + ' ' + (pts[pts.length - 1].y + 60) + ' ' + Math.round(70 * KX) + ' ' + (H - 20) + ' ' + Math.round(50 * KX) + ' ' + (H + 40);
+  var d = 'M ' + road[0].x + ' ' + (road[0].y - 50) + ' L ' + road[0].x + ' ' + road[0].y;
+  for(var i = 1; i < road.length; i++){ var a = road[i - 1], b = road[i], my = (a.y + b.y) / 2; d += ' C ' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y; }
+  d += ' C ' + road[road.length - 1].x + ' ' + (road[road.length - 1].y + 60) + ' ' + Math.round(70 * KX) + ' ' + (H - 20) + ' ' + Math.round(50 * KX) + ' ' + (H + 40);
   var nodes = '<svg width="' + MW + '" height="' + H + '" viewBox="0 0 ' + MW + ' ' + H + '" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="' + d + '" fill="none" stroke="#E6E3FA" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>';
   var gtp = c === 'special' ? 'pos' : c;
   pts.forEach(function(p){
     if(p.g){
       var gi = MGT.filter(function(x){ return x[0] === p.g; })[0], gOpen = mgSpotOpenIn(list, p.g), t = mgTier(p.g, lv, gtp);
       var box = 'position:absolute;left:' + (p.x - 54) + 'px;top:' + (p.y - 40) + 'px;width:108px;padding:8px 4px 6px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;cursor:pointer;';
-      if(gOpen) nodes += '<a data-act="mg2-open" data-game="' + p.g + '" data-lv="' + lv + '" data-tp="' + gtp + '" role="button" tabindex="0" aria-label="' + gi[3] + ' 게임 · 난이도 ' + t + '/5 클리어" style="' + box + 'background:' + gi[1] + ';box-shadow:0 4px 0 rgba(0,0,0,.06);color:#1E2030"><span class="sk-gicon" style="display:flex;width:40px;height:40px;overflow:hidden;align-items:center;justify-content:center">' + IC(gi[2]) + '</span><b style="font-size:11px;white-space:nowrap">' + gi[3] + '</b>' + mgStars(t, 9) + '</a>';
-      else nodes += '<a data-sk="mg-lock" role="button" tabindex="0" aria-label="' + gi[3] + ' 게임 잠김 · 앞의 버튼 3개를 깨면 열려요" style="' + box + 'background:#EEEFF4;border:2px dashed #D3D5E0;color:#8A8DA0"><span class="sk-gicon" style="display:flex;width:40px;height:40px;overflow:hidden;align-items:center;justify-content:center;filter:grayscale(1);opacity:.45">' + IC(gi[2]) + '</span><b style="font-size:11px;white-space:nowrap">' + gi[3] + '</b><span style="font-size:10.5px;font-weight:700;white-space:nowrap">버튼 3개 깨면 열려요</span></a>';
+      if(gOpen) nodes += '<a data-act="mg2-open" data-game="' + p.g + '" data-lv="' + lv + '" data-tp="' + gtp + '" role="button" tabindex="0" aria-label="' + gi[3] + ' 게임 · 난이도 ' + t + '/5 클리어" style="' + box + 'background:' + gi[1] + ';box-shadow:0 4px 0 rgba(0,0,0,.06);color:#1E2030"><span class="sk-gicon" style="display:flex;width:40px;height:40px;overflow:visible;align-items:center;justify-content:center">' + mgIc(p.g, 42, gi[2]) + '</span><b style="font-size:11px;white-space:nowrap">' + gi[3] + '</b>' + mgStars(t, 9) + '</a>';
+      else nodes += '<a data-sk="mg-lock" role="button" tabindex="0" aria-label="' + gi[3] + ' 게임 잠김 · 앞의 버튼 3개를 깨면 열려요" style="' + box + 'background:#EEEFF4;border:2px dashed #C9CCD8;color:#5B5F73"><span class="sk-gicon" style="display:flex;width:40px;height:40px;overflow:visible;align-items:center;justify-content:center;filter:grayscale(1);opacity:.45">' + mgIc(p.g, 42, gi[2]) + '</span><b style="font-size:11px;white-space:nowrap">' + gi[3] + '</b><span style="font-size:11px;font-weight:700;white-space:nowrap">버튼 3개 깨면 열려요</span></a>';
       return;
     }
     var s = p.s, done = isDone(s.id), now = cur && s.id === cur.id, soon = s.status === 'soon', open = !soon && isStageOpen(s);
@@ -590,6 +597,7 @@ function gctx(){
 }
 function gUsed(k){ try{ return mgDailyUsed(k); }catch(e){ return 0; } }
 var MGT = [['mole', '#FFE9E3', 35, '두더지 잡기', '#B33B2E', '미션 카드만 콩!'], ['mem', '#FFF1DB', 36, '짝 맞추기', '#9A5A00', '낱말과 답 짝 찾기'], ['relay', '#E2F6EA', 37, '숲속 달리기', '#17784A', '먼저 결승선에 가면 승리'], ['pet', '#E6F0FF', 38, '행운 쿠키', '#1F5FAF', '쓰다듬고 행운 뽑기'], ['claw', '#F1E9FF', 39, '인형 뽑기', '#6236B8', '미션 인형을 집어라']];
+function mgIc(g, px, ic){ try{ if(window.MG2 && MG2.icon) return MG2.icon(g, px); }catch(e){} return IC(ic); }
 function mgTier(g, lv, tp){ if(window.MG2 && MG2.tier){ try{ return MG2.tier(g, lv, tp); }catch(e){} } var v = 0; try{ v = parseInt(localStorage.getItem('kgchk_v3.v1.mg2.tier.' + g + '.' + lv + '.' + (tp === 'special' || !tp ? 'pos' : tp)) || '0', 10); }catch(e){ return 0; } return isNaN(v) ? 0 : Math.max(0, Math.min(5, v)); }
 function mgStars(n, size){ var h = ''; for(var i = 0; i < 5; i++) h += '<svg width="' + (size || 12) + '" height="' + (size || 12) + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="' + (i < n ? '#FFC531' : '#DCDDE6') + '"/></svg>'; return '<span style="display:inline-flex;gap:1px;vertical-align:middle">' + h + '</span>'; }
 /* 게임 고르기(시안 17) — 게임은 앱의 미니게임(난이도 1~5 클리어, 해설, 하루 XP 3번)을 그대로 연다 */
@@ -602,8 +610,8 @@ function gamesView(){
   h += '<p class="sk-sub" style="padding:10px 20px 0;line-height:1.5">길에서 미니게임 앞의 버튼 3개를 깨면 그 게임이 열려요. 난이도 1을 깨면 다음 난이도가 열려요(별 5개까지). 게임마다 하루 3번까지 XP를 받아요.</p>';
   h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 18px 0">' + MGT.map(function(x, i){
     var t = mgTier(x[0], c.level, c.topic), wide = i === 4;
-    if(!mgSpotOpen(x[0], c.level, c.topic)) return '<a data-sk="mg-lock" role="button" tabindex="0" aria-label="' + x[3] + ' 잠김 · 길에서 앞의 버튼 3개를 깨면 열려요" style="' + (wide ? 'grid-column:1 / -1;flex-direction:row;align-items:center;min-height:104px;' : 'flex-direction:column;justify-content:space-between;min-height:168px;') + 'border-radius:24px;background:#EEEFF4;border:2px dashed #D3D5E0;padding:14px;text-decoration:none;color:#8A8DA0;display:flex;gap:8px;cursor:pointer"><span style="display:flex;filter:grayscale(1);opacity:.45">' + IC(x[2]) + '</span><span><b style="font-size:16px;display:block;color:#5F6375">' + x[3] + '</b><span style="font-size:12.5px;font-weight:700">' + IC(52).replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"') + ' 길에서 버튼 3개를 깨면 열려요</span></span></a>';
-    return '<a data-sk="mg" data-g="' + x[0] + '" role="button" tabindex="0" aria-label="' + x[3] + ' · 난이도 ' + t + '/5 클리어" style="' + (wide ? 'grid-column:1 / -1;flex-direction:row;align-items:center;min-height:104px;' : 'flex-direction:column;justify-content:space-between;min-height:168px;') + 'border-radius:24px;background:' + x[1] + ';padding:16px;text-decoration:none;color:#1E2030;display:flex;gap:8px;cursor:pointer"><span style="display:flex">' + IC(x[2]) + '</span><span><b style="font-size:16px;display:block">' + x[3] + '</b><span style="font-size:12.5px;color:' + x[4] + ';font-weight:700">' + x[5] + '</span><span style="display:flex;align-items:center;gap:6px;margin-top:4px">' + mgStars(t) + '<span style="font-size:11.5px;color:#686C7E">XP ' + gUsed(x[0]) + '/3</span></span></span></a>';
+    if(!mgSpotOpen(x[0], c.level, c.topic)) return '<a data-sk="mg-lock" role="button" tabindex="0" aria-label="' + x[3] + ' 잠김 · 길에서 앞의 버튼 3개를 깨면 열려요" style="' + (wide ? 'grid-column:1 / -1;flex-direction:row;align-items:center;min-height:104px;' : 'flex-direction:column;justify-content:space-between;min-height:168px;') + 'border-radius:24px;background:#EEEFF4;border:2px dashed #C9CCD8;padding:14px;text-decoration:none;color:#5B5F73;display:flex;gap:8px;cursor:pointer"><span style="display:flex;filter:grayscale(1);opacity:.45">' + mgIc(x[0], wide ? 72 : 64, x[2]) + '</span><span><b style="font-size:16px;display:block;color:#5F6375">' + x[3] + '</b><span style="font-size:12.5px;font-weight:700">' + IC(52).replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"') + ' 길에서 버튼 3개를 깨면 열려요</span></span></a>';
+    return '<a data-sk="mg" data-g="' + x[0] + '" role="button" tabindex="0" aria-label="' + x[3] + ' · 난이도 ' + t + '/5 클리어" style="' + (wide ? 'grid-column:1 / -1;flex-direction:row;align-items:center;min-height:104px;' : 'flex-direction:column;justify-content:space-between;min-height:168px;') + 'border-radius:24px;background:' + x[1] + ';padding:16px;text-decoration:none;color:#1E2030;display:flex;gap:8px;cursor:pointer"><span style="display:flex">' + mgIc(x[0], wide ? 72 : 64, x[2]) + '</span><span><b style="font-size:16px;display:block">' + x[3] + '</b><span style="font-size:12.5px;color:' + x[4] + ';font-weight:700">' + x[5] + '</span><span style="display:flex;align-items:center;gap:6px;margin-top:4px">' + mgStars(t) + '<span style="font-size:11.5px;color:#686C7E">XP ' + gUsed(x[0]) + '/3</span></span></span></a>';
   }).join('') + '</div>';
   h += tabs(2) + '</div>';
   return h;
