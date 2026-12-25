@@ -37,6 +37,7 @@ function needVocab(){
   var jobs = [];
   if(!window.KGV2_VOCAB_BANK) jobs.push(js('data/vocab-bank.js?v=duel1'));
   if(!window.KGV2_VOCAB_PILOT) jobs.push(js('data/vocab-pilot.js?v=duel1').catch(function(){}));
+  if(!window.KGD_ORIGIN) jobs.push(js('duel-origin.js?v=1225a').catch(function(){}));
   return Promise.all(jobs);
 }
 /* 단계별로 고르고(낮은 단계부터) 쉬운 것에서 어려운 것 순서로 늘어놓는다 */
@@ -57,15 +58,39 @@ function needSpell(){
   return Promise.all(jobs);
 }
 var IDIOM = /성어|속담|관용/;
+/* 낱말의 갈래: 성(성어·속담·관용), 한(한자어), 고(고유어), 혼(혼종어). 표는 duel-origin.js */
+function originOf(x){
+  if(IDIOM.test(x.vocabKind || '')) return '성';
+  var O = window.KGD_ORIGIN || {}, w = x.answer[0];
+  if((O.g || []).indexOf(w) >= 0) return '고';
+  if((O.x || []).indexOf(w) >= 0) return '혼';
+  return '한';
+}
 function makeVocab(n){
   var pool = vocabPool(); if(pool.length < 20) throw new Error('어휘 문제를 불러오지 못했어요.');
-  /* 낱말(한자어·고유어)과 고사성어·속담·관용 표현을 섞는다: 열 문제 가운데 세 문제쯤이 성어·속담·관용 표현 */
-  var idioms = pool.filter(function(x){ return IDIOM.test(x.vocabKind || ''); }), words = pool.filter(function(x){ return !IDIOM.test(x.vocabKind || ''); });
-  var k = Math.min(idioms.length, Math.round(n * 0.3));
-  var pick = byTier(shuffle(tierPick(words, n - k).concat(tierPick(idioms, k))));
+  /* 한자어·고유어·성어(고사성어·사자성어·속담·관용 표현)를 한 판에 고루 섞는다(Nam 12-25). 갈래 표가 없으면 낱말과 성어만 나눈다. */
+  pool.forEach(function(x){ x._o = originOf(x); });
+  var by = { '성': [], '한': [], '고': [], '혼': [] }; pool.forEach(function(x){ by[x._o].push(x); });
+  var pick;
+  if(window.KGD_ORIGIN){
+    var k3 = Math.round(n / 3), kg = Math.min(by['고'].length, k3), ks = Math.min(by['성'].length, k3);
+    pick = tierPick(by['성'], ks).concat(tierPick(by['고'], kg));
+    pick = pick.concat(tierPick(by['한'], n - pick.length));
+    if(pick.length < n) pick = pick.concat(tierPick(pool.filter(function(x){ return pick.indexOf(x) < 0; }), n - pick.length));
+  } else {
+    var words = pool.filter(function(x){ return x._o !== '성'; }), k = Math.min(by['성'].length, Math.round(n * 0.3));
+    pick = tierPick(words, n - k).concat(tierPick(by['성'], k));
+  }
+  /* 뜻풀이가 같은 문항이 한 판에 두 번 나오지 않게 한다 */
+  var qSeen = {}; pick = pick.filter(function(x){ var q = String(x.q); if(qSeen[q]) return false; qSeen[q] = 1; return true; });
+  if(pick.length < n) shuffle(pool.slice()).forEach(function(x){ if(pick.length < n && !qSeen[String(x.q)]){ qSeen[String(x.q)] = 1; pick.push(x); } });
+  pick = byTier(shuffle(pick));
   return pick.map(function(it){
-    var ans = it.answer[0], same = pool.filter(function(o){ return o.vocabKind === it.vocabKind && it.answer.indexOf(o.answer[0]) < 0; });
-    if(same.length < 3) same = pool.filter(function(o){ return it.answer.indexOf(o.answer[0]) < 0; });
+    var ans = it.answer[0], other = function(o){ return it.answer.indexOf(o.answer[0]) < 0 && String(o.q) !== String(it.q); }; /* 뜻풀이가 같은 낱말(능력·역량 등)은 보기에서 뺀다 */
+    /* 보기는 품사와 갈래가 같은 낱말에서 고른다(한자어 문제에 고유어 보기만 섞여 답이 드러나지 않게) */
+    var same = pool.filter(function(o){ return o.vocabKind === it.vocabKind && o._o === it._o && other(o); });
+    if(same.length < 3) same = pool.filter(function(o){ return o.vocabKind === it.vocabKind && other(o); });
+    if(same.length < 3) same = pool.filter(other);
     var wrong = [], used = {}; used[ans] = 1;
     shuffle(same.slice()).forEach(function(o){ if(wrong.length < 3 && !used[o.answer[0]]){ used[o.answer[0]] = 1; wrong.push(o.answer[0]); } });
     var opts = shuffle([ans].concat(wrong));
