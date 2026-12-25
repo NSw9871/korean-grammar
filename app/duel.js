@@ -13,7 +13,6 @@ var N_LIVE = 10, N_CHAL = 20, PT_BASE = 100, PT_SPEED = 100;
 function nOf(mode){ return mode === 'chal' ? N_CHAL : N_LIVE; }
 function gN(){ return D.G ? D.G.qs.length : N_LIVE; }
 /* 맞춤법 대결: 어문 규범 단계의 객관식·OX 가운데 짧은 것(12초 안에 읽을 수 있는 것)을 모두 쓴다. 문장 호응·중의성처럼 맞춤법이 아닌 단계는 뺀다. */
-var SPELL_SKIP = [1909, 2908, 2909, 3905, 3906, 3907, 4904, 4908];
 var SPELL_TIER = { '맞춤법': 2, '띄어쓰기': 2, '표준어': 3, '외래어': 2 };
 var D = { kind: 'vocab', mode: 'live', inbox: [], mine: [], blocks: [], unsub: null, watch: null, wait: null, G: null, seen: {}, loaded: false };
 function C(){ return O.ctx(); }
@@ -52,9 +51,9 @@ function tierPick(pool, n){
 }
 function byTier(a){ return a.map(function(x, i){ return [x, i]; }).sort(function(p, q){ return ((p[0].tier || 2) - (q[0].tier || 2)) || (p[1] - q[1]); }).map(function(p){ return p[0]; }); }
 function needSpell(){
-  var P = window.KGV2_PACK || {}, miss = [1, 2, 3, 4].filter(function(l){ return !P['lv' + l + '_norm']; });
-  var jobs = miss.map(function(l){ return js('data/lv' + l + '_norm.js?v=duel1'); });
+  var jobs = [];
   if(!window.KGD_SPELL) jobs.push(js('duel-spell.js?v=1225a').catch(function(){}));
+  if(!window.KGD_SPELL2) jobs.push(js('duel-spell2.js?v=1225a').catch(function(){}));
   return Promise.all(jobs);
 }
 var IDIOM = /성어|속담|관용/;
@@ -99,12 +98,12 @@ function makeVocab(n){
 }
 function shortOk(q, o){ q = String(q); return q.length + o.join('').length <= 110 && !/윗글|위 글|다음 글|<보기>|〈보기〉|\[자료\]|\[보기\]|ㄱ~|ㄱ～|[㉠-㉭]|호응|의미 중복|번역 투|우리말답게|중의/.test(q); }
 function makeSpell(n){
-  var P = window.KGV2_PACK || {}, pool = [];
-  Object.keys(P).forEach(function(k){ if(!/_norm$/.test(k)) return; (P[k] || []).forEach(function(st){ if(SPELL_SKIP.indexOf(st.id) >= 0) return; var tier = Math.floor(st.id / 1000) || 2; (st.items || []).forEach(function(it){
-    if(it.passage) return;
-    if(it.type === 'mc' && it.options && it.options.length >= 2 && typeof it.a === 'number' && shortOk(it.q, it.options)) pool.push({ t: 'mc', q: String(it.q), o: it.options.map(String), a: it.a, exp: String(it.exp || ''), tier: tier });
-    else if(it.type === 'ox' && typeof it.a === 'boolean' && shortOk(it.q, [])) pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || ''), tier: tier });
-  }); }); });
+  /* 새로 만든 150문항(duel-spell.js)과 앱 맞춤법 과목에서 옮긴 문항(duel-spell2.js: 정규 단계 OX·객관식, 대화형 스페셜, 빈칸 문항을 고친 것) */
+  var pool = [];
+  (window.KGD_SPELL2 || []).forEach(function(it){
+    if(it.t === 'mc' && it.o && it.o.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.o.map(String), a: it.a, exp: String(it.exp || ''), tier: it.tier || 2 });
+    else if(it.t === 'ox' && typeof it.a === 'boolean') pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || ''), tier: it.tier || 2 });
+  });
   (window.KGD_SPELL || []).forEach(function(it){
     var tier = it.tier || SPELL_TIER[it.c] || 2;
     if(it.t === 'mc' && it.o && it.o.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.o.map(String), a: it.a, exp: String(it.exp || ''), tier: tier });
@@ -292,7 +291,7 @@ function playBody(){
   var h = '<div class="kgd-head"><span>' + kindName(g.kind) + ' · ' + (g.i + 1) + ' / ' + gN() + '</span><span>나 ' + g.score + '점</span></div>';
   h += g.mode === 'live' ? '<div id="kgd-live" class="kgd-live">' + liveHTML() + '</div>' : (g.role === 'guest' ? '<p class="kgo-sub kgo-pad">' + esc(g.op.nick) + ' 님은 ' + (g.hostOk != null ? g.hostOk + '개를 맞혀 ' : '') + g.hostScore + '점을 얻었어요.</p>' : '');
   h += '<div class="kgd-timer"><i id="kgd-bar"></i></div>';
-  h += '<div class="kgo-card kgd-q"><p class="kgd-qt">' + (g.kind === 'vocab' ? '뜻에 맞는 낱말을 고르세요' : esc(q.q)) + '</p>' + (g.kind === 'vocab' ? '<p class="kgd-mean">' + esc(q.q) + '</p>' + (q.ex ? '<p class="kgo-sub">' + esc(q.ex) + '</p>' : '') : '') + '</div>';
+  h += '<div class="kgo-card kgd-q"><p class="kgd-qt">' + (g.kind === 'vocab' ? '뜻에 맞는 낱말을 고르세요' : esc(String(q.q).split('\n')[0])) + '</p>' + (g.kind !== 'vocab' && String(q.q).indexOf('\n') >= 0 ? '<p class="kgd-sent">' + String(q.q).split('\n').slice(1).map(function(l){ return esc(l).replace(/\[\[(.+?)\]\]/g, '<u>$1</u>'); }).join('<br>') + '</p>' : '') + (g.kind === 'vocab' ? '<p class="kgd-mean">' + esc(q.q) + '</p>' + (q.ex ? '<p class="kgo-sub">' + esc(q.ex) + '</p>' : '') : '') + '</div>';
   h += '<div class="kgd-opts' + (q.t === 'ox' ? ' ox' : '') + '">' + q.o.map(function(o, i){
     var cls = '';
     if(g.fb){ if(i === q.a) cls = ' ok'; else if(i === g.fb.pick) cls = ' no'; }

@@ -109,3 +109,5 @@ html.kgo-lock{overflow:hidden}
 #sk .kgo-logout .kgo-srow button.kgo-lo{ color:#C9383D; }
 /* 대결: 맞힌 뒤 얻은 점수 */
 .kgd-gain{ text-align:center; font-weight:900; font-size:18px; color:#0B7A51; margin:10px 0 0; }
+.kgd-sent{font-size:16px;line-height:1.6;margin:6px 0 0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.04)}
+.kgd-sent u{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;font-weight:800}
