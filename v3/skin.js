@@ -645,14 +645,15 @@ function settingsView(){
     var on = vlv === v;
     return '<button type="button" data-skvib="' + v + '" aria-pressed="' + on + '" aria-label="진동 길이 0.' + v + '초" style="min-width:38px;height:34px;padding:0 4px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:14px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">0.' + v + '</button>';
   }).join('') + '</div>';
-  var slv = rdGet('sfxLv', '3');
-  var sseg = '<div role="group" aria-label="효과음 크기" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + ['1', '2', '3', '4', '5'].map(function(v){
-    var on = slv === v;
-    return '<button type="button" data-sksfx="' + v + '" aria-pressed="' + on + '" aria-label="효과음 크기 ' + v + '단계" style="min-width:38px;height:34px;padding:0 4px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:14px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + v + '</button>';
-  }).join('') + '</div>';
+  /* Nam 12-25: 휴대폰 소리 조절처럼 — 5→4→3→2→1→진동만→무음. 효과음·진동 스위치와 같은 값을 씀 */
+  var slv = rdGet('sfxLv', '3'), vibOnNow = rdGet('vib', '1') === '1';
+  var sstep = sound ? (+slv + 1) : (vibOnNow ? 1 : 0);
+  var slab = sstep >= 2 ? (sstep - 1) + '단계' : sstep === 1 ? '진동만' : '무음';
+  var sbtn = function(dir, lab, dis){ return '<button type="button" data-sksfx="' + dir + '" aria-label="' + lab + '"' + (dis ? ' disabled aria-disabled="true"' : '') + ' style="width:38px;height:34px;border:0;border-radius:10px;font:inherit;font-weight:900;font-size:20px;line-height:1;background:' + (dis ? 'transparent' : '#fff') + ';color:' + (dis ? '#B8BACB' : '#4B3BC9') + '">' + (dir === 'down' ? '−' : '+') + '</button>'; };
+  var sseg = '<div role="group" aria-label="효과음 크기" style="display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + sbtn('down', '소리 줄이기', sstep === 0) + '<span aria-live="polite" style="min-width:62px;text-align:center;font-weight:800;font-size:14px;color:' + (sstep >= 2 ? '#1E2030' : '#686C7E') + '">' + slab + '</span>' + sbtn('up', '소리 키우기', sstep === 6) + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
   var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
-  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('효과음 크기', '1이 가장 작고 5가 가장 커요. 고르면 한 번 들려 줘요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 고르면 한 번 울려 줘요', vseg)]);
+  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 고르면 한 번 울려 줘요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), srow('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', true, '새 디자인'))]);
   h += sgroup('학습', [srow('모든 단계 바로 열기', '점검할 때 순서와 상관없이 열어요', tog('', allOpen(), '모든 단계 바로 열기', 'data-act="toggle-allopen"'))]);
   h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
@@ -1410,9 +1411,18 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   document.addEventListener('click', function(e){
     var v = e.target && e.target.closest ? e.target.closest('#sk [data-sksfx]') : null; if(!v) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    try{ localStorage.setItem('kgchk_v3.v1.rd.sfxLv', v.getAttribute('data-sksfx')); }catch(x){}
-    $$('#sk [data-sksfx]').forEach(function(b){ var on = b === v; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? '#fff' : 'transparent'; b.style.color = on ? '#4B3BC9' : '#686C7E'; });
-    sfxP('right'); /* 고른 크기로 한 번 들려 줌 */
+    if(v.disabled) return;
+    var ls = function(k, val){ try{ localStorage.setItem(k, val); }catch(x){} };
+    var snd = true; try{ snd = localStorage.getItem('kgchk_v3.v1.sound') !== '0'; }catch(x){}
+    var lv = 3; try{ lv = parseInt(localStorage.getItem('kgchk_v3.v1.rd.sfxLv') || '3', 10) || 3; }catch(x){}
+    var step = snd ? Math.max(1, Math.min(5, lv)) + 1 : (vibOn() ? 1 : 0), dir = v.getAttribute('data-sksfx');
+    step = Math.max(0, Math.min(6, step + (dir === 'up' ? 1 : -1)));
+    if(step >= 2){ ls('kgchk_v3.v1.sound', '1'); ls('kgchk_v3.v1.rd.sfxLv', String(step - 1)); if(dir === 'up' && step === 2) ls('kgchk_v3.v1.rd.vib', '1'); }
+    else if(step === 1){ ls('kgchk_v3.v1.sound', '0'); ls('kgchk_v3.v1.rd.vib', '1'); }
+    else { ls('kgchk_v3.v1.sound', '0'); ls('kgchk_v3.v1.rd.vib', '0'); }
+    if(step >= 2) sfxP('right'); else if(step === 1) buzz();
+    try{ window.render(); }catch(x){}
+    setTimeout(function(){ var nb = document.querySelector('#sk [data-sksfx="' + dir + '"]:not([disabled])') || document.querySelector('#sk [data-sksfx]:not([disabled])'); try{ if(nb) nb.focus({ preventScroll: true }); }catch(x){} }, 30);
   }, true);
   window.KGVib = { lv: vibLv, on: vibOn, ms: vibMs }; /* redesign.js 채점 진동도 같은 길이를 씀 */
   document.addEventListener('click', function(e){

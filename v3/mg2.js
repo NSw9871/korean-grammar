@@ -49,7 +49,9 @@ var timers = [], iv = null;
 function later(f, ms){ var t = setTimeout(f, ms); timers.push(t); return t; }
 function clearAll(){ timers.forEach(clearTimeout); timers = []; if(iv){ clearInterval(iv); iv = null; } }
 function $(id){ return document.getElementById(id); }
-function beep(k){ if(!soundOn()) return; if(k === "ok") soundRight(); else if(k === "bad") soundWrong(); else if(k === "win") soundFinish(); else soundTick(); }
+/* Nam 12-25 "게임에서 진동이 안 옴": 미니게임도 설정의 진동 켜기·진동 길이를 따름 (누르기·정답 한 번, 오답 두 번, 끝 세 번) */
+function m2buzz(k){ try{ if(!window.KGVib || !KGVib.on() || !navigator.vibrate) return; var ms = KGVib.ms(); navigator.vibrate(k === "bad" ? [ms, 120, ms] : k === "win" ? [ms, 100, ms, 100, ms * 2] : ms); }catch(e){} }
+function beep(k){ m2buzz(k); if(!soundOn()) return; if(k === "ok") soundRight(); else if(k === "bad") soundWrong(); else if(k === "win") soundFinish(); else soundTick(); }
 function toast2(msg){ var el = document.createElement("div"); el.className = "m2-toast"; el.textContent = msg; root.appendChild(el); setTimeout(function(){ el.remove(); }, 1800); }
 function floatAt(el, txt, color){
   if(!el) return; var r = el.getBoundingClientRect();
