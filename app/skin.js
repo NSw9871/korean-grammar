@@ -1502,7 +1502,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   function tmXp(sec, lim){
     var T = window.KG_TIME_XP || [[0.25, 15], [0.5, 13], [0.75, 11], [1, 10]], b = window.KG_TIME_LATE || 5;
     for(var i = 0; i < T.length; i++){ if(sec <= lim * T[i][0]){ b = T[i][1]; break; } }
-    var R = window.KG_ROUND_RATE || [1, 1, 1.1, 1.21], r = window.run ? (R[window.run.round] || 1) : 1;
+    var r = 1; try{ if(typeof window.kgTimeRate === 'function') r = kgTimeRate(); }catch(e){}
     return Math.round(b * r);
   }
   window.KGTimer = {

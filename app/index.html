@@ -295,8 +295,8 @@ function tierOf(id){ var v = parseInt(store.get(K.tier(id), "0"), 10); return is
 function setTier(id, t){ if(t > tierOf(id)) store.set(K.tier(id), String(t)); }
 function isDone(id){ return tierOf(id) >= 1; }
 
-/* ---------- 하트 (5개 · 10분에 1개) ---------- */
-var HEART_MAX = 5, HEART_MS = 10 * 60 * 1000;
+/* ---------- 하트 (5개 · 5분에 1개, Nam 12-25 12:54) ---------- */
+var HEART_MAX = 5, HEART_MS = 5 * 60 * 1000;
 /* 무한 하트 링크: ?free=<만료 분>.<서명> — 링크를 만든 때부터 1시간 동안 하트가 줄지 않는다 */
 function freeSig(m){ var s = "kg2-free:" + m, h = 0x811c9dc5; for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16).slice(-6); }
 function makeFreeLink(){ var m = Math.floor((Date.now() + 60 * 60 * 1000) / 60000); return location.origin + location.pathname + "?free=" + m + "." + freeSig(m); }
@@ -351,7 +351,7 @@ function heartsChipHTML(){
   if(st.free) return '<span class="chip plain" id="heartChip" title="무한 하트 시간">♥∞ <span style="font-size:10px">' + fmtMMSS(freeLeftMs()) + '</span></span>';
   var h = ""; for(var i = 0; i < HEART_MAX; i++){ h += '<b style="opacity:' + (i < st.hearts ? 1 : .28) + '">♥</b>'; }
   var t = st.hearts < HEART_MAX ? '<span style="font-size:10px">' + fmtMMSS(heartRemainMs()) + '</span>' : '';
-  return '<span class="chip plain" id="heartChip" title="하트는 10분마다 1개 충전">' + h + t + '</span>';
+  return '<span class="chip plain" id="heartChip" title="하트는 5분마다 1개 충전">' + h + t + '</span>';
 }
 
 /* ---------- 효과음 (Web Audio · 없으면 조용히 넘어감) ----------
@@ -1380,9 +1380,15 @@ function kgTimeGain(){
   if(sec === null) sec = Math.max(0, (Date.now() - ((run && (run.qT0 || run.startedAt)) || Date.now())) / 1000);
   var base = KG_TIME_LATE;
   for(var i = 0; i < KG_TIME_XP.length; i++){ if(sec <= lim * KG_TIME_XP[i][0]){ base = KG_TIME_XP[i][1]; break; } }
-  var rate = KG_ROUND_RATE[(run && run.round) || 1] || 1;
-  return { xp: Math.round(base * rate), sec: sec, lim: lim };
+  return { xp: Math.round(base * kgTimeRate()), sec: sec, lim: lim };
 }
+/* Nam 12-25 12:43 "둘 다 적용": 회차(1→2→3)와 수준 탭(기본→중급→고급→최고급) 모두 한 단계마다 10%씩 곱함. 마지막에 한 번만 반올림 */
+function kgTimeRate(){
+  if(!run) return 1;
+  var m = STAGE_BY_ID[run.stageId], lv = (m && +m.level) || 1, rd = +run.round || 1;
+  return Math.pow(1.1, Math.max(0, lv - 1)) * Math.pow(1.1, Math.max(0, rd - 1));
+}
+window.kgTimeRate = kgTimeRate;
 window.kgTimeLimit = kgTimeLimit; window.KG_TIME_XP = KG_TIME_XP; window.KG_TIME_LATE = KG_TIME_LATE; window.KG_ROUND_RATE = KG_ROUND_RATE;
 function dialogReady(it){
   var lines=it.lines||[], target=Math.max(0, lines.length-1), found=-1;
@@ -2916,10 +2922,10 @@ window.__kg2 = {
 
 <link rel="stylesheet" href="skin.css?v=1226n">
 <script src="sian/icons.js?v=1"></script>
-<script src="skin.js?v=1226n"></script>
-<link rel="stylesheet" href="online.css?v=1225a">
-<script src="firebase-config.js?v=1225a"></script>
-<script src="online.js?v=1225a"></script>
+<script src="skin.js?v=1226o"></script>
+<link rel="stylesheet" href="online.css?v=1225b">
+<script src="firebase-config.js?v=1225b"></script>
+<script src="online.js?v=1225b"></script>
 <script>kgInit();</script>
 </body>
 </html>

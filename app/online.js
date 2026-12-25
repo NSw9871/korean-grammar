@@ -1,6 +1,6 @@
 /* 학생 배포판: 가입·로그인(자동 로그인), 기록 저장, 순위표, 사용자 게시판 (Firebase)
    - 닉네임 + 비밀번호만 받는다. 이메일은 앱이 만든 가짜 주소(로그인용)라 메일이 가지 않는다.
-   - 가입자는 하트 최대 10개(손님 5개), 10분마다 1개씩 저절로 채워지는 규칙은 그대로.
+   - 가입자는 하트 최대 10개(손님 5개), 5분마다 1개씩 저절로 채워짐(Nam 12-25).
    - 손님은 이름만 적어 순위표에 올릴 수 있다(익명 로그인, 가입자 닉네임과 같은 이름은 못 씀).
    - 보안은 Firestore 규칙(firestore.rules)이 지킨다. 이 파일의 검사는 안내용이다. */
 (function(){
@@ -29,7 +29,7 @@ function hasPrivate(s){
 }
 
 /* ---------- 하트: 가입자 10개 (kgInit의 heartsSync보다 먼저 정해야 10개가 잘리지 않는다) ---------- */
-function heartCap(member){ try{ window.HEART_MAX = member ? 10 : 5; }catch(e){} }
+function heartCap(member){ try{ window.HEART_MAX = member ? 10 : 5; window.HEART_MS = 5 * 60 * 1000; }catch(e){} }
 heartCap(lg(A.member, '') === '1');
 
 /* ---------- 상태 ---------- */
@@ -194,7 +194,7 @@ function guestRegister(name){
         if(old && old.toLowerCase() !== low) db.doc('gnames/' + old.toLowerCase()).delete().catch(function(){});
       });
     });
-  }).then(function(){ ls(A.gname, name); rankSig = ''; S.ranksAt = 0; say('순위표에 올렸어요. 이제 이 기기 기록이 저절로 바뀌어요.', true); loadRanks(true); })
+  }).then(function(){ ls(A.gname, name); rankSig = ''; S.ranksAt = 0; say('순위표에 올렸어요. 이제 이 기기 기록이 저절로 바뀌어요.', true); redraw(); loadRanks(true); })
   .catch(function(e){ say(e && e.message && /[가-힣]/.test(e.message) ? e.message : (e && e.code === 'permission-denied' ? '잠시 뒤에 다시 올려 주세요. 같은 이름은 15초에 한 번만 바꿀 수 있어요.' : '올리지 못했어요. 인터넷 연결을 확인해 주세요.')); })
   .then(function(){ busy(false); });
 }
@@ -202,7 +202,7 @@ function guestRemove(){
   if(!S.user || !S.user.isAnonymous) return;
   if(!confirm('순위표에서 내 이름을 내릴까요?')) return;
   var u = S.user.uid, g = lg(A.gname, '');
-  Promise.all([db.doc('ranks/' + u).delete(), g ? db.doc('gnames/' + g.toLowerCase()).delete() : null]).then(function(){ ld(A.gname); rankSig = ''; S.ranksAt = 0; loadRanks(true); say('순위표에서 내렸어요.', true); }).catch(function(){ say('내리지 못했어요. 잠시 뒤 다시 해 주세요.'); });
+  Promise.all([db.doc('ranks/' + u).delete(), g ? db.doc('gnames/' + g.toLowerCase()).delete() : null]).then(function(){ ld(A.gname); rankSig = ''; S.ranksAt = 0; say('순위표에서 내렸어요.', true); redraw(); loadRanks(true); }).catch(function(){ say('내리지 못했어요. 잠시 뒤 다시 해 주세요.'); });
 }
 function cleanGuest(){
   var u = auth.currentUser; if(!u || !u.isAnonymous) return Promise.resolve();
@@ -378,7 +378,7 @@ function accountBody(){
   var h = '';
   if(S.member){
     h += '<div class="sk-card kgo-card"><p class="kgo-big">' + esc(S.nick) + '</p><p class="sk-sub">로그인되어 있어요. 이 기기에서는 로그아웃하기 전까지 저절로 로그인돼요.</p>' +
-      '<ul class="kgo-list"><li>하트를 10개까지 모을 수 있어요(10분마다 1개씩 채워져요).</li><li>문제를 풀 때마다 기록이 계정에 저장되고 순위표가 저절로 바뀌어요.</li><li>다른 기기에서 로그인해도 기록이 이어져요.</li></ul>' +
+      '<ul class="kgo-list"><li>하트를 10개까지 모을 수 있어요(5분마다 1개씩 채워져요).</li><li>문제를 풀 때마다 기록이 계정에 저장되고 순위표가 저절로 바뀌어요.</li><li>다른 기기에서 로그인해도 기록이 이어져요.</li></ul>' +
       (S.banned ? '<p class="kgo-warn">선생님이 글쓰기와 순위표 올리기를 막아 두었어요.</p>' : '') +
       btn('로그아웃', 'data-kgo="logout"', 'kgo-btn ghost') + '</div>';
     h += '<p class="sk-lbl kgo-lbl">비밀번호 바꾸기</p><div class="sk-card kgo-card">' +
