@@ -264,7 +264,7 @@ function qmeta(){
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
-  return '<div style="display:flex;align-items:flex-end;gap:10px;padding:14px 18px 0">' + face(P(isOld() ? (meWho() === 'hajun' ? 'seoyun' : 'hajun') : meWho(), mood), 52, mood !== 'talk' ? 'animation:' + (mood === 'joy' ? 'sk-hop' : 'sk-shake') + ' .45s' : '') + '<div class="sk-bub" style="font-weight:700;font-size:17px">' + (isHtml ? text : Rt(text)) + '</div></div>';
+  return '<div style="display:flex;align-items:flex-end;gap:10px;padding:14px 18px 0">' + face(P(isOld() ? (meWho() === 'hajun' ? 'seoyun' : 'hajun') : meWho(), mood), 52, mood === 'sad' ? 'animation:sk-shake .45s' : '') + '<div class="sk-bub" style="font-weight:700;font-size:17px">' + (isHtml ? text : Rt(text)) + '</div></div>';
 }
 function tagHTML(txt){ var old = isOld(); return txt ? '<span class="sk-tag" style="height:24px;font-size:12px' + (old ? ';background:#F1E4CF;color:#6B4426' : '') + '">' + E(txt) + '</span>' : ''; }
 function card(inner, extra){ var old = isOld(); return '<div class="sk-card' + (old ? ' sk-old' : '') + '" style="margin:14px 18px 0;padding:16px 18px;' + (old ? 'background:#FBF7EF;' : '') + (extra || '') + '">' + inner + '</div>'; }
@@ -1100,7 +1100,6 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var pct = 0; try{ var ans = run.hits.filter(function(v){ return v !== undefined; }).length || run.len; pct = Math.round(run.correct / Math.max(1, ans) * 100); }catch(e){}
     var hero = $('#sk .sk-rhero');
     if(hero){
-      setTimeout(function(){ anim(hero, [{ transform: 'none' }, { transform: 'translateY(-8px)', offset: .4 }, { transform: 'none' }], { duration: 550, easing: 'ease-out' }); }, 450);
       if(pct >= 80) setTimeout(function(){ burst(hero); }, 1300);
     }
     if(pct >= 100 && run.reason === 'done') setTimeout(party, 350);
@@ -1197,7 +1196,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     try{ doResult(); }catch(e){}
     try{ doDialog(); }catch(e){}
     try{ doType(); }catch(e){}
-    try{ doSay(); }catch(e){}
+    /* Nam 12-25 09:11: 캐릭터 한마디 없음 */
   }
   var mo = null;
   function watch(){
