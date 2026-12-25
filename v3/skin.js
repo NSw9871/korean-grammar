@@ -634,7 +634,7 @@ function recordView(){
 /* ---------- 설정 (시안 26) — 실제 설정 ---------- */
 function tog(key, on, label, attr){ return '<button type="button" class="sk-tog" role="switch" aria-label="' + label + '" aria-checked="' + (on ? 'true' : 'false') + '" ' + (attr || 'data-rdset="' + key + '"') + '><i></i></button>'; }
 function srow(t, sub, right){ return '<div style="display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 16px"><span style="flex:1;min-width:0"><span style="font-size:15px;font-weight:500;display:block">' + t + '</span>' + (sub ? '<span class="sk-sub" style="font-size:12px">' + sub + '</span>' : '') + '</span>' + right + '</div>'; }
-function sgroup(title, rows){ return '<p class="sk-lbl" style="padding:14px 22px 5px">' + title + '</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + rows.join('<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>') + '</div>'; }
+function sgroup(title, rows){ return '<p class="sk-lbl" style="padding:14px 22px 5px">' + title + '</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + rows.filter(function(r){ return !!r; }).join('<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>') + '</div>'; }
 function settingsView(){
   var fs = rdGet('fs', 'm'), sound = true; try{ sound = soundOn(); }catch(e){}
   var seg = '<div role="group" aria-label="글자 크기" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + [['s', '작게', 13], ['m', '보통', 15], ['l', '크게', 17]].map(function(o){
@@ -666,7 +666,7 @@ function settingsView(){
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), srow('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', true, '새 디자인'))]);
   h += sgroup('학습', [srow('모든 단계 바로 열기', '점검할 때 순서와 상관없이 열어요', tog('', allOpen(), '모든 단계 바로 열기', 'data-act="toggle-allopen"'))]);
   h += xsec(false);
-  h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
+  h += sgroup('기타', [(window.KGOnline ? '' : srow('순위표', '', link('열기', 'data-x="rank"'))), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 3차 베타의 점수와 진행 상황이 지워져요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
   h += '<p class="sk-sub" style="text-align:center;padding:18px 20px 0;font-size:12px">3차 베타 · 기록은 이 기기에만 저장돼요</p>';
   h += (SK.back === 'quiz' ? '' : tabs(5)) + '</div>';
   return h;
