@@ -1021,7 +1021,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
         var cards = $$('#sk .sk-tray button');
         /* Nam 12-25: 덜 촐싹대게 — 한 장은 조금 천천히(0.72초) 낮게 튀고, 앞 카드가 내려오기 전에 다음 카드가 0.06초 간격으로 이어서 튀어 전체 시간은 줄임 */
         cards.forEach(function(cd, i){ anim(cd, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.04)', offset: .4 }, { transform: 'translateY(0)', offset: .75 }, { transform: 'translateY(-2px)', offset: .88 }, { transform: 'none' }], { duration: 720, delay: 100 + i * 60, easing: 'ease-in-out' }); });
-        if(cards.length) setTimeout(function(){ burst($('#sk .sk-tray')); }, 100 + cards.length * 60);
+        if(cards.length) setTimeout(function(){ if(key() === k && window.last) burst($('#sk .sk-tray')); }, 100 + cards.length * 60);
       }
       $$('#sk .sk-mok').forEach(function(b, i){ anim(b, [{ boxShadow: '0 0 0 0 rgba(24,180,123,.55)' }, { transform: 'scale(1.05)', offset: .4 }, { boxShadow: '0 0 0 14px rgba(24,180,123,0)' }], { duration: 600, delay: i * 60, easing: 'ease-out' }); });
       if(window.run && run.streak >= 2) combo(run.streak);
@@ -1392,8 +1392,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
   document.addEventListener('click', function(e){
     if(!on() || !e.target || !e.target.closest) return;
     var c = e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"],#sk [data-act="mleft"],#sk [data-act="mright"]');
-    if(c){ buzz(12); return; }
+    if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true') buzz(12); return; }
     var b = e.target.closest('#sk button,#sk [role="button"],.skx-go');
+    if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') buzz(8);
   }, true);
   function dropRings(){ $$('.skx-ring').forEach(drop); }
