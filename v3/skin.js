@@ -1088,7 +1088,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
       i.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); i.style.setProperty('--dy', Math.sin(ang) * dist + 'px'); i.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
       i.style.animationDelay = (Math.random() * .15) + 's'; box.appendChild(i);
     }
-    var big = document.createElement('div'); big.className = 'rd-perfect'; big.textContent = '완벽해요!'; box.appendChild(big);
+    /* Nam 12-25: 결과 화면에서는 큰 '완벽해요!' 글자 움직임 없음 (꽃가루만) */
     document.body.appendChild(box);
     setTimeout(function(){ if(box.parentNode) box.parentNode.removeChild(box); }, 2200);
   }
