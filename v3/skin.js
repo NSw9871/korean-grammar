@@ -1093,9 +1093,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     var cu = $$('#sk .sk-cu'); if(!cu.length){ resKey = ''; return; }
     var k = window.run ? run.startedAt + '.' + run.round : 'x'; if(resKey === k) return; resKey = k;
     if(calm()) return;
+    /* 점수 칸이 하나씩 튀어 오름 (Nam 09:15: 더 또렷하게) */
     $$('#sk .sk-rt').forEach(function(t, i){
-      t.style.opacity = '0'; t.style.transform = 'translateY(14px)';
-      setTimeout(function(){ t.style.transition = 'opacity .35s, transform .35s cubic-bezier(.3,1.5,.5,1)'; t.style.opacity = ''; t.style.transform = ''; }, 250 + i * 200);
+      anim(t, [{ opacity: 0, transform: 'translateY(26px) scale(.82)' }, { opacity: 1, transform: 'translateY(-6px) scale(1.06)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 300 + i * 220, easing: 'ease-out', fill: 'backwards' });
     });
     cu.forEach(function(el, i){ countUp(el, 300 + i * 200, function(){ anim(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: .5 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' }); }); });
     var pct = 0; try{ var ans = run.hits.filter(function(v){ return v !== undefined; }).length || run.len; pct = Math.round(run.correct / Math.max(1, ans) * 100); }catch(e){}

@@ -554,7 +554,23 @@ function isStageOpen(m){
   }
   var prev = prevInCourse(m);
   if(!prev) return true;
-  return tierOf(prev.id) >= 1;
+  if(tierOf(prev.id) < 1) return false;
+  /* 3차 베타(Nam 12-25): 앞 단계 뒤에 붙은 스페셜(대화형 등)도 1회차를 통과해야 다음 단계가 열림 */
+  var sps = specialsAfter(prev.id);
+  for(var i = 0; i < sps.length; i++) if(tierOf(sps[i].id) < 1) return false;
+  return true;
+}
+var SPECIALS_AFTER = null;
+function specialsAfter(id){
+  var nKeys = Object.keys(STAGE_BY_ID).length;
+  if(!SPECIALS_AFTER || SPECIALS_AFTER.__n !== nKeys){
+    SPECIALS_AFTER = { __n: nKeys };
+    Object.keys(STAGE_BY_ID).forEach(function(k){
+      var x = STAGE_BY_ID[k];
+      if(x && x.afterStageId && x.status === "ready" && roundCount(x, 1) > 0){ (SPECIALS_AFTER[x.afterStageId] = SPECIALS_AFTER[x.afterStageId] || []).push(x); }
+    });
+  }
+  return SPECIALS_AFTER[id] || [];
 }
 function isRoundOpen(m, round){
   if(!m || m.status !== "ready") return false;
@@ -2816,7 +2832,7 @@ window.__kg2 = {
 <script src="test.js?v=1224b"></script>
 <link rel="stylesheet" href="skin.css?v=1225o">
 <script src="sian/icons.js?v=1"></script>
-<script src="skin.js?v=1225s"></script>
+<script src="skin.js?v=1225t"></script>
 <script>kgInit();</script>
 </body>
 </html>
