@@ -618,7 +618,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261224-m3";
+  s.src = "data/" + key + ".js?v=20261225-w1";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
