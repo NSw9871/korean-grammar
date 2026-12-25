@@ -104,3 +104,6 @@ html.kgo-lock{overflow:hidden}
 .kgd-gc:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.06); }
 .kgd-gc:focus-visible,.kgd-gin:focus-visible{ outline:3px solid #6B5BEF; outline-offset:2px; }
 .kgd-gin{ display:block; width:100%; margin-top:10px; height:44px; border:2px solid #6B5BEF; border-radius:14px; background:#F4F2FF; color:#3B2DB8; font:inherit; font-weight:800; cursor:pointer; }
+
+/* 설정 맨 아래 로그아웃 (online.js inject) */
+#sk .kgo-logout .kgo-srow button.kgo-lo{ color:#C9383D; }

@@ -10,5 +10,5 @@ window.KG_FIREBASE_CONFIG = {
 };
 
 /* 선생님(관리자) 계정 uid: 게시판·순위표 글 지우기, 글쓰기 막기, 닉네임 비우기. firestore.rules의 목록과 같게 */
-window.KG_ADMINS = [];
+window.KG_ADMINS = ['1RiEFxOxBhSYeJtDaKQ92BzFBsX2']; // 관리자 계정(닉네임 '관리자', Nam 12-25)
 window.KG_NS = '_v3';  /* 3차 베타: 순위표·게시판·기록을 배포판과 따로 씀 (계정은 같이) */

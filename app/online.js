@@ -204,6 +204,7 @@ function guestRegister(name){
   name = String(name || '').trim();
   if(!NICK_RE.test(name)) return say('이름은 한글·영문·숫자 2~10자로 적어 주세요.');
   if(hasBad(name)) return say('그 이름은 쓸 수 없어요. 다른 이름을 적어 주세요.');
+  if(RESERVED.test(name)) return say('선생님이나 관리자로 보일 수 있는 이름은 쓸 수 없어요.');
   var low = name.toLowerCase(), old = lg(A.gname, '');
   busy(true);
   READY.then(function(){ return auth.currentUser ? auth.currentUser : auth.signInAnonymously().then(function(c){ return c.user; }); })
@@ -249,10 +250,13 @@ function errMsg(e){
   if(e && e.message && /[가-힣]/.test(e.message)) return e.message;
   return '잠시 문제가 생겼어요. 다시 해 주세요.';
 }
+/* 선생님·관리자로 보일 수 있는 이름은 막는다(Nam 12-25, 관리자 계정은 이미 있음). 규칙에도 같은 막기가 있다. */
+var RESERVED = /(관리자|관리인|운영자|운영진|선생님|교사|admin|manager|teacher)/i;
 function signup(nick, pw, pw2){
   nick = String(nick || '').trim();
   if(!NICK_RE.test(nick)) return say('닉네임은 한글·영문·숫자 2~10자로 정해 주세요. 띄어쓰기와 기호는 쓸 수 없어요.');
   if(hasBad(nick)) return say('그 닉네임은 쓸 수 없어요. 다른 닉네임을 정해 주세요.');
+  if(RESERVED.test(nick)) return say('선생님이나 관리자로 보일 수 있는 닉네임은 쓸 수 없어요.');
   if(String(pw).length < 6) return say('비밀번호는 6자 이상으로 정해 주세요.');
   if(pw !== pw2) return say('비밀번호 두 칸이 서로 달라요.');
   var low = nick.toLowerCase();
@@ -519,6 +523,17 @@ function inject(){
   if(page === 'settings' && !box.querySelector('.kgo-sg')){
     var ph = box.querySelector('.sk-ph'); var head = ph && ph.firstElementChild;
     if(head) head.insertAdjacentHTML('afterend', settingsHTML());
+  }
+  /* 로그아웃은 설정 맨 아래(Nam 12-25 "로그아웃은 설정 탭의 맨 아래에 넣기") */
+  if(page === 'settings'){
+    var ph2 = box.querySelector('.sk-ph'), lo = box.querySelector('.kgo-logout');
+    var want = S.member ? (S.nick || '') : null;
+    if(lo && (want === null || lo.getAttribute('data-n') !== want)){ lo.remove(); lo = null; }
+    if(!lo && want !== null && ph2){
+      var html = '<div class="kgo-logout" data-n="' + esc(want) + '"><div class="sk-card" style="margin:14px 18px 0;border-radius:20px;padding:4px 0"><div class="kgo-srow"><span><b>로그아웃</b><small>' + esc(want || '내 계정') + ' 계정으로 로그인되어 있어요</small></span><button type="button" data-kgo="logout" class="kgo-lo">로그아웃</button></div></div></div>';
+      var tabsEl = ph2.querySelector('.sk-tabs');
+      if(tabsEl && tabsEl.parentNode === ph2) tabsEl.insertAdjacentHTML('beforebegin', html); else ph2.insertAdjacentHTML('beforeend', html);
+    }
   }
 }
 if(window.MutationObserver){ new MutationObserver(function(){ inject(); }).observe(document.body, { childList: true, subtree: true }); }
