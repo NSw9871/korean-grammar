@@ -156,6 +156,8 @@ function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
 function tierKey(g, lv, tp){ return "kgchk_v3.v1.mg2.tier." + g + "." + lv + "." + ctxTp(tp); }
 function tierGet(g, lv, tp){ var v = num(tierKey(g, lv, tp)); return Math.max(0, Math.min(5, v)); }
+/* 점검용 주소(?mgall)에서는 기록은 그대로 두고 난이도만 모두 열어 본다 */
+function tierOpen(g){ return /[?&]mgall\b/.test(location.search) ? 4 : tierGet(g, S.ctx.level, S.ctx.topic); }
 function starsRow(n, cls){ var h = ""; for(var i = 0; i < 5; i++) h += STAR(i < n).replace('class="', 'class="' + (cls || "") + " "); return h; }
 function pool(){ return mgPoolOf(S.ctx); }
 /* 길의 미니게임 자리가 열렸는지 — 화면(skin)의 길 배치와 같은 규칙(KGSkin.mgSpotOpen) */
@@ -241,9 +243,9 @@ function startModal(id){
     '<div class="m2-art">' + g.art + '</div><h3>' + g.name + '</h3>' +
     '<ol class="m2-rules">' + RULES[id].map(function(r, i){ return '<li><b>' + (i + 1) + '</b>' + r + '</li>'; }).join("") + '</ol>' +
     (function(){
-      var t = tierGet(id, S.ctx.level, S.ctx.topic), h = '<div class="m2-diffs" role="group" aria-label="난이도">';
+      var t = tierGet(id, S.ctx.level, S.ctx.topic), to = tierOpen(id), h = '<div class="m2-diffs" role="group" aria-label="난이도">';
       for(var k = 1; k <= 5; k++){
-        var locked = k > t + 1;
+        var locked = k > to + 1;
         h += '<button class="m2-diff' + (k === S.d ? " m2-on" : "") + (k <= t ? " m2-clear" : "") + '" data-m2="diff" data-v="' + k + '"' + (locked ? ' disabled aria-label="난이도 ' + k + ' 잠김"' : ' aria-label="난이도 ' + k + '"') + '>' + (locked ? "🔒" : (k <= t ? "★" : k)) + '<small>' + k + '단계</small></button>';
       }
       return h + '</div>';
@@ -590,8 +592,8 @@ function draw(){
 }
 function openGame(id, d){
   clearAll();
-  var t = tierGet(id, S.ctx.level, S.ctx.topic);
-  S.d = Math.max(1, Math.min(d || (t + 1), t + 1, 5));
+  var t = tierOpen(id);
+  S.d = Math.max(1, Math.min(d || (tierGet(id, S.ctx.level, S.ctx.topic) + 1), t + 1, 5));
   S.screen = id; S.g = NEW[id](); S.modal = { kind: "start" }; draw();
 }
 function go(){ S.modal = null; draw(); START[S.screen](); }
