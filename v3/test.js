@@ -41,6 +41,8 @@
       var it = findItem(st, row.id);
       if(!it){ toast('문항을 찾지 못했어요: ' + row.id); return; }
       mem['kgchk_v3.v1.hearts'] = '5'; mem['kgchk_v3.v1.heartTs'] = null;
+      /* 실제 풀이처럼 보기 순서를 섞어서 보여 줌 (정답이 늘 1번에 보이지 않게) */
+      try{ if(window.KGV2_QUIZ_ORDER){ var pl = KGV2_QUIZ_ORDER.prepare([it], row.stage, null); if(pl && pl.rows && pl.rows[0]) it = pl.rows[0]; } }catch(e){}
       var items = {}; items[it.id] = it;
       run = { stageId: row.stage, round: 1, ids: [it.id], items: items, startedAt: Date.now(), len: 1, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(it), reason: null, test: n };
       last = null; state.sheet = null; state.view = 'quiz';
