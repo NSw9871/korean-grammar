@@ -211,3 +211,12 @@ html[data-calm] .skx-stamp,html[data-calm] .skx-shine i,html[data-calm] .skx-ov,
 #sk .sk-dl.sk-dl-old{opacity:.65}
 html[data-calm] #sk[data-st] .sk-prog i::after{animation:none}
 @media (prefers-reduced-motion:reduce){#sk[data-st] .sk-prog i::after,.skx-ring{animation:none!important}}
+
+/* 12-25 Nam: 독서 스페셜 어휘 풀이 — 답을 확인한 뒤에만, 지문과 작품 정보 사이에 작은 글씨 */
+#sk .sk-gloss{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#F6EFE3;font-size:12.5px;line-height:1.55;color:#5A4632;animation:sk-pop .3s}
+#sk .sk-gloss div{display:flex;gap:6px}
+#sk .sk-gloss div+div{margin-top:3px}
+#sk .sk-gloss dt{font-weight:800;flex:none}
+#sk .sk-gloss dt::after{content:":"}
+#sk .sk-gloss dd{margin:0}
+html[data-calm] #sk .sk-gloss{animation:none}
