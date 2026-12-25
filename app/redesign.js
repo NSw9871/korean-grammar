@@ -115,7 +115,6 @@
         row('진동', '휴대폰에서 채점할 때 짧게 울려요', tog('vib', get('vib', '1') === '1', '진동')) +
       '</div>' +
       '<p class="rd-lbl">화면</p><div class="rd-group">' +
-        row('새 디자인', '끄면 예전 모습으로 돌아가요', tog('design', designOn(), '새 디자인')) +
         row('글자 크기', '', seg) +
         row('움직임 줄이기', '낱말 날아가기·숫자 올라가기 효과를 꺼요', tog('calm', get('calm', '0') === '1', '움직임 줄이기')) +
       '</div>' +

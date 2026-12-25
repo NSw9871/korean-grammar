@@ -14,7 +14,7 @@ function E(s){ return esc(s); }
 function Rt(s){ return rich(s); }
 var RDK = 'kgapp.v1.rd.';
 function rdGet(k, d){ try{ var v = localStorage.getItem(RDK + k); return v === null ? d : v; }catch(e){ return d; } }
-function ON(){ if(/[?&]skin=0\b/.test(location.search)) return false; return rdGet('off', '0') !== '1'; }
+function ON(){ return true; }
 function calm(){ return root.hasAttribute('data-calm'); }
 function n0(v){ v = parseInt(v, 10); return isNaN(v) ? 0 : v; }
 
@@ -56,11 +56,11 @@ function nick(){ try{ var o = JSON.parse(localStorage.getItem('kgapp.rank.v1') |
 function bestOf(id){ var b = 0; for(var r = 1; r <= 3; r++) b = Math.max(b, num(K.best(id, r))); return b; }
 
 /* ---------- 공통 조각 ---------- */
-var TAB_ICON = [6, 53, 8, 9, 41, -1];
+var TAB_ICON = [6, 53, 8, 9, 41];
 function tabs(on){
-  var names = ['홈', '학습', '게임', '기록', '나', '설정'], to = ['home', 'map', 'games', 'record', 'me', 'settings'];
+  var names = ['홈', '학습', '게임', '기록', '나'], to = ['home', 'map', 'games', 'record', 'me'];
   return '<nav class="sk-tabs" aria-label="아래 탭">' + names.map(function(n, i){
-    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + '>' + (TAB_ICON[i] < 0 ? GEAR : IC(TAB_ICON[i])) + '<span>' + n + '</span></a>';
+    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + '>' + IC(TAB_ICON[i]) + '<span>' + n + '</span></a>';
   }).join('') + '</nav>';
 }
 function chip(icon, txt){ return '<span class="sk-card" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px">' + icon + txt + '</span>'; }
@@ -642,9 +642,11 @@ function settingsView(){
   }).join('') + '</div>';
   /* Nam 12-25 12:08: 진동 길이 0.01~1초 10단계 (rd.vibMs, 기본 300ms) */
   var vms = (window.KGVib && KGVib.ms) ? String(KGVib.ms()) : rdGet('vibMs', '300');
-  var vseg = '<div role="group" aria-label="진동 길이" style="display:grid;grid-template-columns:repeat(5,40px);gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + [10, 20, 50, 100, 200, 300, 400, 600, 800, 1000].map(function(v){
-    var on = vms === String(v), lab = String(v / 1000);
-    return '<button type="button" data-skvib="' + v + '" aria-pressed="' + on + '" aria-label="진동 길이 ' + lab + '초" style="height:32px;padding:0;border:0;border-radius:9px;font:inherit;font-weight:800;font-size:12.5px;background:' + (on ? '#fff' : 'transparent') + ';color:' + (on ? '#4B3BC9' : '#686C7E') + '">' + lab + '</button>';
+  /* Nam 12-25 12:56: 숫자 없이 한 줄 막대(음량 막대처럼 왼쪽부터 차오름) */
+  var VS = [10, 20, 50, 100, 200, 300, 400, 600, 800, 1000], vsel = Math.max(0, VS.indexOf(+vms));
+  var vseg = '<div role="group" aria-label="진동 길이" style="display:flex;align-items:flex-end;gap:3px;height:34px;padding:0 2px">' + VS.map(function(v, i){
+    var on = i === vsel, fill = i <= vsel;
+    return '<button type="button" data-skvib="' + v + '" data-vi="' + i + '" aria-pressed="' + on + '" aria-label="진동 길이 ' + (v / 1000) + '초" style="width:16px;height:' + (12 + i * 2.4).toFixed(1) + 'px;padding:0;border:0;border-radius:4px;background:' + (fill ? '#6B5BEF' : '#D9DBE6') + '"></button>';
   }).join('') + '</div>';
   /* Nam 12-25: 휴대폰 소리 조절처럼 — 5→4→3→2→1→진동만→무음. 효과음·진동 스위치와 같은 값을 씀 */
   var slv = rdGet('sfxLv', '3'), vibOnNow = rdGet('vib', '1') === '1';
@@ -654,12 +656,11 @@ function settingsView(){
   var sseg = '<div role="group" aria-label="효과음 크기" style="display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:#ECEDF3">' + sbtn('down', '소리 줄이기', sstep === 0) + '<span aria-live="polite" style="min-width:62px;text-align:center;font-weight:800;font-size:14px;color:' + (sstep >= 2 ? '#1E2030' : '#686C7E') + '">' + slab + '</span>' + sbtn('up', '소리 키우기', sstep === 6) + '</div>';
   var link = function(label, attr, color){ return '<button type="button" ' + attr + ' style="border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:' + (color || '#4B3BC9') + ';display:flex;align-items:center;gap:2px;padding:6px 0">' + label + IC(45) + '</button>'; };
   var h = '<div class="sk-ph sk-scr">' + pageHead('설정');
-  if(window.KGOnline) h += KGOnline.settingsGroups(sgroup, srow, link);
-  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '한 번 울리는 시간(초)이에요. 0.01초부터 1초까지 고를 수 있고, 고르면 한 번 울려 줘요', vseg)]);
+  h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '왼쪽은 짧게, 오른쪽은 길게 울려요. 고르면 한 번 울려 줘요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기'))]);
-  h += sgroup('기타', [srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 기기의 점수와 진행 상황이 지워져요. 로그인했다면 계정 기록은 남아요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
+  h += sgroup('기타', [srow('순위표', '', link('열기', 'data-x="rank"')), srow('의견 보내기', '', link('열기', 'data-x="fb"')), srow('<span style="color:#C9383D">기록 지우기</span>', '이 기기의 점수와 진행 상황이 지워져요. 로그인했다면 계정 기록은 남아요', link('지우기', 'data-rd="reset"', '#C9383D'))]);
   h += '<p class="sk-sub" style="text-align:center;padding:18px 20px 0;font-size:12px">로그인하면 기록이 계정에도 저장돼요</p>';
-  h += (SK.back === 'quiz' ? '' : tabs(5)) + '</div>';
+  h += (SK.back === 'quiz' ? '' : tabs(-1)) + '</div>';
   return h;
 }
 
@@ -668,7 +669,6 @@ function view(){
   if(SK.page === 'games') return gamesView();
   if(SK.page === 'record') return recordView();
   if(SK.page === 'settings') return settingsView();
-  if(SK.page && window.KGOnline && KGOnline.has(SK.page)) return KGOnline.view(SK.page, { pageHead: pageHead, tabs: tabs });
   var v = state.view, h;
   if(v === 'quest') h = questView();
   else if(v === 'map') h = mapView();
@@ -760,7 +760,6 @@ function skAct(a, el){
       if(to === 'me'){ SK.page = null; act('avatar-open'); return; }
       if(to === 'games'){ SK.page = 'games'; SK.gctx = null; skDraw(); return; }
       if(to === 'record'){ SK.page = 'record'; skDraw(); return; }
-      if(to === 'settings'){ SK.page = 'settings'; skDraw(); return; }
       SK.page = null; state.sheet = null;
       if(to === 'map'){ state.view = 'map'; state.resultCtx = null; }
       else state.view = 'home';
@@ -1477,7 +1476,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     e.preventDefault(); e.stopImmediatePropagation();
     var lv = v.getAttribute('data-skvib');
     try{ localStorage.setItem('kgapp.v1.rd.vibMs', lv); }catch(x){}
-    $$('#sk [data-skvib]').forEach(function(b){ var on = b === v; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? '#fff' : 'transparent'; b.style.color = on ? '#4B3BC9' : '#686C7E'; });
+    var vi = +v.getAttribute('data-vi');
+    $$('#sk [data-skvib]').forEach(function(b){ var on = b === v, i = +b.getAttribute('data-vi'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = i <= vi ? '#6B5BEF' : '#D9DBE6'; });
     try{ if(vibOn() && navigator.vibrate) navigator.vibrate(+lv); }catch(x){} /* 고른 길이로 한 번 */
   }, true);
   document.addEventListener('click', function(e){

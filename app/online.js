@@ -7,8 +7,12 @@
 'use strict';
 var CFG = window.KG_FIREBASE_CONFIG || null;
 var ADMINS = window.KG_ADMINS || [];
-var A = { member: 'kgacct.member', owner: 'kgacct.owner', nick: 'kgacct.nick', gname: 'kgacct.gname', upHash: 'kgacct.upHash', reported: 'kgacct.reported', guestTip: 'kgacct.guestTip', rankHint: 'kgacct.rankHint' };
-var PFX = 'kgapp.v1.';
+/* NS: 배포판 '' , 3차 베타 '_v3' (firebase-config.js의 KG_NS). 계정은 같이 쓰고 순위표·게시판·기록은 따로 */
+var NS = window.KG_NS || '';
+var C = { ranks: 'ranks' + NS, gnames: 'gnames' + NS, posts: 'posts' + NS, prog: 'progress' + NS };
+var AP = 'kgacct' + NS + '.';
+var A = { member: AP + 'member', owner: AP + 'owner', nick: AP + 'nick', gname: AP + 'gname', upHash: AP + 'upHash', reported: AP + 'reported', guestTip: AP + 'guestTip', rankHint: AP + 'rankHint' };
+var PFX = (window.K && typeof K.xp === 'string') ? K.xp.replace(/xp$/, '') : 'kgapp.v1.';
 var EXCL = /\.(rd\.[^]*|hearts|heartTs|freeUntil|sound|allopen)$/;
 var MAIL = '@students.korean-grammar.app';
 var NICK_RE = /^[가-힣A-Za-z0-9]{2,10}$/;
@@ -39,18 +43,39 @@ var auth = null, db = null, FV = null;
 
 function isMember(){ return S.member; }
 function skin(){ return window.KGSkin || null; }
-function curPage(){ var k = skin(); return k && k.SK ? k.SK.page : null; }
-function redraw(){ var k = skin(); if(k && k.draw) try{ k.draw(); }catch(e){} }
+var OV = { page: null, stack: [] };
+function curPage(){ return OV.page; }
+/* 앱 화면(skin)만 다시 그림: 설정 묶음·홈 하트 숫자 */
+function skinDraw(){ var k = skin(); if(k && k.draw) try{ k.draw(); }catch(e){} else { try{ window.render(); }catch(e2){} } }
+/* 열린 온라인 창과 앱 화면을 함께 새로 그림 */
+function redraw(){ if(OV.page) renderOv(); skinDraw(); }
+function ovEl(){
+  var el = document.getElementById('kgo-ov');
+  if(!el){ el = document.createElement('div'); el.id = 'kgo-ov'; el.className = 'kgo-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.hidden = true; document.body.appendChild(el); }
+  return el;
+}
+function renderOv(){
+  var el = ovEl(), p = OV.page; if(!p){ el.hidden = true; return; }
+  el.innerHTML = '<div class="kgo-wrap"><div class="kgo-top"><button type="button" class="kgo-back" data-kgo="back" aria-label="뒤로">' +
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + PAGES[p][0] + '</h1></div>' +
+    '<div class="kgo-body" id="kgo-body">' + PAGES[p][1]() + '</div></div>';
+  el.setAttribute('aria-label', PAGES[p][0]);
+  el.hidden = false;
+}
 function openPage(p){
-  var k = skin(); if(!k || !k.SK) return;
-  var SK = k.SK;
-  if(SK.page && SK.page !== p) SK.backPage = SK.page; else if(!SK.page){ SK.back = window.state ? state.view : null; SK.backPage = null; }
-  SK.page = p; SK.sheet = null;
+  if(!PAGES[p]) return;
+  if(OV.page && OV.page !== p) OV.stack.push(OV.page);
+  OV.page = p; S.msg = '';
   if(p === 'rank') loadRanks(false);
   if(p === 'board') loadPosts(false);
-  redraw();
+  renderOv();
+  try{ document.documentElement.classList.add('kgo-lock'); ovEl().scrollTop = 0; var b = ovEl().querySelector('.kgo-back'); if(b) b.focus({ preventScroll: true }); }catch(e){}
 }
-
+function closePage(){
+  OV.page = OV.stack.pop() || null; S.msg = '';
+  if(OV.page) renderOv(); else { ovEl().hidden = true; ovEl().innerHTML = ''; document.documentElement.classList.remove('kgo-lock'); }
+  skinDraw();
+}
 /* ---------- Firebase 불러오기 ---------- */
 var V = '10.14.1', BASE = 'https://www.gstatic.com/firebasejs/' + V + '/';
 function js(src){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = function(){ rej(new Error('load ' + src)); }; document.head.appendChild(s); }); }
@@ -109,7 +134,7 @@ function doneNow(){ var n = 0; try{ (MF.stages || []).forEach(function(s){ if(ti
 function streakNow(){ try{ return streakDays() | 0; }catch(e){ return 0; } }
 
 function syncDown(uid){
-  var ref = db.doc('users/' + uid + '/data/progress');
+  var ref = db.doc('users/' + uid + '/data/' + C.prog);
   return ref.get().then(function(snap){
     if(!snap.exists){ ls(A.owner, uid); return syncUp(true); }
     return unpack(snap.data()).then(function(cloud){
@@ -143,7 +168,7 @@ function syncUp(force){
   return pack(obj).then(function(p){
     var data = { v: 1, xp: xpNow(), updatedAt: FV.serverTimestamp() };
     if(p.z) data.z = p.z; else data.j = p.j;
-    return db.doc('users/' + uid + '/data/progress').set(data);
+    return db.doc('users/' + uid + '/data/' + C.prog).set(data);
   }).then(function(){ ls(A.upHash, h); ls(A.owner, uid); }).catch(function(e){ try{ console.warn('syncUp', e); }catch(x){} }).then(function(){ upBusy = false; });
 }
 function syncSoon(ms){ clearTimeout(upTimer); upTimer = setTimeout(function(){ syncUp(false); }, ms || 2500); }
@@ -159,7 +184,7 @@ function pushRank(){
   if(!name || (S.member && S.banned)) return;
   var d = rankData(name, guest), sig = [d.name, d.xp, d.done, d.streak].join('|');
   if(sig === rankSig) return;
-  db.doc('ranks/' + S.user.uid).set(d).then(function(){
+  db.doc(C.ranks + '/' + S.user.uid).set(d).then(function(){
     rankSig = sig; S.ranksAt = 0;
     if(!guest && lg(A.rankHint, '') !== '1'){ ls(A.rankHint, '1'); toast2('순위표에 내 기록이 올라갔어요. 문제를 풀 때마다 저절로 바뀌어요'); }
   }).catch(function(){ clearTimeout(rankTimer); rankTimer = setTimeout(pushRank, 16000); });
@@ -167,7 +192,7 @@ function pushRank(){
 function loadRanks(force){
   if(!force && S.ranks && Date.now() - S.ranksAt < 60000) return;
   READY.then(function(){
-    return db.collection('ranks').orderBy('xp', 'desc').limit(30).get();
+    return db.collection(C.ranks).orderBy('xp', 'desc').limit(30).get();
   }).then(function(q){
     S.ranks = q.docs.map(function(d){ var x = d.data(); x.id = d.id; return x; }); S.ranksAt = Date.now(); S.ranksErr = '';
     fill('rank');
@@ -184,14 +209,14 @@ function guestRegister(name){
     S.user = u;
     return db.doc('nicks/' + low).get().then(function(n){
       if(n.exists) throw new Error('가입한 친구가 쓰는 닉네임이라 쓸 수 없어요.');
-      return db.doc('gnames/' + low).get();
+      return db.doc(C.gnames + '/' + low).get();
     }).then(function(g){
       if(g.exists && g.data().uid !== u.uid) throw new Error('다른 친구가 먼저 쓴 이름이에요.');
       var b = db.batch();
-      if(!g.exists) b.set(db.doc('gnames/' + low), { uid: u.uid });
-      b.set(db.doc('ranks/' + u.uid), rankData(name, true));
+      if(!g.exists) b.set(db.doc(C.gnames + '/' + low), { uid: u.uid });
+      b.set(db.doc(C.ranks + '/' + u.uid), rankData(name, true));
       return b.commit().then(function(){
-        if(old && old.toLowerCase() !== low) db.doc('gnames/' + old.toLowerCase()).delete().catch(function(){});
+        if(old && old.toLowerCase() !== low) db.doc(C.gnames + '/' + old.toLowerCase()).delete().catch(function(){});
       });
     });
   }).then(function(){ ls(A.gname, name); rankSig = ''; S.ranksAt = 0; say('순위표에 올렸어요. 이제 이 기기 기록이 저절로 바뀌어요.', true); redraw(); loadRanks(true); })
@@ -202,12 +227,12 @@ function guestRemove(){
   if(!S.user || !S.user.isAnonymous) return;
   if(!confirm('순위표에서 내 이름을 내릴까요?')) return;
   var u = S.user.uid, g = lg(A.gname, '');
-  Promise.all([db.doc('ranks/' + u).delete(), g ? db.doc('gnames/' + g.toLowerCase()).delete() : null]).then(function(){ ld(A.gname); rankSig = ''; S.ranksAt = 0; say('순위표에서 내렸어요.', true); redraw(); loadRanks(true); }).catch(function(){ say('내리지 못했어요. 잠시 뒤 다시 해 주세요.'); });
+  Promise.all([db.doc(C.ranks + '/' + u).delete(), g ? db.doc(C.gnames + '/' + g.toLowerCase()).delete() : null]).then(function(){ ld(A.gname); rankSig = ''; S.ranksAt = 0; say('순위표에서 내렸어요.', true); redraw(); loadRanks(true); }).catch(function(){ say('내리지 못했어요. 잠시 뒤 다시 해 주세요.'); });
 }
 function cleanGuest(){
   var u = auth.currentUser; if(!u || !u.isAnonymous) return Promise.resolve();
   var g = lg(A.gname, '');
-  return Promise.all([db.doc('ranks/' + u.uid).delete().catch(function(){}), g ? db.doc('gnames/' + g.toLowerCase()).delete().catch(function(){}) : null]).then(function(){ ld(A.gname); });
+  return Promise.all([db.doc(C.ranks + '/' + u.uid).delete().catch(function(){}), g ? db.doc(C.gnames + '/' + g.toLowerCase()).delete().catch(function(){}) : null]).then(function(){ ld(A.gname); });
 }
 
 /* ---------- 가입·로그인 ---------- */
@@ -284,7 +309,7 @@ function removeAccount(oldpw){
   busy(true);
   var uid = u.uid, low = (S.nick || '').toLowerCase();
   u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, oldpw)).then(function(){
-    return Promise.all([db.doc('ranks/' + uid).delete().catch(function(){}), db.doc('users/' + uid + '/data/progress').delete().catch(function(){}), db.doc('meta/' + uid).delete().catch(function(){})]);
+    return Promise.all([db.doc(C.ranks + '/' + uid).delete().catch(function(){}), db.doc('users/' + uid + '/data/' + C.prog).delete().catch(function(){}), db.doc('meta/' + uid).delete().catch(function(){})]);
   }).then(function(){ return low ? db.doc('nicks/' + low).delete().catch(function(){}) : null; })
   .then(function(){ return db.doc('users/' + uid).delete().catch(function(){}); })
   .then(function(){ return u.delete(); })
@@ -299,14 +324,14 @@ function adminFree(nick){
     if(!n.exists) throw new Error('그 닉네임으로 가입한 계정이 없어요.');
     if(!confirm(n.data().nick + ' 닉네임을 비울까요? 그 학생은 같은 닉네임으로 새로 가입할 수 있고, 예전 기록은 사라져요.')) throw new Error('취소했어요.');
     var uid = n.data().uid;
-    return Promise.all([db.doc('ranks/' + uid).delete().catch(function(){}), db.doc('users/' + uid).delete().catch(function(){})]).then(function(){ return db.doc('nicks/' + nick).delete(); });
+    return Promise.all([db.doc(C.ranks + '/' + uid).delete().catch(function(){}), db.doc('users/' + uid).delete().catch(function(){})]).then(function(){ return db.doc('nicks/' + nick).delete(); });
   }).then(function(){ say('닉네임을 비웠어요.', true); S.ranksAt = 0; }).catch(function(e){ say(errMsg(e)); }).then(function(){ busy(false); });
 }
 
 /* ---------- 게시판 ---------- */
 function loadPosts(more){
   READY.then(function(){
-    var q = db.collection('posts').orderBy('createdAt', 'desc').limit(30);
+    var q = db.collection(C.posts).orderBy('createdAt', 'desc').limit(30);
     if(more && S.lastPost) q = q.startAfter(S.lastPost);
     return q.get();
   }).then(function(q){
@@ -325,7 +350,7 @@ function writePost(text){
   if(hasBad(text)) return say('쓸 수 없는 말이 들어 있어요. 고쳐서 다시 올려 주세요.');
   if(S.banned) return say('선생님이 글쓰기를 막아 두었어요.');
   busy(true);
-  var b = db.batch(), ref = db.collection('posts').doc();
+  var b = db.batch(), ref = db.collection(C.posts).doc();
   b.set(db.doc('meta/' + S.uid), { lastPost: FV.serverTimestamp() });
   b.set(ref, { uid: S.uid, nick: S.nick, text: text, createdAt: FV.serverTimestamp(), reports: 0 });
   b.commit().then(function(){ var ta = document.getElementById('kgo-text'); if(ta) ta.value = ''; say('글을 올렸어요.', true); loadPosts(false); })
@@ -336,15 +361,15 @@ function reported(){ try{ return JSON.parse(lg(A.reported, '[]')) || []; }catch(
 function reportPost(id){
   if(!S.member) return say('신고는 가입한 사람만 할 수 있어요.');
   if(!confirm('이 글을 신고할까요? 신고가 3번 쌓이면 글이 가려지고 선생님이 확인해요.')) return;
-  var b = db.batch(), ref = db.doc('posts/' + id);
-  b.set(db.doc('posts/' + id + '/reports/' + S.uid), { at: FV.serverTimestamp() });
+  var b = db.batch(), ref = db.doc(C.posts + '/' + id);
+  b.set(db.doc(C.posts + '/' + id + '/reports/' + S.uid), { at: FV.serverTimestamp() });
   b.update(ref, { reports: FV.increment(1) });
   b.commit().then(function(){ var r = reported(); r.push(id); ls(A.reported, JSON.stringify(r.slice(-200))); say('신고했어요. 고마워요.', true); loadPosts(false); })
   .catch(function(){ var r = reported(); if(r.indexOf(id) < 0){ r.push(id); ls(A.reported, JSON.stringify(r.slice(-200))); } say('이미 신고한 글이에요.'); fill('board'); });
 }
 function deletePost(id){
   if(!confirm('이 글을 지울까요?')) return;
-  db.doc('posts/' + id).delete().then(function(){ S.posts = (S.posts || []).filter(function(p){ return p.id !== id; }); fill('board'); }).catch(function(){ say('지우지 못했어요.'); });
+  db.doc(C.posts + '/' + id).delete().then(function(){ S.posts = (S.posts || []).filter(function(p){ return p.id !== id; }); fill('board'); }).catch(function(){ say('지우지 못했어요.'); });
 }
 function banUser(uid, nick){
   if(!S.admin) return;
@@ -357,7 +382,7 @@ function unbanUser(uid, nick){
 }
 function deleteRank(id, name){
   if(!S.admin || !confirm(name + ' 기록을 순위표에서 지울까요?')) return;
-  db.doc('ranks/' + id).delete().then(function(){ S.ranks = (S.ranks || []).filter(function(r){ return r.id !== id; }); fill('rank'); }).catch(function(){ say('지우지 못했어요.'); });
+  db.doc(C.ranks + '/' + id).delete().then(function(){ S.ranks = (S.ranks || []).filter(function(r){ return r.id !== id; }); fill('rank'); }).catch(function(){ say('지우지 못했어요.'); });
 }
 
 /* ---------- 화면 ---------- */
@@ -369,90 +394,90 @@ function ago(ts){
   var x = new Date(t); return (x.getMonth() + 1) + '월 ' + x.getDate() + '일';
 }
 function msgBox(){ return '<p id="kgo-msg" class="kgo-msg' + (S.msgOk ? ' ok' : '') + '" role="status"' + (S.msg ? '' : ' hidden') + '>' + esc(S.msg) + '</p>'; }
-function offline(){ return S.failed ? '<div class="sk-card kgo-card"><p class="sk-sub">지금은 서버에 연결할 수 없어요. 인터넷이 연결되면 다시 열어 주세요. 문제 풀기는 그대로 할 수 있어요.</p></div>' : ''; }
+function offline(){ return S.failed ? '<div class="kgo-card"><p class="kgo-sub">지금은 서버에 연결할 수 없어요. 인터넷이 연결되면 다시 열어 주세요. 문제 풀기는 그대로 할 수 있어요.</p></div>' : ''; }
 function btn(label, attrs, cls){ return '<button type="button" data-kgo-btn ' + attrs + ' class="' + (cls || 'kgo-btn') + '"' + (S.busy ? ' disabled' : '') + '>' + label + '</button>'; }
 
 function accountBody(){
-  if(!S.ready && !S.failed) return '<p class="sk-sub kgo-pad">불러오는 중…</p>';
+  if(!S.ready && !S.failed) return '<p class="kgo-sub kgo-pad">불러오는 중…</p>';
   if(S.failed) return offline();
   var h = '';
   if(S.member){
-    h += '<div class="sk-card kgo-card"><p class="kgo-big">' + esc(S.nick) + '</p><p class="sk-sub">로그인되어 있어요. 이 기기에서는 로그아웃하기 전까지 저절로 로그인돼요.</p>' +
+    h += '<div class="kgo-card"><p class="kgo-big">' + esc(S.nick) + '</p><p class="kgo-sub">로그인되어 있어요. 이 기기에서는 로그아웃하기 전까지 저절로 로그인돼요.</p>' +
       '<ul class="kgo-list"><li>하트를 10개까지 모을 수 있어요(5분마다 1개씩 채워져요).</li><li>문제를 풀 때마다 기록이 계정에 저장되고 순위표가 저절로 바뀌어요.</li><li>다른 기기에서 로그인해도 기록이 이어져요.</li></ul>' +
       (S.banned ? '<p class="kgo-warn">선생님이 글쓰기와 순위표 올리기를 막아 두었어요.</p>' : '') +
       btn('로그아웃', 'data-kgo="logout"', 'kgo-btn ghost') + '</div>';
-    h += '<p class="sk-lbl kgo-lbl">비밀번호 바꾸기</p><div class="sk-card kgo-card">' +
+    h += '<p class="kgo-lbl">비밀번호 바꾸기</p><div class="kgo-card">' +
       '<input id="kgo-old" type="password" autocomplete="current-password" placeholder="지금 비밀번호" class="kgo-in">' +
       '<input id="kgo-pw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)" class="kgo-in">' +
       '<input id="kgo-pw2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더" class="kgo-in">' +
       btn('비밀번호 바꾸기', 'data-kgo="chpw"') + '</div>';
-    h += '<p class="sk-lbl kgo-lbl">탈퇴</p><div class="sk-card kgo-card"><p class="sk-sub">계정과 기록, 순위표 기록이 모두 지워져요.</p>' +
+    h += '<p class="kgo-lbl">탈퇴</p><div class="kgo-card"><p class="kgo-sub">계정과 기록, 순위표 기록이 모두 지워져요.</p>' +
       '<input id="kgo-del" type="password" autocomplete="current-password" placeholder="지금 비밀번호" class="kgo-in">' +
       btn('탈퇴하기', 'data-kgo="remove"', 'kgo-btn danger') + '</div>';
-    if(S.admin) h += '<p class="sk-lbl kgo-lbl">선생님 관리</p><div class="sk-card kgo-card"><p class="sk-sub">비밀번호를 잊은 학생의 닉네임을 비우면 그 학생이 같은 닉네임으로 새로 가입할 수 있어요. 예전 기록은 사라져요.</p>' +
+    if(S.admin) h += '<p class="kgo-lbl">선생님 관리</p><div class="kgo-card"><p class="kgo-sub">비밀번호를 잊은 학생의 닉네임을 비우면 그 학생이 같은 닉네임으로 새로 가입할 수 있어요. 예전 기록은 사라져요.</p>' +
       '<input id="kgo-free" type="text" placeholder="학생 닉네임" class="kgo-in">' + btn('닉네임 비우기', 'data-kgo="free"', 'kgo-btn ghost') + '</div>';
     return h + msgBox();
   }
   var su = S.tab === 'signup';
   h += '<div class="kgo-seg" role="tablist"><button type="button" role="tab" aria-selected="' + !su + '" data-kgo="tab" data-v="login">로그인</button><button type="button" role="tab" aria-selected="' + su + '" data-kgo="tab" data-v="signup">가입하기</button></div>';
-  h += '<div class="sk-card kgo-card">' +
+  h += '<div class="kgo-card">' +
     '<input id="kgo-nick" type="text" autocomplete="username" maxlength="10" placeholder="닉네임 (한글·영문·숫자 2~10자)" class="kgo-in">' +
     '<input id="kgo-pw" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" placeholder="비밀번호' + (su ? ' (6자 이상)' : '') + '" class="kgo-in">' +
     (su ? '<input id="kgo-pw2" type="password" autocomplete="new-password" placeholder="비밀번호 한 번 더" class="kgo-in">' : '') +
     btn(su ? '가입하기' : '로그인', 'data-kgo="' + (su ? 'signup' : 'login') + '"', 'kgo-btn pri') + '</div>';
   h += msgBox();
-  h += '<div class="sk-card kgo-card kgo-note"><b>가입하면 좋은 점</b><ul class="kgo-list"><li>하트를 10개까지 모을 수 있어요.</li><li>한 번 로그인하면 이 기기에서 저절로 로그인돼요.</li><li>문제를 풀 때마다 순위표에 저절로 기록돼요.</li><li>게시판에 글을 쓸 수 있어요.</li></ul>' +
+  h += '<div class="kgo-card kgo-note"><b>가입하면 좋은 점</b><ul class="kgo-list"><li>하트를 10개까지 모을 수 있어요.</li><li>한 번 로그인하면 이 기기에서 저절로 로그인돼요.</li><li>문제를 풀 때마다 순위표에 저절로 기록돼요.</li><li>게시판에 글을 쓸 수 있어요.</li></ul>' +
     '<b>꼭 지켜 주세요</b><ul class="kgo-list"><li>닉네임과 비밀번호만 받아요. 실명이나 학교 이름은 닉네임으로 쓰지 마세요.</li><li>비밀번호는 찾을 수 없으니 잘 기억해 두세요. 잊으면 선생님께 말해 새로 가입해야 해요.</li><li>다른 친구와 함께 쓰는 기기라면 다 쓴 뒤에 로그아웃해 주세요.</li></ul></div>';
-  if(S.user && S.user.isAnonymous && lg(A.gname, '')) h += '<p class="sk-sub kgo-pad">가입하거나 로그인하면 손님 이름 \'' + esc(lg(A.gname, '')) + '\'은 순위표에서 내려가요.</p>';
+  if(S.user && S.user.isAnonymous && lg(A.gname, '')) h += '<p class="kgo-sub kgo-pad">가입하거나 로그인하면 손님 이름 \'' + esc(lg(A.gname, '')) + '\'은 순위표에서 내려가요.</p>';
   return h;
 }
 function rankBody(){
   var h = offline(); if(S.failed) return h;
-  if(S.member) h += '<p class="sk-sub kgo-pad">' + (S.banned ? '선생님이 순위표 올리기를 막아 두었어요.' : esc(S.nick) + ' 님의 기록은 문제를 풀 때마다 저절로 올라가요.') + '</p>';
+  if(S.member) h += '<p class="kgo-sub kgo-pad">' + (S.banned ? '선생님이 순위표 올리기를 막아 두었어요.' : esc(S.nick) + ' 님의 기록은 문제를 풀 때마다 저절로 올라가요.') + '</p>';
   else {
     var g = lg(A.gname, '');
-    h += '<div class="sk-card kgo-card">' + (g && S.user && S.user.isAnonymous ?
-      '<p class="sk-sub">\'' + esc(g) + '\' 이름으로 올라가 있어요. 이 기기에서 문제를 풀면 기록이 저절로 바뀌어요.</p><div class="kgo-row"><input id="kgo-gname" type="text" maxlength="10" value="' + esc(g) + '" class="kgo-in" aria-label="순위표 이름">' + btn('이름 바꾸기', 'data-kgo="guest"') + '</div>' + btn('순위표에서 내리기', 'data-kgo="guest-off"', 'kgo-btn ghost') :
-      '<p class="sk-sub">로그인하지 않아도 이름을 적어 순위표에 올릴 수 있어요. 이름 옆에 \'손님\'이 붙어요.</p><div class="kgo-row"><input id="kgo-gname" type="text" maxlength="10" placeholder="이름 (2~10자)" class="kgo-in" aria-label="순위표 이름">' + btn('올리기', 'data-kgo="guest"', 'kgo-btn pri') + '</div>' +
-      '<p class="sk-sub kgo-small">실명 대신 별명을 써 주세요. <a data-sk="page" data-p="account" role="button" tabindex="0" class="kgo-link">가입·로그인</a>하면 저절로 기록되고 하트도 10개가 돼요.</p>') + '</div>';
+    h += '<div class="kgo-card">' + (g && S.user && S.user.isAnonymous ?
+      '<p class="kgo-sub">\'' + esc(g) + '\' 이름으로 올라가 있어요. 이 기기에서 문제를 풀면 기록이 저절로 바뀌어요.</p><div class="kgo-row"><input id="kgo-gname" type="text" maxlength="10" value="' + esc(g) + '" class="kgo-in" aria-label="순위표 이름">' + btn('이름 바꾸기', 'data-kgo="guest"') + '</div>' + btn('순위표에서 내리기', 'data-kgo="guest-off"', 'kgo-btn ghost') :
+      '<p class="kgo-sub">로그인하지 않아도 이름을 적어 순위표에 올릴 수 있어요. 이름 옆에 \'손님\'이 붙어요.</p><div class="kgo-row"><input id="kgo-gname" type="text" maxlength="10" placeholder="이름 (2~10자)" class="kgo-in" aria-label="순위표 이름">' + btn('올리기', 'data-kgo="guest"', 'kgo-btn pri') + '</div>' +
+      '<p class="kgo-sub kgo-small">실명 대신 별명을 써 주세요. <a data-kgo="open" data-v="account" role="button" tabindex="0" class="kgo-link">가입·로그인</a>하면 저절로 기록되고 하트도 10개가 돼요.</p>') + '</div>';
   }
   h += msgBox();
-  h += '<div class="sk-card kgo-card kgo-tbl" id="kgo-rank">' + rankList() + '</div>';
+  h += '<div class="kgo-card kgo-tbl" id="kgo-rank">' + rankList() + '</div>';
   h += '<div class="kgo-pad">' + btn('새로고침', 'data-kgo="rank-reload"', 'kgo-btn ghost') + '</div>';
   return h;
 }
 function rankList(){
-  if(S.ranksErr) return '<p class="sk-sub">' + esc(S.ranksErr) + '</p>';
-  if(!S.ranks) return '<p class="sk-sub">순위표를 불러오는 중…</p>';
-  if(!S.ranks.length) return '<p class="sk-sub">아직 순위표에 오른 사람이 없어요. 첫 번째로 올라가 보세요!</p>';
+  if(S.ranksErr) return '<p class="kgo-sub">' + esc(S.ranksErr) + '</p>';
+  if(!S.ranks) return '<p class="kgo-sub">순위표를 불러오는 중…</p>';
+  if(!S.ranks.length) return '<p class="kgo-sub">아직 순위표에 오른 사람이 없어요. 첫 번째로 올라가 보세요!</p>';
   var me = S.user ? S.user.uid : '';
   var h = '<div class="kgo-r kgo-head"><span>순위</span><span>이름</span><span>XP</span><span>연속</span></div>';
   S.ranks.forEach(function(r, i){
     h += '<div class="kgo-r' + (r.id === me ? ' me' : '') + '"><span class="kgo-no">' + (i + 1) + '</span><span class="kgo-nm">' + esc(r.name) + (r.guest ? ' <i class="kgo-tag">손님</i>' : '') +
       (S.admin ? ' <button type="button" class="kgo-mini" data-kgo="rank-del" data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '">지우기</button>' : '') + '</span><span>' + (r.xp || 0).toLocaleString('ko-KR') + '</span><span>' + (r.streak || 0) + '일</span></div>';
   });
-  if(me && !S.ranks.some(function(r){ return r.id === me; }) && (S.member || lg(A.gname, ''))) h += '<p class="sk-sub kgo-small">내 기록은 30위 안에 들면 여기에 보여요.</p>';
+  if(me && !S.ranks.some(function(r){ return r.id === me; }) && (S.member || lg(A.gname, ''))) h += '<p class="kgo-sub kgo-small">내 기록은 30위 안에 들면 여기에 보여요.</p>';
   return h;
 }
 function boardBody(){
   var h = offline(); if(S.failed) return h;
-  h += '<div class="sk-card kgo-card kgo-note"><p class="sk-sub">문법 공부 이야기, 앱에 바라는 점을 자유롭게 써 주세요. 실명, 전화번호, 학교, 사는 곳은 쓰지 마세요. 욕설이나 친구를 놀리는 글은 선생님이 지우고 글쓰기를 막을 수 있어요.</p></div>';
-  if(S.member && !S.banned) h += '<div class="sk-card kgo-card"><textarea id="kgo-text" maxlength="300" rows="3" class="kgo-in kgo-ta" placeholder="글을 적어 주세요 (300자까지)"></textarea><div class="kgo-row kgo-between"><span id="kgo-count" class="sk-sub kgo-small">0 / 300</span>' + btn('올리기', 'data-kgo="post"', 'kgo-btn pri') + '</div></div>';
+  h += '<div class="kgo-card kgo-note"><p class="kgo-sub">문법 공부 이야기, 앱에 바라는 점을 자유롭게 써 주세요. 실명, 전화번호, 학교, 사는 곳은 쓰지 마세요. 욕설이나 친구를 놀리는 글은 선생님이 지우고 글쓰기를 막을 수 있어요.</p></div>';
+  if(S.member && !S.banned) h += '<div class="kgo-card"><textarea id="kgo-text" maxlength="300" rows="3" class="kgo-in kgo-ta" placeholder="글을 적어 주세요 (300자까지)"></textarea><div class="kgo-row kgo-between"><span id="kgo-count" class="kgo-sub kgo-small">0 / 300</span>' + btn('올리기', 'data-kgo="post"', 'kgo-btn pri') + '</div></div>';
   else if(S.member) h += '<p class="kgo-warn kgo-pad">선생님이 글쓰기를 막아 두었어요.</p>';
-  else h += '<div class="sk-card kgo-card"><p class="sk-sub">글쓰기와 신고는 가입한 사람만 할 수 있어요. 읽기는 누구나 할 수 있어요.</p>' + '<a data-sk="page" data-p="account" role="button" tabindex="0" class="kgo-btn pri" style="margin-top:10px">가입·로그인</a></div>';
+  else h += '<div class="kgo-card"><p class="kgo-sub">글쓰기와 신고는 가입한 사람만 할 수 있어요. 읽기는 누구나 할 수 있어요.</p>' + '<a data-kgo="open" data-v="account" role="button" tabindex="0" class="kgo-btn pri" style="margin-top:10px">가입·로그인</a></div>';
   h += msgBox();
   h += '<div id="kgo-posts">' + postList() + '</div>';
   return h;
 }
 function postList(){
-  if(S.postsErr) return '<p class="sk-sub kgo-pad">' + esc(S.postsErr) + '</p>';
-  if(!S.posts) return '<p class="sk-sub kgo-pad">글을 불러오는 중…</p>';
+  if(S.postsErr) return '<p class="kgo-sub kgo-pad">' + esc(S.postsErr) + '</p>';
+  if(!S.posts) return '<p class="kgo-sub kgo-pad">글을 불러오는 중…</p>';
   var rep = reported(), me = S.uid, h = '';
   var list = S.posts.filter(function(p){ return S.admin || (p.reports || 0) < 3 || p.uid === me; });
-  if(!list.length) return '<p class="sk-sub kgo-pad">아직 글이 없어요. 첫 글을 남겨 보세요!</p>';
+  if(!list.length) return '<p class="kgo-sub kgo-pad">아직 글이 없어요. 첫 글을 남겨 보세요!</p>';
   list.forEach(function(p){
     var mine = me && p.uid === me, hid = (p.reports || 0) >= 3;
-    h += '<div class="sk-card kgo-card kgo-post' + (hid ? ' hid' : '') + '"><div class="kgo-row kgo-between"><b>' + esc(p.nick) + '</b><span class="sk-sub kgo-small">' + ago(p.createdAt) + '</span></div>' +
+    h += '<div class="kgo-card kgo-post' + (hid ? ' hid' : '') + '"><div class="kgo-row kgo-between"><b>' + esc(p.nick) + '</b><span class="kgo-sub kgo-small">' + ago(p.createdAt) + '</span></div>' +
       (hid ? '<p class="kgo-warn kgo-small">신고가 ' + p.reports + '번 쌓여 다른 사람에게는 가려진 글이에요.</p>' : '') +
       '<p class="kgo-text">' + esc(p.text) + '</p><div class="kgo-row kgo-end">' +
       (mine || S.admin ? '<button type="button" class="kgo-mini" data-kgo="post-del" data-id="' + esc(p.id) + '">지우기</button>' : '') +
@@ -468,41 +493,52 @@ function fill(p){
   if(curPage() !== p) return;
   if(p === 'rank'){ var r = document.getElementById('kgo-rank'); if(r){ r.innerHTML = rankList(); return; } }
   if(p === 'board'){ var b = document.getElementById('kgo-posts'); if(b){ b.innerHTML = postList(); return; } }
-  redraw();
+  renderOv();
 }
 
-/* skin.js가 부르는 연결점 */
-window.KGOnline = {
-  has: function(p){ return !!PAGES[p]; },
-  view: function(p, kit){
-    var title = PAGES[p][0];
-    return '<div class="sk-ph sk-scr kgo">' + kit.pageHead(title) + '<div class="kgo-body" id="kgo-body">' + PAGES[p][1]() + '</div>' + kit.tabs(5) + '</div>';
-  },
-  settingsGroups: function(sgroup, srow, link){
-    var acc = S.member ? srow(esc(S.nick || '내 계정'), '로그인됨 · 하트 10개 · 기록이 계정에 저장돼요', link('관리', 'data-sk="page" data-p="account"'))
-      : srow('가입·로그인', '가입하면 하트 10개, 자동 로그인, 순위표 자동 기록', link('열기', 'data-sk="page" data-p="account"'));
-    return sgroup('계정', [acc]) + sgroup('함께하기', [srow('순위표', 'XP가 많은 순서예요', link('열기', 'data-sk="page" data-p="rank"')), srow('사용자 게시판', '가입한 사람이 글을 쓸 수 있어요', link('열기', 'data-sk="page" data-p="board"'))]);
-  },
-  member: isMember,
-  open: openPage
-};
+/* ---------- 앱 화면에 끼워 넣기 (skin.js를 고치지 않음) ---------- */
+var GEAR = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+var CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function sRow(t, sub, page){ return '<div class="kgo-srow"><span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><button type="button" data-kgo="open" data-v="' + page + '">열기' + CHEV + '</button></div>'; }
+function settingsHTML(){
+  var acc = S.member ? sRow(esc(S.nick || '내 계정'), '로그인됨 · 하트 10개 · 기록이 계정에 저장돼요', 'account') : sRow('가입·로그인', '가입하면 하트 10개, 자동 로그인, 순위표 자동 기록', 'account');
+  return '<div class="kgo-sg"><p class="sk-lbl" style="padding:14px 22px 5px">계정</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + acc + '</div>' +
+    '<p class="sk-lbl" style="padding:14px 22px 5px">함께하기</p><div class="sk-card" style="margin:0 18px;border-radius:20px;padding:4px 0">' + sRow('순위표', 'XP가 많은 순서예요', 'rank') + '<div style="height:1px;background:#F0F1F5;margin:0 16px"></div>' + sRow('사용자 게시판', '가입한 사람이 글을 쓸 수 있어요', 'board') + '</div></div>';
+}
+function inject(){
+  var box = document.getElementById('sk'); if(!box) return;
+  var k = skin(), page = k && k.SK ? k.SK.page : null;
+  var nav = box.querySelector('.sk-tabs');
+  if(nav && !nav.querySelector('[data-kgo-tab]')){
+    nav.insertAdjacentHTML('beforeend', '<a data-sk="page" data-p="settings" data-kgo-tab role="button" tabindex="0"' + (page === 'settings' ? ' class="sk-on" aria-current="page"' : '') + '>' + GEAR + '<span>설정</span></a>');
+    nav.classList.add('kgo-6');
+  }
+  if(page === 'settings' && !box.querySelector('.kgo-sg')){
+    var ph = box.querySelector('.sk-ph'); var head = ph && ph.firstElementChild;
+    if(head) head.insertAdjacentHTML('afterend', settingsHTML());
+  }
+}
+if(window.MutationObserver){ new MutationObserver(function(){ inject(); }).observe(document.body, { childList: true, subtree: true }); }
+setInterval(inject, 1500);
+
+window.KGOnline = { member: isMember, open: openPage, close: closePage };
 
 /* 순위표 버튼(예전 data-x="rank")은 새 순위표로 */
 document.addEventListener('click', function(e){
   var t = e.target && e.target.closest ? e.target.closest('[data-x="rank"]') : null;
   if(!t) return;
-  e.preventDefault(); e.stopImmediatePropagation(); S.msg = ''; openPage('rank');
+  e.preventDefault(); e.stopImmediatePropagation(); openPage('rank');
 }, true);
-/* 페이지가 바뀔 때마다 알림 글 지우기, 순위표·게시판 불러오기 */
-var lastP = null;
-setInterval(function(){ var p = curPage(); if(p !== lastP){ lastP = p; S.msg = ''; if(p === 'rank') loadRanks(false); if(p === 'board' && !S.posts) loadPosts(false); } }, 400);
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && OV.page){ e.preventDefault(); closePage(); } });
 
 document.addEventListener('click', function(e){
   var t = e.target && e.target.closest ? e.target.closest('[data-kgo]') : null;
   if(!t || t.disabled) return;
   var a = t.getAttribute('data-kgo'), v = function(id){ var el = document.getElementById(id); return el ? el.value : ''; };
   switch(a){
-    case 'tab': S.tab = t.getAttribute('data-v'); S.msg = ''; redraw(); break;
+    case 'tab': S.tab = t.getAttribute('data-v'); S.msg = ''; renderOv(); break;
+    case 'open': e.preventDefault(); openPage(t.getAttribute('data-v')); break;
+    case 'back': closePage(); break;
     case 'login': login(v('kgo-nick'), v('kgo-pw')); break;
     case 'signup': signup(v('kgo-nick'), v('kgo-pw'), v('kgo-pw2')); break;
     case 'logout': logout(); break;
