@@ -255,3 +255,11 @@
 #mg2 .m2-ani.m2-joy{animation:m2joy .5s ease}
 @keyframes m2joy{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-8%) scale(1.06)}100%{transform:translateY(0) scale(1)}}
 #mg2 .m2-runner .m2-ani{transform:scale(1.15);transform-origin:50% 80%}
+/* 두더지 구멍 6·9·12·15·18개 — 많아질수록 구멍을 낮게(세 줄씩 두 줄~여섯 줄) */
+#mg2 .m2-field.m2-n12 .m2-hole{height:104px}#mg2 .m2-field.m2-n12 .m2-mole{height:96px}
+#mg2 .m2-field.m2-n15 .m2-hole{height:92px}#mg2 .m2-field.m2-n15 .m2-mole{height:84px;bottom:12px}
+#mg2 .m2-field.m2-n18 .m2-hole{height:82px}#mg2 .m2-field.m2-n18 .m2-mole{height:74px;bottom:10px}
+#mg2 .m2-field.m2-n15 .m2-mole svg{width:60px;height:53px}
+#mg2 .m2-field.m2-n18 .m2-mole svg{width:52px;height:46px}
+#mg2 .m2-field.m2-n15,#mg2 .m2-field.m2-n18{gap:4px 6px;padding:10px 10px 14px}
+#mg2 .m2-field.m2-n18 .m2-sign{font-size:13px}

@@ -235,7 +235,7 @@ var RULES = {
 function startModal(id){
   var g = G(id), p = S.g && S.g.p;
   var info = "";
-  if(id === "mole") info = "제한 " + p.moleSec + "초 · 정답 +10, 오답 −10 · " + p.moleClear + "점 넘으면 클리어";
+  if(id === "mole") info = "구멍 " + (MOLE_HOLES[p.d - 1] || 9) + "개 · 제한 " + p.moleSec + "초 · 정답 +10, 오답 −10 · " + p.moleClear + "점 넘으면 클리어";
   else if(id === "mem") info = "카드 " + S.g.cards.length + "장 · 제한 " + Math.round(S.g.dur / 1000) + "초";
   else if(id === "relay") info = animalOf(S.d).name + "와 " + RELAY_STEPS[S.d - 1] + "칸 · 보기 " + S.g.q.opts.length + "개 · 상대 정답률 " + Math.round(p.catAcc * 100) + "%";
   else if(id === "pet") info = "보너스 문제 " + S.g.qs.length + "개";
@@ -287,18 +287,20 @@ function finish(id, score, stars, title, miss, cleared){
 }
 
 /* ---------- ① 두더지 ---------- */
+/* 두더지 구멍 수: 1차 6 · 2차 9 · 3차 12 · 4차 15 · 5차 18 (Nam 12-26) */
+var MOLE_HOLES = [6, 9, 12, 15, 18];
 function moleNew(){
   var p = prof(), P = pool();
   var labs = labelsOf(P).slice(0, Math.max(1, p.labels));
   var mission = pick(labs);
-  return { id: "mole", p: p, P: P, mission: mission, score: 0, combo: 0, holes: [null, null, null, null, null, null, null, null, null], end: 0, dur: p.moleSec * 1000, next: 0, miss: [] };
+  return { id: "mole", p: p, P: P, mission: mission, score: 0, combo: 0, holes: new Array(MOLE_HOLES[p.d - 1] || 9).join(",").split(",").map(function(){ return null; }), end: 0, dur: p.moleSec * 1000, next: 0, miss: [] };
 }
 function moleHTML(){
   var m = S.g;
   var hud = '<span class="m2-pill">' + BOLT + '<span id="m2msc">' + m.score + '</span></span>';
   var holes = m.holes.map(function(h, i){ return '<button class="m2-hole" id="m2h' + i + '" data-m2="hit" data-i="' + i + '" aria-label="구멍 ' + (i + 1) + '"><span class="m2-mole" id="m2m' + i + '">' + MOLE + '<span class="m2-sign" id="m2s' + i + '"></span></span><span class="m2-front"></span></button>'; }).join("");
   return shell("mole", hud, '<div class="m2-mission m2-disp">‘<em>' + e(m.mission) + '</em>’ 두더지만 콩!</div>' +
-    '<div class="m2-hud"><span class="m2-pill">' + FIRE + '콤보 <span id="m2mcb">0</span></span></div><div class="m2-field">' + holes + '</div>');
+    '<div class="m2-hud"><span class="m2-pill">' + FIRE + '콤보 <span id="m2mcb">0</span></span></div><div class="m2-field m2-n' + m.holes.length + '">' + holes + '</div>');
 }
 function moleStart(){
   var m = S.g; m.end = Date.now() + m.dur; m.next = Date.now() + 400;
