@@ -143,23 +143,6 @@
 </style>
 </head>
 <body>
-<div id="chkbar" style="position:sticky;top:0;z-index:30;background:#22303c;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-<span style="margin-right:4px">🧪 3차 베타 · 2차 베타·v2 기록과 따로 저장돼요</span>
-<button type="button" id="chkOpen" style="font:inherit;border:0;border-radius:8px;padding:4px 9px;background:#ffd24a;color:#22303c">전체 열림 켜기</button>
-<button type="button" id="chkHeart" style="font:inherit;border:0;border-radius:8px;padding:4px 9px;background:#fff;color:#22303c">하트 5개 충전</button>
-<input id="chkId" inputmode="numeric" placeholder="단계 번호 (예: 1191)" style="font:inherit;width:9.5em;border:0;border-radius:8px;padding:4px 8px">
-<button type="button" id="chkGo" style="font:inherit;border:0;border-radius:8px;padding:4px 9px;background:#fff;color:#22303c">바로 열기</button>
-<button type="button" id="chkReset" style="font:inherit;border:0;border-radius:8px;padding:4px 9px;background:#e5484d;color:#fff">점검 기록 지우기</button>
-</div>
-<script>
-(function(){
-  function $(i){ return document.getElementById(i); }
-  $("chkOpen").onclick = function(){ localStorage.setItem("kgchk_v3.v1.allopen", "1"); location.reload(); };
-  $("chkHeart").onclick = function(){ localStorage.setItem("kgchk_v3.v1.hearts", "5"); localStorage.removeItem("kgchk_v3.v1.heartTs"); location.reload(); };
-  $("chkGo").onclick = function(){ var n = parseInt($("chkId").value, 10); if(n) location.href = location.pathname + "?allopen=1&stage=" + n; };
-  $("chkReset").onclick = function(){ if(!confirm("3차 베타의 기록만 지울까요? 2차 베타·v2 기록은 그대로예요.")) return; Object.keys(localStorage).forEach(function(k){ if(k.indexOf("kgchk_v3.") === 0) localStorage.removeItem(k); }); location.reload(); };
-})();
-</script>
 
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
 <div id="sheetroot"></div>
@@ -2940,6 +2923,7 @@ window.__kg2 = {
 <link rel="stylesheet" href="skin.css?v=1226q">
 <script src="sian/icons.js?v=1"></script>
 <script src="skin.js?v=1226t"></script>
+<script src="check.js?v=1226a"></script>
 <link rel="stylesheet" href="online.css?v=1225r">
 <script src="firebase-config.js?v=1225n"></script>
 <script src="online.js?v=1225n"></script>
