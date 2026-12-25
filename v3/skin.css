@@ -225,3 +225,13 @@ html[data-calm] #sk .sk-gloss{animation:none}
 @font-face{font-family:"KG Old Serif";src:url(fonts/kg-oldserif.woff2) format("woff2");font-display:swap}
 #sk .sk-ohg{font-family:"KG Old Serif","KG Old Hangul","Noto Serif KR",serif!important;letter-spacing:0}
 #sk .sk-ohg b,#sk .sk-ohg strong{font-weight:900}
+
+/* Nam 12-25: 문제 타이머 */
+.skx-tmr{position:fixed;z-index:26;transform:translateY(-100%);padding:0 18px;pointer-events:none;font-family:inherit}
+.skx-tmr-t{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:#5B5F72;margin-bottom:5px}
+.skx-tmr-t .b{color:#0E8A5D}
+.skx-tmr-bar{height:8px;border-radius:6px;background:#E4E5EE;overflow:hidden}
+.skx-tmr-bar i{display:block;height:100%;border-radius:6px;background:#18B47B;transition:width .2s linear}
+.skx-tmr.low .skx-tmr-bar i{background:#F08A24}.skx-tmr.low .skx-tmr-t .a{color:#B45309}
+.skx-tmr.late .skx-tmr-t .a{color:#8A8FA3}.skx-tmr.late .skx-tmr-t .b{color:#8A8FA3}
+.skx-tmr.wait .skx-tmr-bar i{background:#C9CBD8}

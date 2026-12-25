@@ -493,7 +493,7 @@ function fbHTML(it){
   if(SK.fbInit !== itemKey()){ SK.fbInit = itemKey(); if(!ok && exp && !last.expOpened){ last.showExp = true; last.expOpened = true; } }
   var expBtn = exp ? '<button type="button" data-act="' + (last.showExp ? 'hide-exp' : 'show-exp') + '" class="sk-btn" style="flex:1;background:#fff;color:' + (ok ? '#0B7A51' : '#B45309') + ';border:2px solid ' + (ok ? '#BFEBD8' : '#F7D199') + ';box-shadow:0 4px 0 ' + (ok ? '#BFEBD8' : '#F7D199') + '">' + (last.showExp ? '해설 접기' : '해설 보기') + '</button>' : '';
   if(ok){
-    var line = '+' + (last.gain || 10) + ' XP' + (run.streak >= 2 ? ' · ' + run.streak + '문제 연속 정답' : '') + (last.note ? ' · ' + last.note : '');
+    var line = '+' + (last.gain || 10) + ' XP' + (typeof last.sec === 'number' ? ' · ' + Math.max(1, Math.round(last.sec)) + '초' : '') + (run.streak >= 2 ? ' · ' + run.streak + '문제 연속 정답' : '') + (last.note ? ' · ' + last.note : '');
     return '<section class="sk-fbs" role="status" aria-label="채점 결과" style="background:#E7F8F0;border-radius:28px 28px 0 0;padding:22px 20px 26px;box-shadow:0 -8px 24px rgba(15,138,92,.12);max-height:72dvh;overflow:auto"><div style="display:flex;align-items:center;gap:12px"><span class="sk-hop" style="width:48px;height:48px;border-radius:50%;background:#18B47B;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #0F8A5C;flex:none">' + IC(15) + '</span><div style="flex:1"><p style="font-size:22px;font-weight:900;color:#0B7A51">정답이에요!</p><p style="font-size:14px;color:#0B6A47;font-weight:700">' + E(line) + '</p></div><span style="animation:sk-pop .4s">' + IC(16) + '</span></div>' +
       (last.showExp && exp ? expBox(it, '#0B7A51') : '') +
       '<div style="display:flex;gap:10px;margin-top:18px">' + expBtn + '<button type="button" data-act="continue" class="sk-btn sk-b-grn" style="flex:1.4">' + nextLabel + '</button></div></section>';
@@ -1486,6 +1486,51 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON };
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
   }, true);
+  /* Nam 12-25 12:17: 문제 아래 20초 타이머 (책 읽기형 40초). 대화형은 대사가 다 나온 뒤, 5문항 정리 같은 덮개가 닫힌 뒤에 시작.
+     정답을 확인하면 멈추고, 그 시간으로 index.html kgTimeGain()이 XP를 정함 */
+  var TM = { k: '', t0: null, sec: null };
+  function tmLim(){ var it = null; try{ it = currentItem(); }catch(e){} return typeof window.kgTimeLimit === 'function' ? kgTimeLimit(it) : 20; }
+  function tmReady(){
+    if(document.querySelector('.skx-ov')) return false;
+    var it = null; try{ it = currentItem(); }catch(e){}
+    if(it && it.type === 'dialog' && typeof window.dialogReady === 'function' && !dialogReady(it)) return false;
+    if(it && it.type === 'radio') return false;
+    return true;
+  }
+  function tmXp(sec, lim){
+    var T = window.KG_TIME_XP || [[0.25, 15], [0.5, 13], [0.75, 11], [1, 10]], b = window.KG_TIME_LATE || 5;
+    for(var i = 0; i < T.length; i++){ if(sec <= lim * T[i][0]){ b = T[i][1]; break; } }
+    var R = window.KG_ROUND_RATE || [1, 1, 1.1, 1.21], r = window.run ? (R[window.run.round] || 1) : 1;
+    return Math.round(b * r);
+  }
+  window.KGTimer = {
+    sec: function(){ if(TM.k !== key()) return null; if(TM.sec !== null) return TM.sec; return TM.t0 === null ? 0 : (Date.now() - TM.t0) / 1000; },
+    lim: tmLim
+  };
+  function tmBar(){ var b = document.querySelector('.skx-tmr'); if(!b && document.body){ b = document.createElement('div'); b.className = 'skx-tmr'; b.setAttribute('role', 'timer'); b.innerHTML = '<div class="skx-tmr-t"><span class="a"></span><span class="b"></span></div><div class="skx-tmr-bar"><i></i></div>'; document.body.appendChild(b); } return b; }
+  function tmTick(){
+    var bar = document.querySelector('.skx-tmr');
+    var r = window.run;
+    if(!on() || !r || !window.state || state.view !== 'quiz'){ if(bar) drop(bar); TM.k = ''; return; }
+    var k = key(), lim = tmLim();
+    if(k !== TM.k){ TM = { k: k, t0: null, sec: null }; }
+    if(window.last){ if(TM.sec === null) TM.sec = TM.t0 === null ? 0 : (Date.now() - TM.t0) / 1000; if(bar) drop(bar); return; }
+    var it = null; try{ it = currentItem(); }catch(e){}
+    if(it && it.type === 'radio'){ if(bar) drop(bar); return; }
+    if(TM.t0 === null && tmReady()) TM.t0 = Date.now();
+    var fx = document.querySelector('#sk .sk-fxb');
+    if(!fx){ if(bar) drop(bar); return; }
+    bar = tmBar(); if(!bar) return;
+    var el = TM.t0 === null ? 0 : (Date.now() - TM.t0) / 1000, left = Math.max(0, lim - el), late = el > lim;
+    var fr = fx.getBoundingClientRect();
+    bar.style.left = fr.left + 'px'; bar.style.width = fr.width + 'px'; bar.style.top = (fr.top - 4) + 'px';
+    bar.classList.toggle('late', late); bar.classList.toggle('low', !late && left <= 5); bar.classList.toggle('wait', TM.t0 === null);
+    bar.querySelector('.skx-tmr-bar i').style.width = (late ? 0 : left / lim * 100) + '%';
+    bar.querySelector('.a').textContent = TM.t0 === null ? (it && it.type === 'dialog' ? '대사를 다 보면 시작해요' : '곧 시작해요') : late ? '시간이 지났어요 · 계속 풀어도 돼요' : Math.ceil(left) + '초 남음';
+    bar.querySelector('.b').textContent = '맞히면 +' + tmXp(el, lim) + ' XP';
+    bar.setAttribute('aria-label', bar.querySelector('.a').textContent + ', ' + bar.querySelector('.b').textContent);
+  }
+  setInterval(tmTick, 200);
   /* Nam 12-25: 중세 국어처럼 옛한글이 든 칸은 붓글씨 느낌의 바탕 글꼴(KG Old Serif = Noto Serif KR 600 일부, OFL) */
   var OHG = /[\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF\u302E\u302F\u3165-\u318E]/;
   function doOld(){

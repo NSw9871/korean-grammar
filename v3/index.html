@@ -1385,6 +1385,21 @@ function dialogCursor(it){
   if(targets.length>1 && step>=targets[0] && step<targets[targets.length-1]) return targets[targets.length-1];
   return step;
 }
+/* Nam 12-25 12:17: 문제마다 20초 타이머(책 읽기형은 지문이 길어 40초). 빨리 맞힐수록 XP를 더 주고, 2회차(중급)는 1회차보다 10%, 3회차(고급)는 2회차보다 10% 더.
+   정답 여부·통과 기준(80점)·하트는 그대로. 시간이 지나도 계속 풀 수 있고 맞히면 최소 XP를 줌. 시간은 화면(skin.js KGTimer)이 재고, 없으면 문항이 뜬 때부터 잼 */
+var KG_TIME_XP = [[0.25, 15], [0.5, 13], [0.75, 11], [1, 10]], KG_TIME_LATE = 5, KG_ROUND_RATE = [1, 1, 1.1, 1.21, 1.331];
+function kgTimeLimit(it){ return it && it.type === "book" ? 40 : 20; }
+function kgTimeGain(){
+  var it = null; try{ it = currentItem(); }catch(e){}
+  var lim = kgTimeLimit(it), sec = null;
+  try{ if(window.KGTimer){ var v = KGTimer.sec(); if(typeof v === "number") sec = v; } }catch(e){}
+  if(sec === null) sec = Math.max(0, (Date.now() - ((run && (run.qT0 || run.startedAt)) || Date.now())) / 1000);
+  var base = KG_TIME_LATE;
+  for(var i = 0; i < KG_TIME_XP.length; i++){ if(sec <= lim * KG_TIME_XP[i][0]){ base = KG_TIME_XP[i][1]; break; } }
+  var rate = KG_ROUND_RATE[(run && run.round) || 1] || 1;
+  return { xp: Math.round(base * rate), sec: sec, lim: lim };
+}
+window.kgTimeLimit = kgTimeLimit; window.KG_TIME_XP = KG_TIME_XP; window.KG_TIME_LATE = KG_TIME_LATE; window.KG_ROUND_RATE = KG_ROUND_RATE;
 function dialogReady(it){
   var lines=it.lines||[], target=Math.max(0, lines.length-1), found=-1;
   for(var i=0;i<lines.length;i++) if(/\[\[.+?\]\]/.test(lines[i].text||"")) found=i;
@@ -1773,7 +1788,7 @@ function startRun(stageId, round){
     try{ prior = JSON.parse(store.get(historyKey, "null")); }catch(e){}
     var planned = window.KGV2_QUIZ_ORDER ? window.KGV2_QUIZ_ORDER.prepare(arr, stageId, prior) : { rows: arr, items: {}, skipped: 0 };
     if(planned.history) store.set(historyKey, JSON.stringify(planned.history));
-    run = { stageId: stageId, round: round, ids: planned.rows.map(function(x){ return x.id; }), items: planned.items, startedAt: Date.now(), len: planned.rows.length, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(planned.rows[0]), reason: null };
+    run = { stageId: stageId, round: round, ids: planned.rows.map(function(x){ return x.id; }), items: planned.items, startedAt: Date.now(), qT0: Date.now(), len: planned.rows.length, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(planned.rows[0]), reason: null };
     if(planned.skipped) toast("같은 학습 대상이 너무 자주 반복되는 문항은 이번 회차에서 제외했어요.");
     last = null;
     state.sheet = null;
@@ -1791,8 +1806,9 @@ function gradeItem(it, ok, picked, given){
   last = { correct: ok, picked: picked, given: given || "", gain: 0, showExp: !!it.explainAlways, expOpened: !!it.explainAlways };
   run.hits[run.i] = ok;
   if(ok){
-    run.correct++; run.streak++; run.gain += 10; last.gain = 10; addXP(10);
-    kqGrant(run, 10, STAGE_BY_ID[run.stageId], it.id);
+    var tg = kgTimeGain(); last.sec = tg.sec;
+    run.correct++; run.streak++; run.gain += tg.xp; last.gain = tg.xp; addXP(tg.xp);
+    kqGrant(run, tg.xp, STAGE_BY_ID[run.stageId], it.id);
     if(run.streak > num(K.bestStreak)) store.set(K.bestStreak, String(run.streak));
     store.set(K.seen(it.id), "1");
     if(store.get(K.wrong(it.id), "0") === "1") store.del(K.wrong(it.id));
@@ -1826,6 +1842,7 @@ function advance(){
   var prev = currentItem();
   if(prev && prev.type === "radio") radioStopAudio();
   run.i++;
+  run.qT0 = Date.now();
   run.lineStep = 0;
   last = null;
   run.draft = newDraft(currentItem());
@@ -2913,9 +2930,9 @@ window.__kg2 = {
 <link rel="stylesheet" href="look.css?v=1225k">
 <script src="look.js?v=1225g"></script><script src="poses.js?v=1225b"></script>
 <script src="test.js?v=1225a"></script>
-<link rel="stylesheet" href="skin.css?v=1226m">
+<link rel="stylesheet" href="skin.css?v=1226n">
 <script src="sian/icons.js?v=1"></script>
-<script src="skin.js?v=1226m"></script>
+<script src="skin.js?v=1226n"></script>
 <script>kgInit();</script>
 </body>
 </html>
