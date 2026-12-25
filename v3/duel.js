@@ -30,7 +30,9 @@ function vocabPool(){
 function needVocab(){ return window.KGV2_VOCAB_BANK ? Promise.resolve() : js('data/vocab-bank.js?v=duel1'); }
 function needSpell(){
   var P = window.KGV2_PACK || {}, miss = [1, 2, 3, 4].filter(function(l){ return !P['lv' + l + '_norm']; });
-  return Promise.all(miss.map(function(l){ return js('data/lv' + l + '_norm.js?v=duel1'); }));
+  var jobs = miss.map(function(l){ return js('data/lv' + l + '_norm.js?v=duel1'); });
+  if(!window.KGD_SPELL) jobs.push(js('duel-spell.js?v=1225a').catch(function(){}));
+  return Promise.all(jobs);
 }
 function makeVocab(){
   var pool = vocabPool(); if(pool.length < 20) throw new Error('어휘 문제를 불러오지 못했어요.');
@@ -50,6 +52,10 @@ function makeSpell(){
     if(it.type === 'mc' && it.options && it.options.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.options.map(String), a: it.a, exp: String(it.exp || '') });
     else if(it.type === 'ox' && typeof it.a === 'boolean') pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || '') });
   }); }); });
+  (window.KGD_SPELL || []).forEach(function(it){
+    if(it.t === 'mc' && it.o && it.o.length >= 2 && typeof it.a === 'number') pool.push({ t: 'mc', q: String(it.q), o: it.o.map(String), a: it.a, exp: String(it.exp || '') });
+    else if(it.t === 'ox' && typeof it.a === 'boolean') pool.push({ t: 'ox', q: String(it.q), o: ['O', 'X'], a: it.a ? 0 : 1, exp: String(it.exp || '') });
+  });
   if(pool.length < N) throw new Error('맞춤법 문제를 불러오지 못했어요.');
   return shuffle(pool).slice(0, N).map(function(q){
     if(q.t !== 'mc') return q;
