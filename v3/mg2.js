@@ -176,7 +176,7 @@ var DIFF = {
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
 function tierKey(g, lv, tp){ return "kgchk_v3.v1.mg2.tier." + g + "." + lv + "." + ctxTp(tp); }
-function tierGet(g, lv, tp){ var v = num(tierKey(g, lv, tp)), s = 0; try{ s = parseInt(sessionStorage.getItem('t.' + tierKey(g, lv, tp)) || '0', 10) || 0; }catch(e){} return Math.max(0, Math.min(5, Math.max(v, s))); } /* Nam 12-26: 점검(모두 열기)에서 깬 난이도도 이 창에서는 별로 보임(기록에는 남기지 않음) */
+function tierGet(g, lv, tp){ var k = tierKey(g, lv, tp), v = num(k), s = 0; if(/[?&]mgall\b/.test(location.search)){ try{ s = parseInt(sessionStorage.getItem('t.' + k) || '0', 10) || 0; }catch(e){} } return Math.max(0, Math.min(5, Math.max(v, s))); } /* Nam 12-26: 점검(모두 열기)에서 깬 난이도도 이 창에서는 별로 보임(기록에는 남기지 않음) — 제미나이 29회차: ?mgall 점검 주소일 때만 sessionStorage 미리보기 별을 합산 */
 /* 점검용 주소(?mgall)에서는 기록은 그대로 두고 난이도만 모두 열어 본다 */
 function tierOpen(g){ return /[?&]mgall\b/.test(location.search) ? 4 : tierGet(g, S.ctx.level, S.ctx.topic); }
 function starsRow(n, cls){ var h = ""; for(var i = 0; i < 5; i++) h += STAR(i < n).replace('class="', 'class="' + (cls || "") + " "); return h; }

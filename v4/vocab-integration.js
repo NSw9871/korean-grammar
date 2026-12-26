@@ -26,7 +26,7 @@ startRun=function(id,r){
   var selected=VocabPilot.sample(pool,Array.isArray(prior)?prior:[]);
   var items={};selected.forEach(function(i){items[i.id]=i;});
   store.set(key,JSON.stringify(selected.map(function(i){return i.id;})));
-  run={stageId:id,round:r,ids:selected.map(function(i){return i.id;}),items:items,startedAt:Date.now(),len:selected.length,i:0,hits:[],picks:{},correct:0,streak:0,gain:0,draft:{text:'',hintUsed:false},reason:null,vocabPilot:true};
+  run={stageId:id,round:r,ids:selected.map(function(i){return i.id;}),items:items,startedAt:Date.now(),len:selected.length,i:0,hits:[],picks:{},correct:0,streak:0,gain:0,draft:{text:'',hintUsed:false},reason:null,vocabPilot:true,redo:kgRoundPassed(id,r)}; /* QA 1차 2-1: 어휘 스페셜도 통과한 회차 재도전은 XP 20% */
   last=null;state.sheet=null;state.view='quiz';state.resultCtx={level:m.level,topic:m.topic};radioStopAudio();render();
 };
 var vpDraft=newDraft;newDraft=function(it){return it&&it.id&&/v\d+q\d+$/.test(it.id)?{text:'',hintUsed:false}:vpDraft(it);};

@@ -394,9 +394,10 @@ html[data-calm] #mg2 .m2-runner.m2-stumble .m2-pw{animation:none!important}
 html[data-calm] #mg2 .m2-ck2,html[data-calm] #mg2 .m2-ck2>span,html[data-calm] #mg2 .m2-fadein,html[data-calm] #mg2 .m2-soft{animation:none!important}
 /* 깬 쿠키 새 그림(12-26 밤, 가로로 넓음): 통·깬 쿠키를 겹친 칸을 조금 넓힘 */
 #mg2 .m2-cookie.m2-ck2{width:min(300px,88%);height:196px}
-/* 운세 카드 작은 제목(Nam 12-26 "제목 달기"): 쪽지 그림의 글과 다른 글임을 보여 줌 */
-#mg2 .m2-sliplbl{display:block;font-size:12px;font-weight:800;color:#d9577a;margin-bottom:4px;letter-spacing:.02em}
+/* 운세 카드 작은 제목(Nam 12-26 "제목 달기"): 쪽지 그림의 글과 다른 글임을 보여 줌 — 제미나이 28회차: 흰 카드(#FFFFFF) 위 대비 5.48:1(WCAG AA 4.5:1 이상)로 진하게 */
+#mg2 .m2-sliplbl{display:block;font-size:12px;font-weight:800;color:#B83B60;margin-bottom:4px;letter-spacing:.02em}
 /* Nam 12-26 2차: 두더지 점수는 두더지 몸 앞에서 반투명하게 떠오름 */
 #mg2 .m2-float.m2-fmole{z-index:60;font-size:30px;margin-left:-.8em;opacity:.8;animation:m2fmole .95s ease-out forwards}
 @keyframes m2fmole{0%{opacity:0;transform:translateY(8px) scale(.85)}15%{opacity:.82;transform:translateY(0) scale(1.08)}100%{opacity:0;transform:translateY(-72px) scale(1)}}
 @media (prefers-reduced-motion:reduce){#mg2 .m2-float.m2-fmole{animation-duration:.5s}}
+html[data-calm] #mg2 .m2-float.m2-fmole{animation:none}

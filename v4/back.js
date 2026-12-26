@@ -41,7 +41,7 @@
     if(st.view === 'quiz' && window.last && last.showExp){ if(click(q('#sk [data-act="hide-exp"]') || q('[data-act="hide-exp"]'))) return true; }
     /* 5. 문제 풀이 — 그만두기 단추와 같음 */
     /* 제미나이 22회차 [4]: 가장자리를 잘못 밀어 회차가 끝나지 않게, 문제 풀이 중에는 2.5초 안에 한 번 더 밀어야 그만둠 */
-    if(st.view === 'quiz'){ var nq = Date.now(); if(!(quitAt && nq - quitAt < 2500)){ quitAt = nq; toast('한 번 더 밀면 문제 풀기를 그만둬요'); return true; } quitAt = 0; if(click(q('#sk [data-act="quit"]') || q('[data-act="quit"]'))) return true; }
+    if(st.view === 'quiz'){ var nq = Date.now(); if(!(quitAt && nq - quitAt < 2500)){ quitAt = nq; toast('한 번 더 밀면 문제 풀기를 그만둬요'); return true; } quitAt = 0; if(click(q('#sk [data-act="quit"]') || q('[data-act="quit"]'))) return true; } else { quitAt = 0; } /* 제미나이 32회차 [낮음]: 퀴즈 화면을 벗어나면 두 번 밀기 기록 초기화 */
     /* 6. 결과 화면 → 지도 */
     if(st.view === 'result'){ if(click(q('[data-act="go-map-keep"]'))) return true; }
     /* 7. 지도·퀘스트 → 홈 */

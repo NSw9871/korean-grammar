@@ -1121,6 +1121,8 @@ html[data-theme="dark"] #mg2{background:#12141F;color:#ECEDF5;--sky:#12141F!impo
 html[data-theme="dark"] #mg2 .m2-g-mole{background:#1D3220}html[data-theme="dark"] #mg2 .m2-g-mem{background:#352B17}html[data-theme="dark"] #mg2 .m2-g-relay{background:#1A2B3B}html[data-theme="dark"] #mg2 .m2-g-pet{background:#38222D}html[data-theme="dark"] #mg2 .m2-g-claw{background:#282140}
 html[data-theme="dark"] #mg2 .m2-gtitle{color:#ECEDF5}
 html[data-theme="dark"] #mg2 .m2-pill,html[data-theme="dark"] #mg2 .m2-iconbtn,html[data-theme="dark"] #mg2 .m2-mission,html[data-theme="dark"] #mg2 .m2-track,html[data-theme="dark"] #mg2 .m2-qcard,html[data-theme="dark"] #mg2 .m2-slip,html[data-theme="dark"] #mg2 .m2-round,html[data-theme="dark"] #mg2 .m2-big.m2-ghost,html[data-theme="dark"] #mg2 .m2-opt:not(.m2-right):not(.m2-wrong){background:#2C3040;color:#ECEDF5;box-shadow:0 4px 0 #1A1D29}
+/* 제미나이 28회차: 운세 카드 제목 — 어두운 쪽지(#2C3040) 위 대비 7.00:1 */
+html[data-theme="dark"] #mg2 .m2-sliplbl{color:#FFA3BD}
 html[data-theme="dark"] #mg2 .m2-bar{background:rgba(255,255,255,.16)}
 html[data-theme="dark"] #mg2 .m2-sheet{background:#20232F;color:#ECEDF5}
 html[data-theme="dark"] #mg2 .m2-sheet .m2-art{background:#2C3040}

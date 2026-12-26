@@ -539,7 +539,8 @@ function fbHTML(it){
   var nextLabel = run.i + 1 >= run.len || noMore ? '결과 보기' : '계속하기';
   if(SK.fbInit !== itemKey()){ SK.fbInit = itemKey(); if(!ok && exp && !last.expOpened){ last.showExp = true; last.expOpened = true; } }
   /* Nam 12-26: 해설 접기·보기를 눌러 판을 다시 그릴 때 채점 판이 아래로 내려갔다 다시 올라오지 않게(올라오는 움직임은 문항마다 처음 한 번만) */
-  var fbA = SK.fbAn === itemKey() && Date.now() - (SK.fbAt || 0) > 450 ? ';animation:none' : ''; if(SK.fbAn !== itemKey()){ SK.fbAn = itemKey(); SK.fbAt = Date.now(); }
+  /* 제미나이 30회차 [낮음]: 시간(0.45초) 대신 채점 결과 객체(last) 단위로 최초 1회만 올라오는 애니메이션 — 해설 접기 재클릭·같은 문항 재풀이 경계 해소 */
+  var fbA = last.__fbShown ? ';animation:none' : ''; last.__fbShown = true;
   var expBtn = exp ? '<button type="button" data-act="' + (last.showExp ? 'hide-exp' : 'show-exp') + '" class="sk-btn" style="flex:1;background:#fff;color:' + (ok ? '#0B7A51' : '#B45309') + ';border:2px solid ' + (ok ? '#BFEBD8' : '#F7D199') + ';box-shadow:0 4px 0 ' + (ok ? '#BFEBD8' : '#F7D199') + '">' + (last.showExp ? '해설 접기' : '해설 보기') + '</button>' : '';
   if(ok){
     var line = '+' + (last.gain || 10) + ' XP' + (typeof last.sec === 'number' ? ' · ' + Math.max(1, Math.round(last.sec)) + '초' : '') + (run.streak >= 2 ? ' · ' + run.streak + '문제 연속 정답' : '') + (last.note ? ' · ' + last.note : '');
@@ -753,7 +754,7 @@ function useSkin(){
   try{ if(state.view === 'quiz' && run){ var m = STAGE_BY_ID[run.stageId]; if(m && m.sp === 'radio') return false; if(typeof isVocabPilot === 'function' && isVocabPilot()) return false; } }catch(e){}
   return true;
 }
-function clearDlg(){ if(SK.timer){ clearTimeout(SK.timer); SK.timer = null; } }
+function clearDlg(){ if(SK.timer){ clearTimeout(SK.timer); SK.timer = null; } if(SK.dqT){ clearTimeout(SK.dqT); SK.dqT = null; } /* 제미나이 31회차 [중간]: 대화형 1.1초 타이머 정리 */ }
 function skOff(){
   clearDlg();
   if(root.hasAttribute('data-sk')){ root.removeAttribute('data-sk'); box.innerHTML = ''; SK.last = ''; }
@@ -769,7 +770,8 @@ function realDraw(){
     var sr = document.getElementById('sheetroot'); if(sr) sr.innerHTML = '';
   }
   var ik = itemKey();
-  if(ik !== SK.key){ SK.key = ik; SK.sel = null; SK.flash = null; clearDlg(); if(SK.stkT){ clearTimeout(SK.stkT); SK.stkT = null; } if(SK.sheet === 'hint') SK.sheet = null; }
+  if((state.view !== 'quiz' || SK.page) && SK.dqT){ clearTimeout(SK.dqT); SK.dqT = null; } /* 제미나이 31회차 [중간]: 퀴즈 종료·화면 이탈 시 대화형 타이머 정리 */
+  if(ik !== SK.key){ SK.key = ik; SK.sel = null; SK.flash = null; SK.dqGone = ''; clearDlg(); if(SK.stkT){ clearTimeout(SK.stkT); SK.stkT = null; } if(SK.sheet === 'hint') SK.sheet = null; }
   var ae = document.activeElement, had = !!box.querySelector('.sk-sheet');
   if(!had && ae && box.contains(ae)) SK.opener = focusSel(ae);
   var foc = ae && ae.hasAttribute && ae.hasAttribute('data-write-input');
@@ -1410,7 +1412,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     try{ if(it.type === 'ox' && it.a){ var oq = cl(plain(it.q)); if(oq) return cut(oq, 90); } }catch(e){}
     /* 4. 'A=B' 꼴 핵심은 'A는 B이다.'로 */
     var eq = /^([^=]{1,20})=([^=]{1,30})$/.exec(b);
-    if(eq){ var A = eq[1].trim(), B = eq[2].trim(), lc = A.charCodeAt(A.length - 1), bat = lc >= 0xAC00 && lc <= 0xD7A3 && (lc - 0xAC00) % 28 !== 0; var lc2 = B.charCodeAt(B.length - 1), bat2 = lc2 >= 0xAC00 && lc2 <= 0xD7A3 && (lc2 - 0xAC00) % 28 !== 0; return A + (bat ? '은 ' : '는 ') + B + (bat2 ? '이다.' : '이다.'); }
+    if(eq){ var A = eq[1].trim(), B = eq[2].trim(), lc = A.charCodeAt(A.length - 1), bat = lc >= 0xAC00 && lc <= 0xD7A3 && (lc - 0xAC00) % 28 !== 0; return A + (bat ? '은 ' : '는 ') + B + '이다.'; }
     if(sents[0]) return cut(withQ(sents[0]), 90);
     return b || shortAns(it);
   }
@@ -1635,6 +1637,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     lim: tmLim
   };
   function tmBar(){ var b = document.querySelector('.skx-tmr'); if(!b && document.body){ b = document.createElement('div'); b.className = 'skx-tmr'; b.setAttribute('role', 'timer'); b.innerHTML = '<div class="skx-tmr-t"><span class="a"></span><span class="b"></span></div><div class="skx-tmr-bar"><i></i></div>'; document.body.appendChild(b); } return b; }
+  /* 제미나이 29회차 [중간]: 테마가 바뀌어 바탕색이 달라지면 막대 배경을 다시 계산하고, rgba(...)도 안전하게 물들인다 */
+  function tmFade(c){ var m = /^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)(?:[,/]\s*[0-9.]+)?\s*\)$/.exec(c || ''); return m ? 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ',0)' : 'rgba(0,0,0,0)'; }
   function tmTick(){
     var bar = document.querySelector('.skx-tmr');
     var r = window.run;
@@ -1652,7 +1656,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var fr = fx.getBoundingClientRect();
     bar.style.left = fr.left + 'px'; bar.style.width = fr.width + 'px'; bar.style.top = (fr.top - 4) + 'px';
     /* Nam 12-26: 시간 막대가 보기 카드 위에 겹치지 않게 — 막대 뒤를 바탕색으로 덮고, 문제 화면 아래 여백을 막대만큼 늘려 끝까지 올려 볼 수 있게 */
-    try{ var ph = fx.closest('.sk-ph') || document.querySelector('#sk .sk-ph'), need = Math.ceil(fr.height + bar.offsetHeight + 18); if(ph && ph.__tmPad !== need){ ph.__tmPad = need; ph.style.paddingBottom = 'calc(' + need + 'px + env(safe-area-inset-bottom))'; } if(!bar.__bg){ var bgc = getComputedStyle(ph || document.body).backgroundColor; bar.style.background = 'linear-gradient(' + bgc.replace('rgb(', 'rgba(').replace(')', ',0)') + ',' + bgc + ' 40%)'; bar.style.paddingTop = '10px'; bar.__bg = 1; } }catch(x){}
+    try{ var ph = fx.closest('.sk-ph') || document.querySelector('#sk .sk-ph'), need = Math.ceil(fr.height + bar.offsetHeight + 18); if(ph && ph.__tmPad !== need){ ph.__tmPad = need; ph.style.paddingBottom = 'calc(' + need + 'px + env(safe-area-inset-bottom))'; } var bgc = getComputedStyle(ph || document.body).backgroundColor; if(/^rgba\(.*,\s*0(\.0+)?\)$/.test(bgc) || bgc === 'transparent') bgc = getComputedStyle(document.body).backgroundColor; var bgk = (root.getAttribute('data-theme') || '') + '|' + bgc; if(bar.__bg !== bgk){ bar.style.background = 'linear-gradient(' + tmFade(bgc) + ',' + bgc + ' 40%)'; bar.style.paddingTop = '10px'; bar.__bg = bgk; } }catch(x){}
     bar.classList.toggle('late', late); bar.classList.toggle('low', !late && left <= 5); bar.classList.toggle('wait', TM.t0 === null);
     bar.querySelector('.skx-tmr-bar i').style.width = (late ? 0 : left / lim * 100) + '%';
     bar.querySelector('.a').textContent = TM.t0 === null ? (it && it.type === 'dialog' ? '대사를 다 보면 시작해요' : '곧 시작해요') : late ? '시간이 지났어요 · 계속 풀어도 돼요' : Math.ceil(left) + '초 남음';
