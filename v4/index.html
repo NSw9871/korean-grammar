@@ -45,7 +45,7 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 <script src="data/relay_pos.js?v=1226v4b"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="mg2.css?v=1226v410">
-<script src="mg2.js?v=1226v410"></script>
+<script src="mg2.js?v=1226v411"></script>
 <link rel="stylesheet" href="extras.css?v=20261221g">
 <link rel="stylesheet" href="avatar-custom.css?v=1226v4b">
 <link rel="stylesheet" href="shop.css?v=1226v48">
@@ -81,7 +81,7 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 .matchwrap .match-correct{color:#206743}
 .matchwrap .match-incorrect{color:#A53232}
 </style>
-<script src="dialog-stories.js?v=20261221-fmt1"></script>
+<script src="dialog-stories.js?v=1226v411"></script>
 <script src="quiz-examples.js?v=20261221-fmt1"></script>
 <script src="quiz-order.js?v=20261221-fmt1"></script>
 <style id="kg-winter-art">
@@ -722,7 +722,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=20261226-v4a";
+  s.src = "data/" + key + ".js?v=1226v411";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -1621,8 +1621,8 @@ var WRITE_ACCEPT = {
   "조사": ["이", "가", "을", "를", "은", "는", "도", "만", "에", "에서", "에게", "한테", "께", "로", "으로", "와", "과", "하고", "이다", "이고", "이니", "의", "까지", "조차", "마저", "밖에", "마다", "보다", "처럼", "같이", "대로", "만큼", "뿐", "이나", "나", "이란", "이라는", "이지", "이죠", "이야", "에서부터", "에게서", "께서", "에다", "에다가", "하고서", "하고는", "이랑", "랑", "아", "야", "여"],
   "수사": ["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔", "첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째", "일곱째", "여덟째", "아홉째", "열째", "한", "두", "세", "네", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구", "십", "백", "천", "만"],
   "대명사": ["나", "너", "우리", "저", "제", "그", "이", "그것", "이것", "저것", "그녀", "그들", "너희", "우리들", "자기", "당신", "어디", "누구", "무엇", "뭐", "아무", "아무것", "모두", "여러분", "그쪽", "이쪽", "저쪽"],
-  "형용사": ["낡은", "예쁜", "작은", "큰", "높은", "맑은", "붉은", "푸른", "고운", "새로운", "젊은", "오래된", "아름다운", "귀여운", "밝은", "어두운", "따뜻한", "차가운", "조용한", "많은", "적은", "좋은", "나쁜", "재미있는", "있는", "없는", "웃긴", "슬픈", "기쁜"],
-  "동사": ["읽은", "먹은", "간", "오는", "웃는", "피는", "지는", "보는", "하는", "쓴", "달리는", "걷는", "뛰는", "잔", "드는", "앉은", "선", "놓인", "걸린"]
+  "형용사": ["예쁜", "작은", "큰", "높은", "맑은", "붉은", "푸른", "고운", "새로운", "젊은", "오래된", "아름다운", "귀여운", "밝은", "어두운", "따뜻한", "차가운", "조용한", "많은", "적은", "좋은", "나쁜", "재미있는", "있는", "없는", "웃긴", "슬픈", "기쁜"],
+  "동사": ["낡은", "읽은", "먹은", "간", "오는", "웃는", "피는", "지는", "보는", "하는", "쓴", "달리는", "걷는", "뛰는", "잔", "드는", "앉은", "선", "놓인", "걸린"]
 };
 function wordAcceptOk(kind, key){ var arr = WRITE_ACCEPT[kind] || []; for(var i = 0; i < arr.length; i++){ if(wrKey(arr[i]) === key) return true; } return false; }
 function posOfWordKey(key){ var ks = ["관형사", "부사", "감탄사", "의존명사", "조사", "수사", "대명사", "형용사", "동사"]; for(var i = 0; i < ks.length; i++){ if(wordAcceptOk(ks[i], key)) return ks[i]; } return ""; }
@@ -2982,7 +2982,7 @@ window.__kg2 = {
 <script src="check.js?v=1226v44"></script>
 <script src="back.js?v=1226v48"></script>
 <script src="shop.js?v=1226v46"></script>
-<script src="changelog-view.js?v=1226v410"></script>
+<script src="changelog-view.js?v=1226v411"></script>
 <link rel="stylesheet" href="changelog.css?v=1226v44">
 <link rel="stylesheet" href="theme-dark.css?v=1226v48">
 <link rel="stylesheet" href="online.css?v=1225r">

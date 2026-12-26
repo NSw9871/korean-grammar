@@ -727,7 +727,6 @@ function open(game, ctx, fromMap){
     root.innerHTML = '<div class="m2-app"></div>';
     document.body.appendChild(root);
     root.addEventListener("click", onClick);
-    root.addEventListener("contextmenu", function(ev){ if(ev.target.closest && ev.target.closest('[data-m2="mv"]')) ev.preventDefault(); });
   }
   clearAll();
   if(ctx){ S.ctx.level = ctx.level || 1; S.ctx.topic = (ctx.topic === "special" || !ctx.topic) ? "pos" : ctx.topic; }
