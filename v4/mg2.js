@@ -58,7 +58,7 @@ var ANIMALS = [
 var RELAY_TITLE = "숲속 달리기";
 var RELAY_STEPS = [4, 6, 8, 10, 12];
 function animalOf(d){ return ANIMALS[Math.max(1, Math.min(5, d || 1)) - 1]; }
-var MG_VER = "?v=1226o"; /* 그림 캐시 번호 하나로 맞춤 */
+var MG_VER = "?v=1226p"; /* 그림 캐시 번호 하나로 맞춤 */
 var IMG_OK = {};
 /* 4차 베타: 없는 png(<id>_happy·boy_run)를 미리 찔러 404가 콘솔에 쌓이던 것을 없앴다. 그림은 모두 webp(img/mg/<id>.webp)로 바로 쓴다. */
 /* 동물 그림: Nam이 고른 카드 그림(img/mg/<id>.webp, 12-25). 기쁜 얼굴 그림(<id>_happy.png)이 따로 오면 그것을 쓴다 */
@@ -170,11 +170,11 @@ var MG_FBART = {}; GAMES.forEach(function(g){ MG_FBART[g.id] = g.art; });
 GAMES.forEach(function(g){ g.art = mgIcon(g.id, "100%"); });
 /* 게임 난이도 5단계 — 낱말은 지금 수준·주제에서, 빠르기·보기 수 등은 난이도에서 */
 var DIFF = {
-  1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 30, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
-  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 40, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.1 },
-  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 50, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 3, xpMul: 1.2 },
-  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 60, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 4, xpMul: 1.3 },
-  5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 70, flipBack: 0.55, clawTry: 3, clawTargets: 3, petQ: 5, xpMul: 1.4 }
+  1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 40, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
+  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 50, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.1 },
+  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 60, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 3, xpMul: 1.2 },
+  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 70, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 4, xpMul: 1.3 },
+  5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 80, flipBack: 0.55, clawTry: 3, clawTargets: 3, petQ: 5, xpMul: 1.4 }
 };
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
