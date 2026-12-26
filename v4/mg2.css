@@ -392,3 +392,5 @@ html[data-calm] #mg2 .m2-runner.m2-stumble .m2-pw{animation:none!important}
 @keyframes m2ckfade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#mg2 .m2-ck2,#mg2 .m2-ck2>span,#mg2 .m2-fadein,#mg2 .m2-soft{animation:none!important}}
 html[data-calm] #mg2 .m2-ck2,html[data-calm] #mg2 .m2-ck2>span,html[data-calm] #mg2 .m2-fadein,html[data-calm] #mg2 .m2-soft{animation:none!important}
+/* 깬 쿠키 새 그림(12-26 밤, 가로로 넓음): 통·깬 쿠키를 겹친 칸을 조금 넓힘 */
+#mg2 .m2-cookie.m2-ck2{width:min(300px,88%);height:196px}

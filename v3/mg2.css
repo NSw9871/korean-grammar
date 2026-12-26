@@ -321,3 +321,5 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none}
 .m2-ckw.m2-noimg>img{display:none}
 .m2-ckw.m2-noimg>svg{display:block}
 .m2ico .k .m2-ckw img{width:100%!important;height:100%!important}
+/* 깬 쿠키 새 그림(12-26 밤, 가로로 넓음): 깬 뒤 칸만 넓힘 */
+span.m2-cookie{width:min(300px,88%);height:196px}
