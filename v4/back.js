@@ -18,7 +18,7 @@
     var ovs = document.querySelectorAll('.skx-ov');
     if(ovs.length){ var o = ovs[ovs.length - 1]; if(o.__skxClose){ o.__skxClose(); return true; } }
     var kgc = document.getElementById('kgc-ov'); if(kgc){ kgc.remove(); return true; }
-    var av = q('dialog.kgav-dialog[open]'); if(av){ if(click(av.querySelector('[data-act="avatar-close"]'))) return true; try{ av.close(); return true; }catch(e){} }
+    var av = q('dialog.kgav-dialog[open]'); if(av){ if(click(av.querySelector('[data-av-act="avatar-close"],[data-act="avatar-close"]'))) return true; try{ av.close(); return true; }catch(e){} }
     var shop = q('#kgs-root dialog[open]'); if(shop){ if(click(shop.querySelector('[data-kgs="close"]'))) return true; try{ shop.close(); return true; }catch(e){} }
     var kcl = document.getElementById('kcl-ov'); if(kcl && !kcl.hidden){ if(click(kcl.querySelector('[data-kcl="close"]'))) return true; kcl.remove(); return true; }
     var ko = document.getElementById('kgo-ov'); if(ko && !ko.hidden){ if(click(ko.querySelector('button'))) return true; ko.hidden = true; return true; }

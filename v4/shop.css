@@ -114,7 +114,7 @@
 #mg2 .m2-sheet{animation:v4rise .28s cubic-bezier(.2,.85,.25,1) both}
 #mg2 .m2-stars svg{animation:v4pop .4s both}
 #mg2 .m2-stars svg:nth-child(2){animation-delay:.14s}#mg2 .m2-stars svg:nth-child(3){animation-delay:.28s}
-#mg2 .m2-card.m2-done .m2-b{animation:skShim .7s ease-in-out 1}
+#mg2 .m2-card.m2-done .m2-b{animation:m2glow .7s ease-in-out 1}
 /* 민트 테마 */
 html[data-theme="mint"]{--v4-bg:#EAF7F2;--v4-pri:#0B7F70;--v4-pri-d:#075E53;--v4-pri-w:#DDF3EC}
 html[data-theme="mint"] #sk .sk-b-pri,html[data-theme="mint"] .kgs-dialog .kgav-apply:not(:disabled),html[data-theme="mint"] .kgav-studio .kgav-apply:not(:disabled){background:linear-gradient(180deg,#0E8374,#0A7668);box-shadow:0 4px 0 #075E53}

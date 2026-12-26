@@ -90,7 +90,7 @@ to{transform:none;opacity:1}
 /* 새 화면이 켜지면 예전 화면을 감춘다 (라디오형·어휘 문제는 예전 화면을 그대로 씀) */
 html[data-sk] #app,html[data-sk] #sheetroot,html[data-sk] .rd-tabs,html[data-sk] .rd-gear,html[data-sk] .kq-entry{display:none!important}
 html:not([data-sk]) #sk{display:none}
-html[data-sk],html[data-sk] body{background:#E9EAF1!important}
+@media (min-width:481px){html[data-sk],html[data-sk] body{background:#E9EAF1!important}}
 html[data-sk] body{-webkit-tap-highlight-color:transparent;padding-bottom:0!important}
 html[data-sk] .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 #sk{font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;color:#1E2030;font-size:16px;line-height:1.4;text-align:left}

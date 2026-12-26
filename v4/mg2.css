@@ -353,3 +353,47 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none!important}
 .m2-ckw.m2-noimg>img{display:none}
 .m2-ckw.m2-noimg>svg{display:block}
 .m2ico .k .m2-ckw img{width:100%!important;height:100%!important}
+
+/* ---------- v4.8 ---------- */
+/* 시작 창: 그림과 단추는 늘 보이고 가운데 설명만 스크롤한다. 그림이 스크롤 상자 밖에 있어 윗부분이 잘리지 않는다 */
+#mg2 .m2-sheet.m2-start{display:flex;flex-direction:column;max-height:calc(100dvh - 72px);overflow:visible;padding:16px 18px calc(20px + env(safe-area-inset-bottom))}
+#mg2 .m2-start .m2-art{flex:none;position:relative;margin:-62px auto 4px;overflow:visible}
+#mg2 .m2-start h3{flex:none}
+#mg2 .m2-start .m2-sbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 3px}
+#mg2 .m2-start .m2-sbtns{flex:none;padding-top:8px}
+@media (max-height:700px){#mg2 .m2-start h3{font-size:24px}#mg2 .m2-start .m2-rules{margin:8px 0 10px;gap:6px}#mg2 .m2-start .m2-rules li{padding:7px 10px;font-size:14px}#mg2 .m2-start .m2-sbtns{gap:9px}#mg2 .m2-start .m2-big{min-height:48px;font-size:20px}#mg2 .m2-start .m2-diff{min-height:48px;font-size:18px}}
+/* 먹이 */
+#mg2 .m2-food{display:inline-block;width:40px;height:40px;flex:none}
+#mg2 .m2-food img,#mg2 .m2-food svg{display:block;width:100%;height:100%;object-fit:contain}
+#mg2 .m2-food>svg{display:none}#mg2 .m2-food.m2-noimg>svg{display:block}#mg2 .m2-food.m2-noimg>img{display:none}
+#mg2 .m2-pill .m2-food{width:24px;height:24px}
+#mg2 .m2-acorns .m2-food{opacity:.3;transition:opacity .2s,transform .2s}#mg2 .m2-acorns .m2-food svg{opacity:1;transform:none}
+#mg2 .m2-acorns .m2-food.m2-on{opacity:1;transform:scale(1.1)}
+/* 짝 맞추기 정답 빛: 뒷면의 rotateY(180deg)를 건드리지 않게 그림자만 움직인다 */
+@keyframes m2glow{50%{box-shadow:0 5px 0 var(--grnd),0 0 0 5px #b9f2c5,0 0 26px 6px rgba(62,197,91,.95)}}
+/* 달리기: 틀린 동물이 제자리에서 휘청 */
+#mg2 .m2-runner.m2-stumble .m2-pw{animation:m2stumble .6s ease;transform-origin:50% 90%}
+@keyframes m2stumble{20%{transform:rotate(-14deg)}45%{transform:rotate(11deg) translateY(2px)}70%{transform:rotate(-6deg)}}
+/* 인형 뽑기: 두 층으로 쌓기 */
+#mg2 .m2-pile{display:block;height:58px;padding:0}
+#mg2 .m2-doll{position:absolute;bottom:6px;width:25%;transform:translateX(-50%);z-index:1;transition:bottom .35s ease-in}
+#mg2 .m2-doll.m2-upper{bottom:57px;z-index:2}
+#mg2 .m2-doll svg{width:54px;height:54px;transform-origin:50% 90%}
+#mg2 .m2-clawbox{width:54px;margin-left:-27px;transition:left .1s linear;transform-origin:50% 0}
+#mg2 .m2-clawbox.m2-drop .m2-rope{height:var(--rope,168px)}
+#mg2 .m2-clawbox .m2-held{width:54px;height:54px;margin-top:-14px;z-index:-1}
+#mg2 .m2-held svg{display:block;width:54px;height:54px}
+#mg2 .m2-clawbox.m2-sway{animation:m2sway .9s ease-in-out}
+@keyframes m2sway{0%,20%,100%{transform:rotate(0)}40%{transform:rotate(3.5deg)}60%{transform:rotate(-3.5deg)}80%{transform:rotate(2deg)}}
+#mg2 .m2-held.m2-lose{animation:m2lose 1.3s linear forwards}
+@keyframes m2lose{0%,42%{transform:none}52%{transform:translateY(4px) rotate(9deg)}60%{transform:translateY(9px) rotate(-10deg)}66%{transform:translateY(16px) rotate(12deg);animation-timing-function:ease-in}100%{transform:translateY(var(--fall,150px)) rotate(38deg)}}
+#mg2 .m2-doll.m2-land svg{animation:m2land .32s ease-out}
+@keyframes m2land{0%{transform:scale(1.1,.82)}60%{transform:scale(.96,1.05)}100%{transform:none}}
+#mg2 .m2-doll.m2-wobble svg{animation:m2wob .45s ease}
+@keyframes m2wob{25%{transform:rotate(-10deg)}60%{transform:rotate(8deg)}}
+#mg2 [data-m2="mv"]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 움직임을 줄여도 놓치는 장면은 짧게 보여 준다: 흔들림 없이 천천히 내려앉고 사라짐 */
+@media (prefers-reduced-motion:reduce){#mg2 .m2-held.m2-lose{animation:m2losecalm 1.2s linear forwards!important}#mg2 .m2-clawbox.m2-sway,#mg2 .m2-runner.m2-stumble .m2-pw{animation:none!important}}
+html[data-calm] #mg2 .m2-held.m2-lose{animation:m2losecalm 1.2s linear forwards!important}
+html[data-calm] #mg2 .m2-clawbox.m2-sway,html[data-calm] #mg2 .m2-runner.m2-stumble .m2-pw,html[data-calm] #mg2 .m2-doll svg{animation:none!important}
+@keyframes m2losecalm{0%,45%{opacity:1;transform:none}100%{opacity:0;transform:translateY(46px)}}

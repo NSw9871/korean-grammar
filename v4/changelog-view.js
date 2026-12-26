@@ -3,7 +3,7 @@
    데이터가 커서 탭을 처음 열 때 script 태그로 불러온다. 학생 배포판에 넣을지는 따로 정한다. */
 (function(){
 'use strict';
-var SRC = 'changelog.js?v=1226v47', REPO = 'https://github.com/NSw9871/korean-grammar/commit/';
+var SRC = 'changelog.js?v=1226v48', REPO = 'https://github.com/NSw9871/korean-grammar/commit/';
 var U = { sort: 'new', f: 'all', q: '', more: false }, state = 0, over = null, opener = null, held = [], comp = false; /* state 0 전, 1 불러오는 중, 2 됨, 3 실패 */
 var BAD = { app: '#13734F', v2: '#1F5FA8', v2check: '#33407F', v3: '#6B3FB5', v4: '#4B3BC9', beta: '#8A4B0F', design: '#4F5566' };
 function D(){ return window.KG_CHANGELOG || null; }
