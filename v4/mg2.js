@@ -185,14 +185,15 @@ function makeQ(P, n, trapProb, used){
   var tp = S.ctx.topic, rest = labs.filter(function(l){ return !clash(l, cand.ans); });
   var k = Math.max(1, n - 1), others = [];
   /* 난이도 3부터 같은 묶음의 이름과 그 낱말만의 그럴듯한 오답을 먼저 넣는다(정답은 하나만) */
-  if(S.d >= 3){
+  if(S.d >= 3 || (S.d === 2 && cand.x)){
     var near = shuffle(nearLabels(tp, cand.ans, rest));
     var own = (((window.KGV2_MGNEAR || {})[tp] || {})[cand.w] || []).filter(function(x){ return x !== cand.ans && labs.indexOf(x) < 0 && !clash(x, cand.ans); });
+    if(cand.x && cand.x !== cand.ans) own = [cand.x];
     var take = S.d >= 4 ? k : Math.ceil(k / 2);
     shuffle(own).concat(near).forEach(function(l){ if(others.length < take && others.indexOf(l) < 0) others.push(l); });
   }
   shuffle(rest).forEach(function(l){ if(others.length < k && others.indexOf(l) < 0) others.push(l); });
-  return { w: cand.w, a: cand.ans, trap: !!cand.trap, opts: shuffle([cand.ans].concat(others.slice(0, k))) };
+  return { w: cand.w, s: cand.s || "", a: cand.ans, trap: !!cand.trap, opts: shuffle([cand.ans].concat(others.slice(0, k))) };
 }
 
 /* ---------- 로비 ---------- */
@@ -248,7 +249,7 @@ function startModal(id){
   var info = "";
   if(id === "mole") info = "구멍 " + (MOLE_HOLES[p.d - 1] || 9) + "개 · 제한 " + p.moleSec + "초 · 정답 +10, 오답 −10 · " + p.moleClear + "점 넘으면 클리어";
   else if(id === "mem") info = "카드 " + S.g.cards.length + "장 · 제한 " + Math.round(S.g.dur / 1000) + "초";
-  else if(id === "relay") info = animalOf(S.d).name + "와 " + RELAY_STEPS[S.d - 1] + "칸 · 보기 " + S.g.q.opts.length + "개 · 상대 정답률 " + Math.round(p.catAcc * 100) + "%";
+  else if(id === "relay") info = animalOf(S.d).name + "와 " + RELAY_STEPS[S.d - 1] + "칸 · 보기 " + S.g.q.opts.length + "개";
   else if(id === "pet") info = "보너스 문제 " + S.g.qs.length + "개";
   else if(id === "claw") info = "동전 " + S.g.tries + "개 · 목표 " + S.g.goal + "개";
   return '<div class="m2-veil"><div class="m2-sheet" role="dialog" aria-modal="true" aria-label="' + g.name + ' 시작">' +
@@ -271,8 +272,8 @@ function resultModal(){
   var stars = [0, 1, 2].map(function(i){ return STAR(i < r.stars); }).join("");
   var miss = r.miss;
   var exp = miss.length ? (r.show
-    ? '<div class="m2-explain">' + miss.map(function(m){ return '<div><b>' + e(m.w) + '</b>' + josa(m.w) + ' ‘' + e(m.a) + '’예요.' + (m.trap ? ' 헷갈리기 쉬운 함정 낱말이에요.' : '') + '</div>'; }).join("") + '</div>'
-    : '<div style="margin-bottom:12px"><button class="m2-big m2-ghost" style="font-size:19px;min-height:48px" data-m2="explain">해설 보기 (틀린 낱말 ' + miss.length + '개)</button></div>') : "";
+    ? '<div class="m2-explain">' + miss.map(function(m){ return '<div>' + (m.s ? sentHTML(m.s) + '<br>' : '') + '<b>' + e(m.w) + '</b>' + josa(m.w) + ' ‘' + e(m.a) + '’예요.' + (m.n ? '<br>' + e(m.n) : '') + (m.trap ? ' 헷갈리기 쉬운 함정 낱말이에요.' : '') + '</div>'; }).join("") + '</div>'
+    : '<div style="margin-bottom:12px"><button class="m2-big m2-ghost" style="font-size:19px;min-height:48px" data-m2="explain">해설 보기 (틀린 ' + (r.id === "relay" ? '문제 ' : '낱말 ') + miss.length + '개)</button></div>') : "";
   return '<div class="m2-veil"><div class="m2-sheet" role="dialog" aria-modal="true" aria-label="결과">' +
     '<h3>' + r.title + '</h3><div class="m2-stars">' + stars + '</div><div class="m2-score">' + r.score + '</div>' +
     '<div class="m2-clearmsg' + (r.cleared ? " m2-ok" : "") + '">' + (r.cleared ? (r.unlocked ? "난이도 " + r.d + " 클리어! " + (r.d + 1) + "단계가 열렸어요" : "난이도 " + r.d + " 클리어!") : "난이도 " + r.d + " · " + CLEAR_HINT[r.id]) + '</div>' +
@@ -454,7 +455,23 @@ function memFlip(i){
 }
 
 /* ---------- ③ 숲속 달리기 (1차 4칸 ~ 5차 12칸, 상대는 다람쥐·강아지·고양이·쿼카·판다) ---------- */
-function relayNew(){ var p = prof(); var g = { id: "relay", p: p, P: pool(), used: {}, me: 0, cat: 0, turn: "me", picked: null, catPick: null, miss: [], N: RELAY_STEPS[p.d - 1] || 5, foe: animalOf(p.d) }; g.q = makeQ(g.P, p.opt, p.trap, g.used); return g; }
+/* 품사는 문장에 밑줄 친 단어로 낸다(data/relay_pos.js). 다른 주제는 전처럼 낱말 묶음을 쓴다 */
+function relayPool(){ var B = (window.KGV2_RELAYQ || {})[ctxTp(S.ctx.topic)]; return (B && B[String(S.ctx.level)]) || pool(); }
+/* 상대가 틀릴 차례: 첫 차례는 빼고 중간~뒤에서 한두 번(1·2차 두 번, 3차 한두 번, 4·5차 한 번) */
+function relayMissPlan(N, d){
+  var n = d <= 2 ? 2 : d === 3 ? 1 + Math.floor(Math.random() * 2) : 1, c = [];
+  for(var i = Math.ceil(N / 2); i < N; i++) c.push(i);
+  return shuffle(c).slice(0, n).sort(function(a, b){ return a - b; });
+}
+/* 이번 차례에 틀릴까 — 한 번도 안 틀리고 결승선 앞까지 왔으면 여기서 한 번 틀린다 */
+function relayFoeMiss(r){
+  r.foeTurn++;
+  var due = r.plan.length && r.foeTurn >= r.plan[0];
+  if(due || (!r.foeMiss && r.foeTurn > 1 && r.cat >= r.N - 2)){ r.plan.shift(); r.foeMiss++; return true; }
+  return false;
+}
+function sentHTML(s){ return e(s).replace(/\[\[(.+?)\]\]/g, '<u class="m2-u">$1</u>'); }
+function relayNew(){ var p = prof(); var g = { id: "relay", p: p, P: relayPool(), foeTurn: 0, foeMiss: 0, plan: relayMissPlan(RELAY_STEPS[p.d - 1] || 5, p.d), used: {}, me: 0, cat: 0, turn: "me", picked: null, catPick: null, miss: [], N: RELAY_STEPS[p.d - 1] || 5, foe: animalOf(p.d) }; g.q = makeQ(g.P, p.opt, p.trap, g.used); return g; }
 function relayHTML(){
   var r = S.g, N = r.N, foe = r.foe.name;
   function pos(n){ return "calc(" + n + " * (100% - 82px) / " + N + ")"; }
@@ -473,7 +490,7 @@ function relayHTML(){
   var who = cat ? (r.catPick === null ? foe + ' 차례<span class="m2-think"><i></i><i></i><i></i></span>' : (r.catPick === q.a ? foe + "가 맞혔어요" : foe + "가 틀렸어요! 내가 한 칸"))
     : (r.picked === null ? "내 차례" : (r.picked === q.a ? "정답! 한 칸 앞으로" : "아쉬워요, " + foe + "가 한 칸"));
   return shell("relay", hud, '<div class="m2-vs"><span>나</span><span>' + foe + '</span></div>' + lanes +
-    '<div class="m2-qcard"><div class="m2-who">' + who + '</div><div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div></div><div class="m2-opts">' + opts + '</div>');
+    '<div class="m2-qcard"><div class="m2-who">' + who + '</div>' + (q.s ? '<div class="m2-ask">밑줄 친 단어의 품사는?</div><div class="m2-q m2-sent">' + sentHTML(q.s) + '</div>' : '<div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div>') + '</div><div class="m2-opts">' + opts + '</div>');
 }
 function relayBar(){ var r = S.g, bar = $("m2tbar"); if(bar) bar.style.width = Math.max(r.me, r.cat) / r.N * 100 + "%"; }
 function relayStart(){ relayBar(); }
@@ -481,7 +498,7 @@ function relayAns(v){
   var r = S.g; if(r.turn !== "me" || r.picked !== null) return;
   r.picked = v;
   r.lastOk = v === r.q.a;
-  if(v === r.q.a){ r.me++; beep("ok"); } else { r.cat++; r.miss.push({ w: r.q.w, a: r.q.a, trap: r.q.trap }); beep("bad"); }
+  if(v === r.q.a){ r.me++; beep("ok"); } else { r.cat++; r.miss.push({ w: r.q.w, s: r.q.s, n: r.q.n, a: r.q.a, trap: r.q.trap }); beep("bad"); }
   draw(); relayBar();
   later(function(){ relayNext("cat"); }, 1100);
 }
@@ -489,11 +506,11 @@ function relayNext(turn){
   var r = S.g, N = r.N;
   if(r.me >= N || r.cat >= N){
     var win = r.me > r.cat;
-    finish("relay", Math.round(r.me / N * 100), win ? (r.cat <= N * 0.2 ? 3 : r.cat <= N * 0.6 ? 2 : 1) : 0, win ? "내가 이겼어요!" : r.foe.name + "가 이겼어요", r.miss, win); return;
+    finish("relay", Math.round(r.me / N * 100), win ? (!r.miss.length ? 3 : r.miss.length === 1 ? 2 : 1) : 0, win ? "내가 이겼어요!" : r.foe.name + "가 이겼어요", r.miss, win); return;
   }
   r.turn = turn; r.picked = null; r.catPick = null; if(turn === "me") r.lastOk = false; r.q = makeQ(r.P, r.p.opt, r.p.trap, r.used); draw(); relayBar();
   if(turn === "cat") later(function(){
-    var ok = Math.random() < r.p.catAcc; r.catPick = ok ? r.q.a : pick(r.q.opts.filter(function(o){ return o !== r.q.a; }));
+    var ok = !relayFoeMiss(r); r.catPick = ok ? r.q.a : pick(r.q.opts.filter(function(o){ return o !== r.q.a; }));
     if(ok){ r.cat++; beep("bad"); } else { r.me++; beep("ok"); }
     draw(); relayBar(); later(function(){ relayNext("me"); }, 1300);
   }, 1300);

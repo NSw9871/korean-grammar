@@ -27,7 +27,7 @@
   function faceHTML(size){
     var g = myChar();
     if(window.V2Avatar && V2Avatar.hasSaved && V2Avatar.hasSaved()){
-      try{ return '<span class="lk-face lk-face-av" style="width:' + size + 'px;height:' + size + 'px">' + V2Avatar.renderResult(100) + '</span>'; }catch(e){}
+      try{ return '<span class="lk-face lk-face-av" style="width:' + size + 'px;height:' + size + 'px">' + V2Avatar.thumbHTML(0, 'joy') + '</span>'; }catch(e){}
     }
     var art = window.WINTER_ART && (window.WINTER_ART[g === 'hajun' ? 'hajun' : 'student']);
     return art ? '<img class="lk-face" alt="" src="' + art + '" style="width:' + size + 'px;height:' + size + 'px">' : '<span class="lk-face" style="width:' + size + 'px;height:' + size + 'px"></span>';

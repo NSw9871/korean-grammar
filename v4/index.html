@@ -11,11 +11,13 @@
 <script src="data/manifest.js?v=20261224-m3"></script>
 <script src="data/mgpool.js?v=20261221f"></script>
 <script src="data/mgpool2.js?v=1226v4a"></script>
+<script src="data/relay_pos.js?v=1226v4b"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="mg2.css?v=1226v4a">
-<script src="mg2.js?v=1226v4a"></script>
+<link rel="stylesheet" href="mg2.css?v=1226v4b">
+<script src="mg2.js?v=1226v4b"></script>
 <link rel="stylesheet" href="extras.css?v=20261221g">
 <link rel="stylesheet" href="avatar-custom.css?v=1226v4b">
+<link rel="stylesheet" href="shop.css?v=1226v4b">
 <style id="kgav-page-css">
 /* 내 캐릭터 꾸미기 — 홈 카드 / 지도 칩 (avatar-custom.css 위에 덧붙임) */
 .kgav-homecard{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:10px 14px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
@@ -144,10 +146,11 @@
 </head>
 <body>
 
+<script>try{var kgT=localStorage.getItem("kgchk_v4.v1.theme.v1");if(kgT==="dark"||kgT==="mint")document.documentElement.setAttribute("data-theme",kgT);}catch(e){}</script>
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
 <div id="sheetroot"></div>
 <div id="toastroot"></div>
-<script src="avatar-custom.js?v=1226v4b"></script>
+<script src="avatar-custom.js?v=1226v4b2"></script>
 <script>
 /* ============================================================
    국어 문법 학습 앱 v2
@@ -789,7 +792,7 @@ function topbarHTML(title, sub, backAct){
 /* ---------- 내 캐릭터 꾸미기 (avatar-custom.js 연동) ---------- */
 function avatarMiniHTML(pose){
   if(!(window.V2Avatar && V2Avatar.hasSaved())) return '';
-  return V2Avatar.renderResult(pose == null ? 100 : pose);
+  return '<span class="score-portrait">' + V2Avatar.thumbHTML(0, 'joy') + '</span>';
 }
 function avatarHomeCardHTML(){
   if(!(window.V2Avatar && V2Avatar.hasSaved())){
@@ -1795,6 +1798,18 @@ function startRun(stageId, round){
     render();
   });
 }
+/* 틀린 문항만 이어 풀기(4차 베타 2차) — 통과·최고 점수·완료 보너스는 바꾸지 않는다 */
+function startReview(){
+  if(!run) return;
+  var o = run, rows = [], items = {};
+  o.ids.forEach(function(id, i){ var it = o.items[id] || ITEM_BY_ID[id]; if(o.hits[i] === false && it){ rows.push(it); items[id] = it; } });
+  if(!rows.length) return;
+  if(heartsSync().hearts <= 0){ toast("하트가 모두 떨어졌어요. " + fmtMMSS(heartRemainMs()) + " 뒤에 1개가 채워져요"); return; }
+  var m = STAGE_BY_ID[o.stageId];
+  run = { stageId: o.stageId, round: o.round, ids: rows.map(function(x){ return x.id; }), items: items, startedAt: Date.now(), qT0: Date.now(), len: rows.length, i: 0, hits: [], picks: {}, correct: 0, streak: 0, gain: 0, draft: newDraft(rows[0]), reason: null, review: true };
+  last = null; state.sheet = null; state.view = "quiz"; state.resultCtx = { level: m.level, topic: m.topic };
+  keepScroll = false; render();
+}
 function gradeItem(it, ok, picked, given){
   if(last) return;
   last = { correct: ok, picked: picked, given: given || "", gain: 0, showExp: !!it.explainAlways, expOpened: !!it.explainAlways };
@@ -1855,7 +1870,8 @@ function finishRun(reason){
   }
   var m = STAGE_BY_ID[run.stageId];
   if(reason !== "quit") markPlayDay();
-  if(reason === "done"){
+  if(reason === "done" && run.review){ run.passed = false; soundFinish(run.correct === run.len); }
+  else if(reason === "done"){
     var pct = Math.round(run.correct / Math.max(1, run.len) * 100);
     run.passed = pct >= 80; /* 점검용: 80% 이상일 때만 통과(다음 칸·다음 회차가 열림) */
     if(run.passed) setTier(run.stageId, run.round);
@@ -2922,16 +2938,18 @@ window.__kg2 = {
 <link rel="stylesheet" href="motion.css?v=1225a">
 <script src="motion.js?v=1225b"></script>
 <link rel="stylesheet" href="look.css?v=1225k">
-<script src="look.js?v=1225g"></script><script src="poses.js?v=1225b"></script>
+<script src="look.js?v=1226v4b"></script><script src="poses.js?v=1225b"></script>
 <script src="test.js?v=1225a"></script>
-<link rel="stylesheet" href="skin.css?v=1226v4a">
+<link rel="stylesheet" href="skin.css?v=1226v4b">
 <script src="sian/icons.js?v=1"></script>
-<script src="skin.js?v=1226v4a"></script>
-<script src="check.js?v=1226v4a"></script>
+<script src="skin.js?v=1226v4b"></script>
+<script src="check.js?v=1226v4b"></script>
+<script src="shop.js?v=1226v4b"></script>
+<link rel="stylesheet" href="theme-dark.css?v=1226v4b">
 <link rel="stylesheet" href="online.css?v=1225r">
 <script src="firebase-config.js?v=1226v4a"></script>
-<script src="online.js?v=1225n"></script>
-<script src="duel.js?v=1226v4a"></script>
+<script src="online.js?v=1226v4b"></script>
+<script src="duel.js?v=1226v4b"></script>
 <script>kgInit();</script>
 </body>
 </html>

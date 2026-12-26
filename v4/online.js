@@ -232,6 +232,13 @@ function guestRemove(){
   var u = S.user.uid, g = lg(A.gname, '');
   Promise.all([db.doc(C.ranks + '/' + u).delete(), g ? db.doc(C.gnames + '/' + g.toLowerCase()).delete() : null]).then(function(){ ld(A.gname); rankSig = ''; S.ranksAt = 0; say('순위표에서 내렸어요.', true); redraw(); loadRanks(true); }).catch(function(){ say('내리지 못했어요. 잠시 뒤 다시 해 주세요.'); });
 }
+/* 손님 순위를 지우기 전에, 가입·로그인이 되는지 따로 연 연결에서 먼저 확인한다(17회차 중간 6).
+   여기서 틀리면 손님 이름과 순위가 그대로 남는다. 이 연결은 기기에 로그인 상태를 남기지 않고 바로 닫는다. */
+function tryAuth(fn){
+  var app = firebase.initializeApp(CFG, 'chk' + rnd()), a2 = app.auth();
+  function end(){ return a2.signOut().catch(function(){}).then(function(){ return app.delete(); }).catch(function(){}); }
+  return a2.setPersistence(firebase.auth.Auth.Persistence.NONE).then(function(){ return fn(a2); }).then(function(r){ return end().then(function(){ return r; }); }, function(e){ return end().then(function(){ throw e; }); });
+}
 function cleanGuest(){
   var u = auth.currentUser; if(!u || !u.isAnonymous) return Promise.resolve();
   var g = lg(A.gname, '');
@@ -264,9 +271,8 @@ function signup(nick, pw, pw2){
   var done; S.pending = new Promise(function(r){ done = r; });
   READY.then(function(){ return db.doc('nicks/' + low).get(); }).then(function(n){
     if(n.exists) throw new Error('이미 다른 친구가 쓰는 닉네임이에요.');
-    return cleanGuest();
-  }).then(function(){
-    return auth.createUserWithEmailAndPassword('u' + rnd() + MAIL, pw);
+    var em = 'u' + rnd() + MAIL;
+    return tryAuth(function(a){ return a.createUserWithEmailAndPassword(em, pw); }).then(cleanGuest).then(function(){ return auth.signInWithEmailAndPassword(em, pw); });
   }).then(function(cred){
     var u = cred.user, b = db.batch();
     b.set(db.doc('nicks/' + low), { uid: u.uid, nick: nick, email: u.email });
@@ -287,7 +293,7 @@ function login(nick, pw){
   READY.then(function(){ return db.doc('nicks/' + nick.toLowerCase()).get(); }).then(function(n){
     if(!n.exists) throw { code: 'invalid-credential' };
     var email = n.data().email;
-    return cleanGuest().then(function(){ return auth.signInWithEmailAndPassword(email, pw); });
+    return tryAuth(function(a){ return a.signInWithEmailAndPassword(email, pw); }).then(cleanGuest).then(function(){ return auth.signInWithEmailAndPassword(email, pw); });
   }).then(function(){ say('로그인했어요.', true); }).catch(function(e){ say(errMsg(e)); }).then(function(){ busy(false); });
 }
 function clearLocal(){
@@ -459,7 +465,7 @@ function rankList(){
   var me = S.user ? S.user.uid : '';
   var h = '<div class="kgo-r kgo-head"><span>순위</span><span>이름</span><span>XP</span><span>연속</span></div>';
   S.ranks.forEach(function(r, i){
-    h += '<div class="kgo-r' + (r.id === me ? ' me' : '') + '"><span class="kgo-no">' + (i + 1) + '</span><span class="kgo-nm">' + esc(r.name) + (r.guest ? ' <i class="kgo-tag">손님</i>' : '') +
+    h += '<div class="kgo-r' + (r.id === me ? ' me' : '') + '"><span class="kgo-no">' + (i + 1) + '</span><span class="kgo-nm">' + (r.id === me && window.V2Avatar && V2Avatar.hasSaved() ? '<span class="kgd-face">' + V2Avatar.thumbHTML(26, 'joy') + '</span>' : '') + esc(r.name) + (r.guest ? ' <i class="kgo-tag">손님</i>' : '') +
       (S.admin ? ' <button type="button" class="kgo-mini" data-kgo="rank-del" data-id="' + esc(r.id) + '" data-n="' + esc(r.name) + '">지우기</button>' : '') + '</span><span>' + (r.xp || 0).toLocaleString('ko-KR') + '</span><span>' + (r.streak || 0) + '일</span></div>';
   });
   if(me && !S.ranks.some(function(r){ return r.id === me; }) && (S.member || lg(A.gname, ''))) h += '<p class="kgo-sub kgo-small">내 기록은 30위 안에 들면 여기에 보여요.</p>';
