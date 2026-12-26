@@ -174,7 +174,7 @@ var DIFF = {
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
 function tierKey(g, lv, tp){ return "kgchk_v3.v1.mg2.tier." + g + "." + lv + "." + ctxTp(tp); }
-function tierGet(g, lv, tp){ var v = num(tierKey(g, lv, tp)); return Math.max(0, Math.min(5, v)); }
+function tierGet(g, lv, tp){ var v = num(tierKey(g, lv, tp)), s = 0; try{ s = parseInt(sessionStorage.getItem('t.' + tierKey(g, lv, tp)) || '0', 10) || 0; }catch(e){} return Math.max(0, Math.min(5, Math.max(v, s))); } /* Nam 12-26: 점검(모두 열기)에서 깬 난이도도 이 창에서는 별로 보임(기록에는 남기지 않음) */
 /* 점검용 주소(?mgall)에서는 기록은 그대로 두고 난이도만 모두 열어 본다 */
 function tierOpen(g){ return /[?&]mgall\b/.test(location.search) ? 4 : tierGet(g, S.ctx.level, S.ctx.topic); }
 function starsRow(n, cls){ var h = ""; for(var i = 0; i < 5; i++) h += STAR(i < n).replace('class="', 'class="' + (cls || "") + " "); return h; }
@@ -300,6 +300,7 @@ function finish(id, score, stars, title, miss, cleared){
   (miss || []).forEach(function(x){ if(!seen[x.w]){ seen[x.w] = 1; m.push(x); } });
   var unlocked = false, t = tierGet(id, S.ctx.level, S.ctx.topic);
   if(cleared && S.d > t && !test){ store.set(tierKey(id, S.ctx.level, S.ctx.topic), String(S.d)); unlocked = S.d < 5; }
+  else if(cleared && S.d > t && test){ try{ sessionStorage.setItem('t.' + tierKey(id, S.ctx.level, S.ctx.topic), String(S.d)); }catch(e){} }
   S.modal = { kind: "result", id: id, d: S.d, cleared: !!cleared, unlocked: unlocked, score: score, stars: stars, title: title, miss: m, xp: gr.granted, limited: gr.limited && amt > 0, show: false };
   if(stars) beep("win");
   draw();

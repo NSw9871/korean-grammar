@@ -35,6 +35,8 @@
       if(pc && click(pc)) return true;
       return click(q('#sk [data-sk="tab"][data-to="' + (st.view === 'map' ? 'map' : 'home') + '"]')) || click(q('#sk [data-sk="tab"][data-to="home"]'));
     }
+    /* 4-1. 채점 뒤 해설이 펼쳐져 있으면 해설만 접음(Nam 12-26: 해설을 닫으려고 밀었는데 문제에서 나가짐) */
+    if(st.view === 'quiz' && window.last && last.showExp){ if(click(q('#sk [data-act="hide-exp"]') || q('[data-act="hide-exp"]'))) return true; }
     /* 5. 문제 풀이 — 그만두기 단추와 같음 */
     if(st.view === 'quiz'){ if(click(q('#sk [data-act="quit"]') || q('[data-act="quit"]'))) return true; }
     /* 6. 결과 화면 → 지도 */

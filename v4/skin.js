@@ -855,6 +855,8 @@ function skAct(a, el){
     case 'scheck':
       if(last || !it || it.type !== 'stack' || SK.sel === null || SK.flash !== null) return;
       var d = run.draft, c5 = d.cards[d.idx], v = SK.sel, ok = c5 && c5.pos === v, at = itemKey(), idx = d.idx;
+      /* Nam 12-26: 맞으면 카드를 다시 그리지 않고 곧바로 날려 보냄(다시 그리면 카드가 한 번 움찔함). 틀리면 정답을 잠깐 보여 줌 */
+      if(ok && !calm()){ var cdl = document.querySelector('#sk .sk-stkcard'); if(cdl){ cdl.style.borderColor = '#18B47B'; cdl.classList.remove('sk-shake'); } if(SK.stkT){ clearTimeout(SK.stkT); SK.stkT = null; } SK.flash = null; SK.sel = null; try{ if(window.KGSkinFx) KGSkinFx.stackLeave(true); }catch(e){} act('stack-pick', { 'data-v': v }); return; }
       SK.flash = !!ok; skDraw();
       if(SK.stkT) clearTimeout(SK.stkT);
       SK.stkT = setTimeout(function(){ SK.stkT = null; if(!run || !run.draft || state.view !== 'quiz' || itemKey() !== at || last || run.draft.idx !== idx){ SK.flash = null; return; } if(SK.page || SK.sheet){ SK.flash = null; SK.sel = v; return; } SK.flash = null; SK.sel = null; try{ if(window.KGSkinFx) KGSkinFx.stackLeave(ok); }catch(e){} act('stack-pick', { 'data-v': v }); }, calm() ? 300 : (ok ? 220 : 700)); /* 2차 베타처럼 고르면 곧바로 날아가게 (틀리면 정답을 잠깐 보여 줌) */
@@ -1301,6 +1303,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="continue"]') : null;
     if(!b || calm() || b.__skGo) return;
+    /* Nam 12-26: 대화형이 다음 대화형으로 이어질 때는 화면이 옆으로 빠졌다 다시 열리지 않게 그냥 넘김 */
+    try{ var rr = window.run, cI = currentItem(), nI = rr && (rr.items[rr.ids[rr.i + 1]] || (window.ITEM_BY_ID && ITEM_BY_ID[rr.ids[rr.i + 1]])); if(cI && cI.type === 'dialog' && nI && nI.type === 'dialog') return; }catch(x){}
     if(leaving && leaveKey === key()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
     var cards = qbody();
     var fb = $('#sk .sk-fbs');
@@ -1369,6 +1373,14 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     t = String(t).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
     return t.length > 30 ? t.slice(0, 29) + '…' : t;
   }
+  /* Nam 12-26: 5문항 정리에는 문제 글 대신 그 문항에서 알아야 할 것 한 줄 — 핵심 문장(base)이 문장꼴이면 그것, 아니면 해설 첫 문장 */
+  function keyLine(it){
+    var b = String(it.base || '').replace(/<[^>]*>/g, '').trim(), x = String(it.exp || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    var m = /^[\s\S]*?(?:다|요)\.(?=\s|$)/.exec(x), first = m ? m[0] : x;
+    if(b.length >= 8 && !(first && first.length <= 34)) return b;
+    if(first) return first.length > 70 ? first.slice(0, 68).replace(/\s+\S*$/, '') + '…' : first;
+    return b || shortAns(it);
+  }
   function skipType(it){ return !it || it.type === 'dialog' || it.type === 'radio'; }
 
   /* 9-1. 5문항마다 중간 정리 */
@@ -1381,7 +1393,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var rows = [], ok = 0;
     for(var j = r.i - 5; j < r.i; j++){
       var it = itemAt(j), hit = !!r.hits[j]; if(hit) ok++;
-      rows.push('<li class="skx-row ' + (hit ? 'ok' : 'no') + '" style="animation-delay:' + (0.15 + (j - r.i + 5) * 0.12).toFixed(2) + 's"><span class="skx-mk" aria-hidden="true">' + (hit ? '✓' : '✕') + '</span><span class="skx-tx">' + esc2(it ? shortAns(it) : '') + '</span><span class="skx-sr">' + (hit ? ' 맞힘' : ' 틀림') + '</span></li>');
+      rows.push('<li class="skx-row ' + (hit ? 'ok' : 'no') + '" style="animation-delay:' + (0.15 + (j - r.i + 5) * 0.12).toFixed(2) + 's"><span class="skx-mk" aria-hidden="true">' + (hit ? '✓' : '✕') + '</span><span class="skx-tx">' + esc2(it ? keyLine(it) : '') + '</span><span class="skx-sr">' + (hit ? ' 맞힘' : ' 틀림') + '</span></li>');
     }
     var title = ok === 5 ? '다섯 문항 모두 맞혔어요!' : ok >= 3 ? '잘하고 있어요!' : '조금만 더 힘내요!';
     var ro = ovOpen('<p class="skx-kick">' + r.i + ' / ' + r.len + ' 문항</p><h2 class="skx-h">' + title + '</h2><p class="skx-sub">방금 푼 다섯 문항이에요 · ' + ok + '개 맞힘</p><ul class="skx-list">' + rows.join('') + '</ul>', null, '다섯 문항 정리');
@@ -1557,11 +1569,13 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     $$('#sk [data-skvib]').forEach(function(b){ var on = b === v, i = +b.getAttribute('data-vi'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); var bi = b.querySelector('i'); if(bi) bi.style.background = i <= vi ? '#6B5BEF' : '#D9DBE6'; });
     try{ if(vibOn() && navigator.vibrate) navigator.vibrate(+lv); }catch(x){} /* 고른 길이로 한 번 */
   }, true);
-  document.addEventListener('click', function(e){
+  /* Nam 12-26: 진동이 빠지던 곳(홈·대화형 다음 대사·O/X 고르기·계속하기·결과 화면) — 다른 처리기가 화면을 먼저 다시 그리거나 전파를 막아서 놓쳤음. 창(window) 맨 앞 단계에서 받음 */
+  window.addEventListener('click', function(e){
     if(!on() || !e.target || !e.target.closest) return;
     var c = e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"],#sk [data-act="mleft"],#sk [data-act="mright"]');
     if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true'){ buzz('card'); sfxP('place'); } return; }
-    var b = e.target.closest('#sk button,#sk [role="button"],.skx-go');
+    var b = e.target.closest('#sk button,#sk [role="button"],.skx-go,.skx-ov button');
+    if(b && b.__skGo) return; /* 계속하기는 움직임 뒤에 한 번 더 눌러지므로 두 번 울리지 않게 */
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
   }, true);
@@ -1603,6 +1617,8 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var el = TM.t0 === null ? 0 : (Date.now() - TM.t0) / 1000, left = Math.max(0, lim - el), late = el > lim;
     var fr = fx.getBoundingClientRect();
     bar.style.left = fr.left + 'px'; bar.style.width = fr.width + 'px'; bar.style.top = (fr.top - 4) + 'px';
+    /* Nam 12-26: 시간 막대가 보기 카드 위에 겹치지 않게 — 막대 뒤를 바탕색으로 덮고, 문제 화면 아래 여백을 막대만큼 늘려 끝까지 올려 볼 수 있게 */
+    try{ var ph = fx.closest('.sk-ph') || document.querySelector('#sk .sk-ph'), need = Math.ceil(fr.height + bar.offsetHeight + 18); if(ph && ph.__tmPad !== need){ ph.__tmPad = need; ph.style.paddingBottom = 'calc(' + need + 'px + env(safe-area-inset-bottom))'; } if(!bar.__bg){ var bgc = getComputedStyle(ph || document.body).backgroundColor; bar.style.background = 'linear-gradient(' + bgc.replace('rgb(', 'rgba(').replace(')', ',0)') + ',' + bgc + ' 40%)'; bar.style.paddingTop = '10px'; bar.__bg = 1; } }catch(x){}
     bar.classList.toggle('late', late); bar.classList.toggle('low', !late && left <= 5); bar.classList.toggle('wait', TM.t0 === null);
     bar.querySelector('.skx-tmr-bar i').style.width = (late ? 0 : left / lim * 100) + '%';
     bar.querySelector('.a').textContent = TM.t0 === null ? (it && it.type === 'dialog' ? '대사를 다 보면 시작해요' : '곧 시작해요') : late ? '시간이 지났어요 · 계속 풀어도 돼요' : Math.ceil(left) + '초 남음';
