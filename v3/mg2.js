@@ -58,7 +58,7 @@ var ANIMALS = [
 var RELAY_TITLE = "숲속 달리기";
 var RELAY_STEPS = [4, 6, 8, 10, 12];
 function animalOf(d){ return ANIMALS[Math.max(1, Math.min(5, d || 1)) - 1]; }
-var MG_VER = "?v=1226m"; /* 그림 캐시 번호 하나로 맞춤 */
+var MG_VER = "?v=1226n"; /* 그림 캐시 번호 하나로 맞춤 */
 var IMG_OK = {};
 (function(){
   try{

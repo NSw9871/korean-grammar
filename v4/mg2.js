@@ -58,7 +58,7 @@ var ANIMALS = [
 var RELAY_TITLE = "숲속 달리기";
 var RELAY_STEPS = [4, 6, 8, 10, 12];
 function animalOf(d){ return ANIMALS[Math.max(1, Math.min(5, d || 1)) - 1]; }
-var MG_VER = "?v=1226m"; /* 그림 캐시 번호 하나로 맞춤 */
+var MG_VER = "?v=1226n"; /* 그림 캐시 번호 하나로 맞춤 */
 var IMG_OK = {};
 /* 4차 베타: 없는 png(<id>_happy·boy_run)를 미리 찔러 404가 콘솔에 쌓이던 것을 없앴다. 그림은 모두 webp(img/mg/<id>.webp)로 바로 쓴다. */
 /* 동물 그림: Nam이 고른 카드 그림(img/mg/<id>.webp, 12-25). 기쁜 얼굴 그림(<id>_happy.png)이 따로 오면 그것을 쓴다 */
