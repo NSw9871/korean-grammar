@@ -66,6 +66,10 @@ function petPic(a, mood){
   var k = a.id + (mood === "happy" ? "_happy" : "");
   return '<span class="m2-pw' + (mood === "happy" ? " m2-joy" : "") + '"><img class="m2-pic m2-ani" src="img/mg/' + (IMG_OK[k] ? k + ".png" : a.id + ".webp") + MG_VER + '" alt="" onerror="this.parentNode.classList.add(\'m2-noimg\')">' + a.art(mood) + '</span>';
 }
+/* 달리기 상대: 오른쪽으로 달리는 그림(img/mg/<id>_run.webp). 못 불러오면 앉은 그림, 그것도 안 되면 위의 SVG */
+function runPic(a, mood){
+  return '<span class="m2-pw m2-run' + (mood === "happy" ? " m2-joy" : "") + '"><img class="m2-pic m2-ani" src="img/mg/' + a.id + '_run.webp' + MG_VER + '" alt="" onerror="var b=\'img/mg/' + a.id + '.webp' + MG_VER + '\';if(this.getAttribute(\'src\')!==b){this.src=b;}else{this.parentNode.classList.add(\'m2-noimg\');}">' + a.art(mood) + '</span>';
+}
 function boyPic(mood){
   var k = mood === "happy" ? "boy_happy" : "boy_run";
   if(IMG_OK[k] || IMG_OK.boy_run) return '<img class="m2-pic" src="img/mg/' + (IMG_OK[k] ? k : "boy_run") + '.png' + MG_VER + '" alt="">';
@@ -479,7 +483,7 @@ function relayHTML(){
   var steps = '<span class="m2-steps">' + new Array(N + 2).join("<i></i>") + '</span>';
   var lanes = '<div class="m2-track m2-n' + N + '">' +
     '<div class="m2-lane">' + steps + '<span class="m2-runner" style="left:' + pos(r.me) + '">' + boyPic(r.lastOk ? "happy" : "") + '</span><span class="m2-flag">' + FLAG + '</span></div>' +
-    '<div class="m2-lane">' + steps + '<span class="m2-runner" style="left:' + pos(r.cat) + '">' + petPic(r.foe, r.turn === "cat" ? "happy" : "") + '</span><span class="m2-flag">' + FLAG + '</span></div></div>';
+    '<div class="m2-lane">' + steps + '<span class="m2-runner" style="left:' + pos(r.cat) + '">' + runPic(r.foe, r.turn === "cat" ? "happy" : "") + '</span><span class="m2-flag">' + FLAG + '</span></div></div>';
   var q = r.q, cat = r.turn === "cat";
   var opts = q.opts.map(function(o){
     var cls = "m2-opt", chosen = cat ? r.catPick : r.picked;
