@@ -302,7 +302,7 @@ function qmeta(){
   var hits = run.hits || [], dots = '';
   if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#F08A24' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
   var stk = run.streak >= 2 ? '<span class="sk-stk" style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
-  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습은 점수·보너스에 반영되지 않아요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : '');
+  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습은 점수·보너스에 반영되지 않아요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : run.redo ? '<p class="sk-revnote" role="note">이미 통과한 회차라 보너스는 없어요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
@@ -586,14 +586,14 @@ function resultView(){
   var spent = Math.max(0, ((run.endedAt || Date.now()) - (run.startedAt || Date.now())) / 1000);
   if(!stopped && !rev && run.len >= 5 && pct >= 80 && (spent <= 120 || spent / run.len <= 3)) h += '<p class="sk-fast">⚡ 빠름</p>';
   if(run.dia) h += '<button type="button" class="sk-gotdia" data-sk="shop-char" aria-label="다이아 ' + run.dia + '개를 받았어요. 상점 열기">💎 다이아 +' + run.dia + ' · 상점 가기 ›</button>';
-  if(!stopped) h += '<p class="sk-sub" style="margin-top:12px">' + (rev ? '복습은 점수와 통과 기록을 바꾸지 않아요.' : run.passed ? '80점을 넘어서 통과했어요.' : '80점 이상이면 통과해서 다음 칸이 열려요.') + '</p>';
+  if(!stopped) h += '<p class="sk-sub" style="margin-top:12px">' + (rev ? '복습은 점수와 통과 기록을 바꾸지 않아요.' : run.redo ? '통과한 회차를 다시 풀어 XP는 20%만 받았어요.' : run.passed ? '80점을 넘어서 통과했어요.' : '80점 이상이면 통과해서 다음 칸이 열려요.') + '</p>';
   var nx = null; try{ nx = nextInCourse(run.stageId); }catch(e){}
   var nxOpen = nx && isStageOpen(STAGE_BY_ID[nx.id] || nx);
   h += '<div style="display:flex;flex-direction:column;gap:12px;width:100%;padding:22px 18px 0">';
   if(wrongN) h += '<button type="button" data-sk="review-wrong" class="sk-btn sk-b-grn">틀린 ' + wrongN + '문항 바로 복습</button>';
   if(run.reason === 'done' && run.passed && nxOpen) h += '<button type="button" data-act="next-stage" data-id="' + nx.id + '" class="sk-btn sk-b-pri">다음 단계로 · ' + E(String(nx.title).length > 14 ? String(nx.title).slice(0, 13) + '…' : nx.title) + '</button>';
   else if(run.reason === 'done' && run.passed) h += '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-pri">지도로 돌아가기</button>';
-  else h += '<button type="button" data-act="retry-round" class="sk-btn ' + (wrongN ? 'sk-b-gho' : 'sk-b-pri') + '">' + (rev ? '회차 전체 다시 풀기' : '다시 풀기 · 80점이면 통과') + '</button>';
+  else h += '<button type="button" data-act="retry-round" class="sk-btn ' + (wrongN ? 'sk-b-gho' : 'sk-b-pri') + '">' + (rev ? '회차 전체 다시 풀기' : run.redo ? '다시 풀기' : '다시 풀기 · 80점이면 통과') + '</button>';
   var others = [1, 2, 3].filter(function(r){ return r !== run.round && roundCount(m, r) > 0 && isRoundOpen(m, r); }), canNext = others.length > 0;
   h += '<div style="display:flex;gap:10px">' + (run.reason === 'done' && run.passed ? '<button type="button" data-act="retry-round" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + IC(19) + '다시 풀기</button>' : '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>') +
     (canNext ? others.map(function(nr){ return '<button type="button" data-act="start-round" data-id="' + m.id + '" data-round="' + nr + '" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">' + nr + '회차' + (others.length > 1 ? '' : ' 풀기') + '</button>'; }).join('') : (run.reason === 'done' && run.passed ? '<button type="button" data-act="go-map-keep" class="sk-btn sk-b-gho" style="flex:1;font-size:15px">지도로</button>' : '')) + '</div>';
