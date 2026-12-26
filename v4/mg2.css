@@ -397,3 +397,19 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none!important}
 html[data-calm] #mg2 .m2-held.m2-lose{animation:m2losecalm 1.2s linear forwards!important}
 html[data-calm] #mg2 .m2-clawbox.m2-sway,html[data-calm] #mg2 .m2-runner.m2-stumble .m2-pw,html[data-calm] #mg2 .m2-doll svg{animation:none!important}
 @keyframes m2losecalm{0%,45%{opacity:1;transform:none}100%{opacity:0;transform:translateY(46px)}}
+
+/* ---------- v4.9 행운 쿠키: 같은 자리에서 통 쿠키 → 깬 쿠키 ---------- */
+#mg2 .m2-ck2{position:relative;opacity:1}
+#mg2 .m2-ck2>span{position:absolute;inset:0;display:block}
+#mg2 .m2-ck2>.m2-ck1{opacity:.001}
+#mg2 .m2-ck2.m2-opened>.m2-ck0{opacity:0}
+#mg2 .m2-ck2.m2-opened>.m2-ck1{opacity:1;animation:m2ckopen .32s cubic-bezier(.2,.9,.3,1.2)}
+#mg2 .m2-ck2.m2-crack{animation:m2ckcrack .26s ease-in-out}
+#mg2 .m2-more .m2-slip{animation:none}
+#mg2 .m2-fadein{animation:m2ckfade .35s ease both}
+#mg2 .m2-soft{animation:m2ckfade .22s ease both}
+@keyframes m2ckcrack{25%{transform:rotate(-6deg) scale(1.03)}55%{transform:rotate(6deg) scale(.97)}100%{transform:scale(1.05)}}
+@keyframes m2ckopen{from{transform:scale(1.05)}55%{transform:scale(1.09)}to{transform:none}}
+@keyframes m2ckfade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#mg2 .m2-ck2,#mg2 .m2-ck2>span,#mg2 .m2-fadein,#mg2 .m2-soft{animation:none!important}}
+html[data-calm] #mg2 .m2-ck2,html[data-calm] #mg2 .m2-ck2>span,html[data-calm] #mg2 .m2-fadein,html[data-calm] #mg2 .m2-soft{animation:none!important}

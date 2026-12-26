@@ -250,7 +250,7 @@ function shell(id, hud, body){
 var RULES = {
   mole: ["미션에 맞는 낱말 두더지만 콩 때려요", "틀린 두더지를 치면 10점이 깎여요", "단계가 오를수록 클리어 점수도 올라가요"],
   mem: ["카드를 두 장씩 뒤집어요", "낱말 카드와 답 카드를 짝지어요", "빨리 끝낼수록 별이 많아요"],
-  relay: ["나와 동물 친구가 번갈아 문제를 풀어요", "내가 맞히면 내가 한 칸, 틀리면 상대가 한 칸", "상대가 맞히면 상대가 한 칸, 틀리면 둘 다 그대로", "먼저 깃발에 닿으면 승리!"],
+  relay: ["나와 동물 친구가 번갈아 문제를 풀어요", "맞힌 쪽이 한 칸 앞으로 가요", "내가 틀리면 상대가 한 칸, 상대가 틀리면 내가 한 칸", "먼저 깃발에 닿으면 승리!"],
   pet: ["동물 친구를 세 번 쓰다듬어요", "행운 쿠키를 톡 깨요", "쿠키 속 문제를 모두 맞히면 클리어"],
   claw: ["◀ ▶를 눌러 집게를 조금씩 옮겨요(꾹 누르면 계속)", "인형 한가운데에 맞춰 ‘집기!’를 눌러요", "기회는 세 번! 미션 인형을 뽑으면 성공"]
 };
@@ -472,10 +472,10 @@ function memFlip(i){
 /* ---------- ③ 숲속 달리기 (1차 4칸 ~ 5차 12칸, 상대는 다람쥐·강아지·고양이·쿼카·판다) ---------- */
 /* 품사는 문장에 밑줄 친 단어로 낸다(data/relay_pos.js). 다른 주제는 전처럼 낱말 묶음을 쓴다 */
 function relayPool(){ var B = (window.KGV2_RELAYQ || {})[ctxTp(S.ctx.topic)]; return (B && B[String(S.ctx.level)]) || pool(); }
-/* 상대가 틀릴 차례: 첫 차례는 빼고 중간~뒤에서 두 번. 상대가 틀리면 둘 다 제자리다.
-   두 번이면 내가 한 문제를 틀려도 이길 수 있다. 틀리는 횟수가 정해져 있어 판이 끝없이 늘어지지 않는다 */
+/* 상대가 틀릴 차례: 첫 차례는 빼고 중간~뒤에서 1·2차 두 번, 3차 한두 번, 4·5차 한 번. 상대가 틀리면 내가 한 칸 간다.
+   그래서 상대가 틀리는 횟수만큼 나도 틀릴 수 있다(1·2차 두 문제, 4·5차 한 문제까지 틀려도 이김) */
 function relayMissPlan(N, d){
-  var n = 2, c = [];
+  var n = d <= 2 ? 2 : d === 3 ? 1 + Math.floor(Math.random() * 2) : 1, c = [];
   for(var i = Math.ceil(N / 2); i < N; i++) c.push(i);
   return shuffle(c).slice(0, n).sort(function(a, b){ return a - b; });
 }
@@ -503,7 +503,7 @@ function relayHTML(){
     if(cat && o === r.catPick) cls += " m2-cat";
     return '<button class="' + cls + '" data-m2="ans" data-v="' + e(o) + '"' + (cat || r.picked !== null ? " disabled" : "") + '>' + e(o) + '</button>';
   }).join("");
-  var who = cat ? (r.catPick === null ? foe + ' 차례<span class="m2-think"><i></i><i></i><i></i></span>' : (r.catPick === q.a ? foe + "가 맞혔어요" : foe + "가 틀렸어요! 이번 칸은 그대로"))
+  var who = cat ? (r.catPick === null ? foe + ' 차례<span class="m2-think"><i></i><i></i><i></i></span>' : (r.catPick === q.a ? foe + "가 맞혔어요" : foe + "가 틀렸어요! 내가 한 칸"))
     : (r.picked === null ? "내 차례" : (r.picked === q.a ? "정답! 한 칸 앞으로" : "아쉬워요, " + foe + "가 한 칸"));
   return shell("relay", hud, '<div class="m2-vs"><span>나</span><span>' + foe + '</span></div>' + lanes +
     '<div class="m2-qcard"><div class="m2-who">' + who + '</div>' + (q.s ? '<div class="m2-ask">밑줄 친 단어의 품사는?</div><div class="m2-q m2-sent">' + sentHTML(q.s) + '</div>' : '<div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div>') + '</div><div class="m2-opts">' + opts + '</div>');
@@ -527,34 +527,67 @@ function relayNext(turn){
   r.turn = turn; r.picked = null; r.catPick = null; if(turn === "me") r.lastOk = false; r.q = makeQ(r.P, r.p.opt, r.p.trap, r.used); draw(); relayBar();
   if(turn === "cat") later(function(){
     var ok = !relayFoeMiss(r); r.catPick = ok ? r.q.a : pick(r.q.opts.filter(function(o){ return o !== r.q.a; }));
-    if(ok) r.cat++; beep("tap");
+    if(ok){ r.cat++; beep("bad"); } else { r.me++; beep("ok"); }
     draw(); relayBar(); if(!ok){ var fr = root.querySelector(".m2-lane:last-child .m2-runner"); if(fr) fr.classList.add("m2-stumble"); } later(function(){ relayNext("me"); }, 1300);
   }, 1300);
 }
 
 /* ---------- ④ 행운 쿠키 ---------- */
+/* 쿠키 그림 두 장을 미리 받아 풀어 둔다: 깨는 순간에 처음 불러와 화면이 비지 않게 */
+var ckReady = null;
+function cookieReady(){
+  if(!ckReady) ckReady = Promise.all(["whole", "open"].map(function(n){ var im = new Image(); im.src = "img/mg/cookie_" + n + ".webp" + MG_VER; return im.decode ? im.decode().catch(function(){}) : null; }));
+  return ckReady;
+}
+/* 통 쿠키와 깬 쿠키를 한자리에 겹쳐 두고 보이는 쪽만 바꾼다 */
+function cookieBox(open){ return '<button class="m2-cookie m2-ck2' + (open ? ' m2-opened" disabled aria-label="깬 행운 쿠키"' : ' m2-wiggle" data-m2="crack" aria-label="행운 쿠키 깨기"') + ' id="m2ck"><span class="m2-ck0">' + COOKIE(false) + '</span><span class="m2-ck1">' + COOKIE(true) + '</span></button>'; }
+var PET_OPEN = '쪽지가 나왔어요! <em>보너스 문제</em>도 풀어 봐요';
+function petHud(){ var p = S.g; return p.phase === "quiz" ? '문제 ' + (p.qi + 1) + '/' + p.qs.length : food(p.pal) + p.pets + '/3'; }
+function petQ(){
+  var p = S.g, q = p.qs[p.qi];
+  return '<div class="m2-qcard"><div class="m2-who">보너스 문제' + (p.qs.length > 1 ? " " + (p.qi + 1) + "/" + p.qs.length : "") + '</div><div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div></div>' +
+    '<div class="m2-opts">' + q.opts.map(function(o){ return '<button class="m2-opt' + (p.picked !== null ? (o === q.a ? " m2-right" : o === p.picked ? " m2-wrong" : "") : "") + '" data-m2="pq" data-v="' + e(o) + '"' + (p.picked !== null ? " disabled" : "") + '>' + e(o) + '</button>'; }).join("") + '</div>';
+}
+/* 화면 전체를 다시 그리지 않고 필요한 곳만 바꾼다 */
+function petPill(){ var pill = root.querySelector(".m2-gtop .m2-pill"); if(pill) pill.innerHTML = petHud(); }
+function petQuiz(){ var b = $("m2pq"); if(b) b.innerHTML = petQ(); else draw(); petPill(); petBar(); }
+function petCookie(){
+  var p = S.g, b = $("m2pb"); p.phase = "cookie";
+  if(b){ b.innerHTML = petBody(); b.classList.add("m2-soft"); } else draw();
+  petPill(); petBar(); beep("win");
+}
+function petCrack(){
+  var p = S.g, ck = $("m2ck"); if(!p || p.phase !== "cookie" || p.cracking || !ck) return;
+  p.cracking = true; ck.classList.remove("m2-wiggle"); ck.classList.add("m2-crack"); beep("tap");
+  var t0 = Date.now(), done = false;
+  function show(){
+    if(done || S.g !== p) return; done = true;
+    later(function(){
+      if(S.g !== p) return;
+      p.phase = "quiz"; p.cracking = false; beep("win");
+      ck.classList.remove("m2-crack"); ck.classList.add("m2-opened"); ck.disabled = true; ck.removeAttribute("data-m2"); ck.setAttribute("aria-label", "깬 행운 쿠키");
+      var ms = $("m2pm"); if(ms) ms.innerHTML = PET_OPEN;
+      var more = document.createElement("div"); more.className = "m2-more m2-fadein"; more.innerHTML = petMore(); ck.parentNode.appendChild(more);
+      petPill(); petBar();
+    }, Math.max(0, 260 - (Date.now() - t0)));
+  }
+  cookieReady().then(show); later(show, 700); /* 그림이 늦어도 0.7초 뒤에는 연다 */
+}
+function petMore(){ return '<div class="m2-slip">' + e(S.g.fortune) + '</div><div id="m2pq">' + petQ() + '</div>'; }
 function petNew(){
-  var p = prof(), P = pool(), used = {}, qs = [];
+  var p = prof(), P = pool(), used = {}, qs = []; cookieReady();
   for(var i = 0; i < Math.max(1, p.petQ || p.d); i++) qs.push(makeQ(P, p.opt, p.trap, used));
   return { id: "pet", p: p, pets: 0, phase: "pet", fortune: pick(MG_FORTUNES), qs: qs, qi: 0, picked: null, right: 0, miss: [], pal: animalOf(p.d) };
 }
-function petHTML(){
-  var p = S.g, body;
-  var hud = p.phase === "quiz" ? '<span class="m2-pill">문제 ' + (p.qi + 1) + '/' + p.qs.length + '</span>' : '<span class="m2-pill">' + food(p.pal) + p.pets + '/3</span>';
-  if(p.phase === "pet"){
-    body = '<div class="m2-mission m2-disp">' + p.pal.name + '를 <em>세 번</em> 쓰다듬어 줘요</div>' +
+function petBody(){
+  var p = S.g;
+  if(p.phase === "pet") return '<div class="m2-mission m2-disp">' + p.pal.name + '를 <em>세 번</em> 쓰다듬어 줘요</div>' +
       '<div class="m2-petzone" id="m2pz"><button class="m2-pethero" id="m2ph" data-m2="pet" aria-label="' + p.pal.name + ' 쓰다듬기">' + petPic(p.pal, p.pets ? "happy" : "") + '</button></div>' +
       '<div class="m2-acorns">' + [0, 1, 2].map(function(i){ return food(p.pal, i < p.pets ? "m2-on" : ""); }).join("") + '</div>';
-  } else if(p.phase === "cookie"){
-    body = '<div class="m2-mission m2-disp">행운 쿠키가 나왔어요! <em>톡</em> 깨 봐요</div><button class="m2-cookie m2-wiggle" data-m2="crack" aria-label="행운 쿠키 깨기">' + COOKIE(false) + '</button>';
-  } else {
-    var q = p.qs[p.qi];
-    body = '<span class="m2-cookie" aria-hidden="true">' + COOKIE(true) + '</span><div class="m2-slip">' + e(p.fortune) + '</div>' +
-      '<div class="m2-qcard"><div class="m2-who">보너스 문제' + (p.qs.length > 1 ? " " + (p.qi + 1) + "/" + p.qs.length : "") + '</div><div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div></div>' +
-      '<div class="m2-opts">' + q.opts.map(function(o){ return '<button class="m2-opt' + (p.picked !== null ? (o === q.a ? " m2-right" : o === p.picked ? " m2-wrong" : "") : "") + '" data-m2="pq" data-v="' + e(o) + '"' + (p.picked !== null ? " disabled" : "") + '>' + e(o) + '</button>'; }).join("") + '</div>';
-  }
-  return shell("pet", hud, body);
+  var open = p.phase === "quiz";
+  return '<div class="m2-mission m2-disp" id="m2pm">' + (open ? PET_OPEN : '행운 쿠키가 나왔어요! <em>톡</em> 깨 봐요') + '</div>' + cookieBox(open) + (open ? '<div class="m2-more">' + petMore() + '</div>' : '');
 }
+function petHTML(){ return shell("pet", '<span class="m2-pill">' + petHud() + '</span>', '<div id="m2pb">' + petBody() + '</div>'); }
 function petBar(){ var bar = $("m2tbar"); if(bar) bar.style.width = S.g.pets / 3 * 100 + "%"; }
 function petStart(){ petBar(); }
 function petTap(){
@@ -568,17 +601,16 @@ function petTap(){
   }
   hero.innerHTML = petPic(p.pal, "happy"); hero.classList.remove("m2-bounce"); void hero.offsetWidth; hero.classList.add("m2-bounce");
   root.querySelectorAll(".m2-acorns .m2-food").forEach(function(s, i){ s.classList.toggle("m2-on", i < p.pets); });
-  var pill = root.querySelector(".m2-gtop .m2-pill"); if(pill) pill.innerHTML = food(p.pal) + p.pets + "/3";
-  petBar();
-  if(p.pets >= 3) later(function(){ p.phase = "cookie"; draw(); petBar(); beep("win"); }, 700);
+  petPill(); petBar();
+  if(p.pets >= 3) later(petCookie, 700);
 }
 function petPick(v){
   var p = S.g; if(p.picked !== null) return; p.picked = v;
   var q = p.qs[p.qi], ok = v === q.a; beep(ok ? "ok" : "bad");
   if(ok) p.right++; else p.miss.push({ w: q.w, a: q.a, trap: q.trap });
-  draw(); petBar();
+  petQuiz();
   later(function(){
-    if(p.qi + 1 < p.qs.length){ p.qi++; p.picked = null; draw(); petBar(); return; }
+    if(p.qi + 1 < p.qs.length){ p.qi++; p.picked = null; petQuiz(); return; }
     var all = p.right === p.qs.length;
     finish("pet", p.right * 30 + 10, all ? 3 : p.right ? 2 : 1, all ? "행운 대성공!" : "행운은 그대로예요", p.miss, all);
   }, 900);
@@ -665,9 +697,10 @@ function clawGrab(){
 }
 /* ◀ ▶ 꾹 누르기: 0.35초 뒤부터 0.11초마다 한 걸음 */
 var mvHold = null;
-function mvStop(){ clearTimeout(mvHold); mvHold = null; }
+function mvStop(){ clearTimeout(mvHold); mvHold = null; window.removeEventListener("blur", mvStop); }
 function mvDown(ev){
   var b = ev.target.closest ? ev.target.closest('[data-m2="mv"]') : null; if(!b || ev.button) return; mvStop();
+  window.addEventListener("blur", mvStop); /* 누른 채 다른 탭·앱으로 가도 멈춘다. 손을 떼면 mvStop이 함께 지운다 */
   var d = +b.getAttribute("data-d"); mvHold = setTimeout(function rep(){ if(!root || root.hidden || !b.isConnected) return mvStop(); clawMove(d); mvHold = setTimeout(rep, 110); }, 350);
 }
 /* 별: 첫 번째 기회에 뽑으면 3개, 두 번째 2개, 세 번째 1개 */
@@ -720,7 +753,7 @@ function onClick(ev){
   else if(a === "flip") memFlip(+t.getAttribute("data-i"));
   else if(a === "ans") relayAns(t.getAttribute("data-v"));
   else if(a === "pet") petTap();
-  else if(a === "crack"){ S.g.phase = "quiz"; beep("win"); draw(); petBar(); }
+  else if(a === "crack") petCrack();
   else if(a === "pq") petPick(t.getAttribute("data-v"));
   else if(a === "mv") clawMove(+t.getAttribute("data-d"));
   else if(a === "grab") clawGrab();
@@ -742,7 +775,7 @@ function open(game, ctx, fromMap){
   if(game && NEW[game]) openGame(game);
 }
 function close(){
-  clearAll(); if(root) root.hidden = true; document.documentElement.style.overflow = "";
+  mvStop(); clearAll(); if(root) root.hidden = true; document.documentElement.style.overflow = "";
   S.screen = "hub"; S.g = null; S.modal = null;
   try{ keepScroll = true; render(); }catch(err){}
 }
