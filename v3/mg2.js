@@ -83,7 +83,9 @@ function DOLL(k, c){
   if(k === 1) return '<svg viewBox="0 0 50 50" aria-hidden="true"><ellipse cx="17" cy="10" rx="5" ry="11" fill="' + c + '"/><ellipse cx="33" cy="10" rx="5" ry="11" fill="' + c + '"/><ellipse cx="17" cy="11" rx="2.4" ry="7" fill="#ffb3c6"/><ellipse cx="33" cy="11" rx="2.4" ry="7" fill="#ffb3c6"/><circle cx="25" cy="30" r="17" fill="' + c + '"/><circle cx="19" cy="28" r="2.4" fill="#2b1a10"/><circle cx="31" cy="28" r="2.4" fill="#2b1a10"/><path d="M23 33h4l-2 2Z" fill="#ff6f8e"/></svg>';
   return '<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="28" r="18" fill="' + c + '"/><path d="M22 8q3-6 6 0" stroke="' + c + '" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="19" cy="25" r="2.6" fill="#2b1a10"/><circle cx="31" cy="25" r="2.6" fill="#2b1a10"/><path d="M21 31l4 4 4-4Z" fill="#ff9a1f"/><path d="M7 30q-5 2-2 7M43 30q5 2 2 7" stroke="' + c + '" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
 }
-function COOKIE(open){ return open
+/* 행운 쿠키: Nam이 12-26에 보낸 그림(깨기 전 통 쿠키, 깬 뒤 쪽지 쿠키)을 쓰고, 그림을 못 불러오면 예전 SVG */
+function COOKIE(open){ return '<span class="m2-ckw"><img src="img/mg/cookie_' + (open ? "open" : "whole") + ".webp" + MG_VER + '" alt="" onerror="this.parentNode.classList.add(\'m2-noimg\')">' + COOKIE_SVG(open) + "</span>"; }
+function COOKIE_SVG(open){ return open
   ? '<svg viewBox="0 0 220 170" aria-hidden="true"><path d="M20 110q10-70 80-60l-6 30-10 10 8 12-6 20q-50 8-66-12Z" fill="#f5c26b" stroke="#d99a37" stroke-width="4"/><path d="M200 110q-10-70-80-60l6 30 10 10-8 12 6 20q50 8 66-12Z" fill="#f5c26b" stroke="#d99a37" stroke-width="4"/><path d="M78 48h64v18H78z" fill="#fff" stroke="#ff9ab2" stroke-width="2"/></svg>'
   : '<svg viewBox="0 0 220 170" aria-hidden="true"><path d="M20 112q20-90 90-80t90 80q-35 30-90 10-55 20-90-10Z" fill="#f5c26b" stroke="#d99a37" stroke-width="4"/><path d="M110 34q-8 40 0 88" stroke="#d99a37" stroke-width="4" fill="none"/><path d="M60 70q10-14 24-16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/></svg>'; }
 function inner(svg){ return svg.replace(/<\/?svg[^>]*>/g, ""); }

@@ -345,3 +345,11 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none!important}
 #mg2 .m2-ask{font-size:15px;font-weight:900;margin-top:4px}
 #mg2 .m2-qcard .m2-sent{font-size:22px;line-height:1.55;word-break:keep-all;margin-top:6px}
 #mg2 .m2-u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:#ff5a4e}
+
+/* 행운 쿠키 그림(12-26): 게임 화면과 아이콘 모두 */
+.m2-ckw{display:block;width:100%;height:100%;position:relative}
+.m2-ckw>img{display:block;width:100%;height:100%;object-fit:contain}
+.m2-ckw>svg{display:none;width:100%;height:100%}
+.m2-ckw.m2-noimg>img{display:none}
+.m2-ckw.m2-noimg>svg{display:block}
+.m2ico .k .m2-ckw img{width:100%!important;height:100%!important}
