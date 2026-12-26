@@ -1,14 +1,14 @@
 /* 4차 베타 상점 (2026-12-26 2차) — 다이아·잠금/보유·컬렉션·테마·아이템
    - 다이아는 문제를 풀어 모은 XP로만 생긴다(누적 100 XP마다 +10). 결제·광고는 없다.
-   - 저장: kgchk_v4.v1.shop.v1 {v, dia, claimedXp, owned:[열쇠], items:{streak,heart}, s7}
+   - 저장: kgchk_v4.v1.shop.v1 {v:2, dia, claimedXp, owned:[열쇠], items, adj, s7, paid, it} — 아래 '상태' 설명, ….dev(이 기기 이름표)
            kgchk_v4.v1.theme.v1 ('light' | 'mint' | 'dark'), kgchk_v4.v1.streak.prev {n, last, broke}
    - 열쇠: look:student:1, outfit:2, extra:0, theme:dark. 번호 0(기본)과 두 캐릭터, 기본 라이트는 늘 보유.
    - 지금 입고 있는 모습은 언제나 보유로 친다(예전 저장값 승계).
-   - 점검 모드에서 산 것은 점검용 칸에만 남고, 점검을 끄면 사라진다(check.js). ?test 화면에서는 아예 남기지 않는다. */
+   - 점검 모드에서 산 것은 점검용 칸에만 남고, 점검을 끄면 사라진다. ?test 화면에서는 아예 남기지 않는다. */
 (function(){
 'use strict';
-var P = 'kgchk_v4.v1.', KEY = P + 'shop.v1', TKEY = P + 'theme.v1', SPREV = P + 'streak.prev', AKEY = P + 'avatar.v1';
-/* 점검 모드(window.KGCHK)에서는 check.js가 저장 자리를 점검용 칸으로 돌려 주므로 그대로 저장한다. 그 밖의 점검 주소(?test 등)는 메모리에만 둔다 */
+var P = 'kgchk_v4.v1.', KEY = P + 'shop.v1', TKEY = P + 'theme.v1', SPREV = P + 'streak.prev', AKEY = P + 'avatar.v1', DEV = P.replace('v1.', 'dev'), START = 30;
+/* 점검 모드에서는 저장 자리를 점검용 칸으로 돌려 주므로 그대로 저장한다. 그 밖의 점검 주소(?test 등)는 메모리에만 둔다 */
 var CHK = !!window.KGCHK, CHECK = /[?&]test\b/.test(location.search) || (!CHK && /[?&](allopen|mgall)\b/.test(location.search)), mem = {};
 function get(k){ if(Object.prototype.hasOwnProperty.call(mem, k)) return mem[k]; try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function put(k, v){ if(CHECK){ mem[k] = v; return; } try{ localStorage.setItem(k, v); }catch(e){ mem[k] = v; } }
@@ -23,7 +23,7 @@ function calm(){ return document.documentElement.hasAttribute('data-calm'); }
 var LOOKS = ['기본', '밤색 · 호박빛 눈', '차콜 · 잿빛 눈', '애쉬 · 올리브빛 눈'];
 var OUTFITS = ['기본색', '네이비', '세이지', '따뜻한 베이지'];
 var EXTRAS = ['둥근 안경', '사각 안경', '둥근 반투명 선글라스', '사각 반투명 선글라스', '둥근 검정 선글라스', '사각 검정 선글라스', '반짝이 안경', '별가루'];
-var PRICE = { look: [0, 40, 60, 80], outfit: [0, 60, 80, 100], extra: [80, 80, 100, 100, 120, 120, 150, 150], theme: { light: 0, mint: 100, dark: 150 }, item: { streak: 150, heart: 120 } };
+var PRICE = { look: [0, 40, 60, 80], outfit: [0, 60, 80, 100], extra: [80, 80, 100, 100, 120, 120, 150, 150], theme: { light: 0, mint: 80, dark: 120 }, item: { streak: 90, heart: 50 } };
 var THEMES = [
   { id: 'light', name: '기본 라이트', mode: 'light', c: ['#F5F6FB', '#FFFFFF', '#5B5AE6', '#1E2030', '#E5E8F1'] },
   { id: 'mint', name: '민트', mode: 'light', c: ['#EAF7F2', '#FFFFFF', '#0B7F70', '#1E2030', '#D3EBE3'] },
@@ -36,12 +36,59 @@ var ITEMS = [
 
 /* ---------- 상태 ---------- */
 function avatar(){ try{ return JSON.parse(get(AKEY) || 'null'); }catch(e){ return null; } }
-function read(){
-  var s = null; try{ s = JSON.parse(get(KEY) || 'null'); }catch(e){}
-  if(!s || typeof s !== 'object') return null;
-  return { v: 1, dia: int(s.dia), claimedXp: int(s.claimedXp), owned: Array.isArray(s.owned) ? s.owned.filter(function(k){ return typeof k === 'string'; }) : [], items: { streak: int(s.items && s.items.streak), heart: int(s.items && s.items.heart) }, s7: typeof s.s7 === 'string' ? s.s7 : '' };
+/* v2: 다이아 수를 그대로 적지 않고, 두 기기의 기록을 합쳐도 사라지거나 두 번 세지 않는 값들에서 셈한다.
+   - claimedXp: 보상을 받은 XP(최댓값) · s7 {받은 날: 7일 배수}: 연속 학습 보상(합집합, 7일에 한 번) · paid {열쇠: 낸 값}: 산 것(합집합)
+   - it {기기: {sp 쓴 다이아, bs·bh 산 개수, us·uh 쓴 개수}}: 아이템은 기기마다 따로 세고 기기별 최댓값을 더한다 · it.old: v1에서 넘어온 개수
+   - adj: v1 잔액을 이어받을 때 맞춘 차이. dia·items는 셈한 결과(화면용)다. */
+function obj(o){ return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+function dayN(d){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : NaN; }
+/* 연속 보상 기록 정리: 7일 안에 두 번 적힌 것은 먼저 것만 남긴다 */
+function cleanS7(o){ var out = {}, last = -99; Object.keys(obj(o)).filter(function(d){ return dayN(d) > 0; }).sort().forEach(function(d){ var n = dayN(d); if(n - last >= 7){ out[d] = int(o[d]); last = n; } }); return out; }
+function calc(s){
+  var spent = 0, n = { bs: 0, us: 0, bh: 0, uh: 0 }; s.s7 = cleanS7(s.s7);
+  Object.keys(s.paid).forEach(function(k){ spent += s.paid[k]; });
+  Object.keys(s.it).forEach(function(d){ var x = s.it[d]; spent += int(x.sp); Object.keys(n).forEach(function(f){ n[f] += int(x[f]); }); });
+  var bonus = Object.keys(s.s7).filter(function(d){ return s.s7[d] > 0; }).length * 20;
+  var raw = START + Math.floor(s.claimedXp / 100) * 10 + bonus + s.adj - spent;
+  if(raw < 0){ s.adj -= raw; raw = 0; } /* 두 기기에서 같은 다이아를 따로 썼을 때: 빚으로 남기지 않는다 */
+  s.dia = raw; s.items = { streak: Math.max(0, n.bs - n.us), heart: Math.max(0, n.bh - n.uh) }; return s;
 }
-function save(s){ s.dia = int(s.dia); put(KEY, JSON.stringify(s)); }
+function parse(txt){
+  var o = null, s, d; try{ o = JSON.parse(txt || 'null'); }catch(e){}
+  if(!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  s = { v: 2, dia: 0, claimedXp: int(o.claimedXp), owned: (Array.isArray(o.owned) ? o.owned : []).filter(function(k, i, a){ return typeof k === 'string' && a.indexOf(k) === i; }), items: null, adj: 0, s7: {}, paid: {}, it: {} };
+  if(o.v === 2){
+    s.adj = Math.trunc(Number(o.adj)) || 0; s.s7 = obj(o.s7);
+    Object.keys(obj(o.paid)).forEach(function(k){ s.paid[k] = int(o.paid[k]); });
+    Object.keys(obj(o.it)).forEach(function(k){ var x = obj(o.it[k]); d = s.it[k] = {}; ['sp', 'bs', 'us', 'bh', 'uh'].forEach(function(f){ if(int(x[f])) d[f] = int(x[f]); }); });
+  } else {
+    var it = obj(o.items); if(int(it.streak) || int(it.heart)) s.it.old = { bs: int(it.streak), bh: int(it.heart) };
+    if(typeof o.s7 === 'string' && dayN(o.s7) > 0) s.s7[o.s7] = 0; /* 이미 잔액에 들어 있는 보상 */
+    s.adj = int(o.dia) - START - Math.floor(s.claimedXp / 100) * 10;
+  }
+  return calc(s);
+}
+/* 이 기기와 계정의 상점 기록 합치기(online.js가 부른다). 어느 쪽에서 산 것도 없어지지 않는다 */
+function merge(a, b){
+  var x = parse(a), y = parse(b); if(!x || !y) return y ? b : a;
+  y.owned.forEach(function(k){ if(x.owned.indexOf(k) < 0) x.owned.push(k); });
+  x.owned.sort(); x.claimedXp = Math.max(x.claimedXp, y.claimedXp); x.adj = Math.max(x.adj, y.adj);
+  Object.keys(y.s7).forEach(function(d){ x.s7[d] = d in x.s7 ? Math.min(x.s7[d], y.s7[d]) : y.s7[d]; });
+  Object.keys(y.paid).forEach(function(k){ x.paid[k] = Math.max(int(x.paid[k]), y.paid[k]); });
+  Object.keys(y.it).forEach(function(d){ var p = x.it[d] || (x.it[d] = {}); Object.keys(y.it[d]).forEach(function(f){ p[f] = Math.max(int(p[f]), y.it[d][f]); }); });
+  return ser(x);
+}
+function read(){ return parse(get(KEY)); }
+function sorted(o){ var r = {}; Object.keys(o).sort().forEach(function(k){ r[k] = o[k]; }); return r; }
+function ser(s){ calc(s); return JSON.stringify({ v: 2, dia: s.dia, claimedXp: s.claimedXp, owned: s.owned.slice().sort(), items: s.items, adj: s.adj, s7: s.s7, paid: sorted(s.paid), it: sorted(s.it) }); }
+function save(s){ put(KEY, ser(s)); }
+/* 아이템을 기기마다 따로 세기 위한 이름표(무작위 글자). 계정에는 올리지 않는다 */
+var devId = '';
+function mine(s){
+  if(!devId){ devId = CHK || CHECK ? 'chk' : get(DEV) || ''; if(!/^\w{3,12}$/.test(devId)){ devId = 'd' + Math.random().toString(36).slice(2, 9); put(DEV, devId); } }
+  return s.it[devId] || (s.it[devId] = {});
+}
+function grant(n){ var s = sync(); s.adj += int(n); save(s); return s.dia; }
 function worn(){
   var a = avatar(), out = []; if(!a) return out;
   if(a.look) out.push('look:' + a.gender + ':' + a.look);
@@ -52,14 +99,14 @@ function worn(){
 /* 상태를 읽으면서 처음 30다이아, XP 보상, 입고 있는 것 승계를 한 번에 맞춘다 */
 function sync(){
   var s = read(), fresh = !s, got = 0, ch = fresh;
-  if(fresh) s = { v: 1, dia: 30, claimedXp: 0, owned: [], items: { streak: 0, heart: 0 }, s7: '' };
+  if(fresh) s = parse('{"v":2}');
   worn().forEach(function(k){ if(s.owned.indexOf(k) < 0){ s.owned.push(k); ch = true; } });
   var x = 0; try{ x = int(window.xp()); }catch(e){}
   var steps = Math.floor(x / 100) - Math.floor(s.claimedXp / 100);
-  if(steps > 0){ got = steps * 10; s.dia += got; s.claimedXp = Math.floor(x / 100) * 100; ch = true; }
+  if(steps > 0){ got = steps * 10; s.claimedXp = Math.floor(x / 100) * 100; ch = true; }
   try{
     var today = dayKey(Date.now()), sd = streakDays();
-    if(sd > 0 && sd % 7 === 0 && store.get(P + 'streak.last', '') === today && s.s7 !== today){ s.s7 = today; s.dia += 20; got += 20; ch = true; }
+    if(sd > 0 && sd % 7 === 0 && store.get(P + 'streak.last', '') === today && !Object.keys(s.s7).some(function(d){ return Math.abs(dayN(today) - dayN(d)) < 7; })){ s.s7[today] = sd; got += 20; ch = true; }
   }catch(e){}
   if(ch) save(s);
   s.got = got; s.fresh = fresh; return s;
@@ -73,8 +120,10 @@ function buy(keys){
   var sum = need.reduce(function(a, k){ return a + priceOf(k); }, 0);
   if(!need.length) return true;
   if(!(sum >= 0) || sum > s.dia) return false;
-  s.dia -= sum;
-  need.forEach(function(k){ if(k.indexOf('item:') === 0) s.items[k.slice(5)]++; else s.owned.push(k); });
+  need.forEach(function(k){
+    if(k.indexOf('item:') === 0){ var m = mine(s), f = k === 'item:streak' ? 'bs' : 'bh'; m[f] = int(m[f]) + 1; m.sp = int(m.sp) + priceOf(k); }
+    else if(s.owned.indexOf(k) < 0){ s.owned.push(k); s.paid[k] = priceOf(k); }
+  });
   save(s); sfxS('unlock'); return true;
 }
 
@@ -116,7 +165,7 @@ function useItem(id){
     var h = heartsSync(now); if(h.free || h.hearts >= HEART_MAX) return '하트가 이미 가득 차 있어요.';
     var n = Math.min(HEART_MAX, h.hearts + 3); store.set(K.hearts, n); if(n >= HEART_MAX) store.set(K.heartTs, 0);
   }
-  s.items[id]--; save(s); sfxS('unlock'); return '';
+  var me = mine(s), f = id === 'streak' ? 'us' : 'uh'; me[f] = int(me[f]) + 1; save(s); sfxS('unlock'); return '';
 }
 
 /* ---------- 테마 ---------- */
@@ -176,6 +225,12 @@ function itemTab(s){
       '<p class="kgs-ih">' + t.help + '</p><button type="button" class="kgs-use" data-kgs="use" data-v="' + t.id + '"' + (n && !why ? '' : ' disabled') + '>' + (n && why ? why : '사용하기') + '</button></div>';
   }).join('') + '</div>';
 }
+/* 고른 외모·옷·소품을 지금 모습에 입혀 크게 보여 준다(사지 않아도 볼 수 있고, 저장하지 않는다) */
+function stage(s){
+  var k = U.sel; if(U.tab !== 'char' || !k) return '';
+  var w = base(U.who), p = k.split(':'), ow = owns(k, s), need = priceOf(k) - s.dia; if(p[0] === 'look') w.look = +p[2]; else if(p[0] === 'outfit') w.outfit = +p[1]; else w.extra = [+p[1]];
+  return '<div class="kgs-stage"><span class="kgs-big">' + V2Avatar.thumbHTML(120, 'glad', w) + '</span><p role="status"><b>' + E(nameOf(k)) + '</b><br>' + (wearing(k, U.who) ? '지금 하고 있어요.' : ow ? '가지고 있어요. 바로 적용할 수 있어요.' : need > 0 ? '미리 보기예요. 다이아 ' + need + '개 더 필요해요.' : '미리 보기예요. 지금 살 수 있어요.') + '</p></div>';
+}
 function cta(s){
   var k = U.sel; if(!k) return ['카드를 골라 주세요', '', true];
   var ow = k.indexOf('item:') !== 0 && owns(k, s);
@@ -183,14 +238,14 @@ function cta(s){
     if(k.indexOf('theme:') === 0) return theme() === k.slice(6) ? ['지금 쓰는 테마', '', true] : ['적용하기', 'wear', false];
     return wearing(k, U.who) ? ['현재 모습', '', true] : ['적용하기', 'wear', false];
   }
-  var p = priceOf(k); return s.dia >= p ? ['💎 ' + p + '에 구매하기', 'ask', false] : ['다이아가 ' + (p - s.dia) + '개 부족해요', '', true];
+  var p = priceOf(k); return s.dia >= p ? ['💎 ' + p + '에 구매하기', 'ask', false] : ['다이아 ' + (p - s.dia) + '개 더 필요해요', '', true];
 }
 function html(){
   var s = sync(), c = cta(s);
   return '<dialog class="kgs-dialog" aria-labelledby="kgs-title"><div class="kgs-top"><button type="button" class="kgav-back" data-kgs="close" aria-label="상점 닫기">‹</button><h2 id="kgs-title">상점</h2><button type="button" class="kgs-q" data-kgs="help" aria-expanded="' + U.help + '" aria-label="다이아 도움말">?</button><span class="kgs-bal" aria-label="다이아 ' + s.dia + '개">' + dia(s.dia) + '</span></div>' +
     (CHK || CHECK ? '<p class="kgs-help">' + (CHECK ? '점검 화면이에요. 여기서 산 것은 저장되지 않아요.' : '점검 모드예요. 산 것은 새로 고쳐도 남아 있고, 점검을 끄면 원래대로 돌아와요.') + '</p>' : '') + (U.help ? '<p class="kgs-help">다이아는 문제를 풀면 모여요. XP가 100 쌓일 때마다 10개, 7일 연속 학습하면 20개를 더 받아요. 아이템은 다이아로 사서 필요할 때 써요.</p>' : '') +
     '<div class="kgs-tabs" role="tablist" aria-label="상점 종류">' + [['char', '캐릭터'], ['theme', '테마'], ['item', '아이템']].map(function(t){ return '<button type="button" role="tab" data-kgs="tab" data-v="' + t[0] + '" aria-selected="' + (U.tab === t[0]) + '">' + TI[t[0]] + '<span>' + t[1] + '</span></button>'; }).join('') + '</div>' +
-    '<div class="kgs-scroll" tabindex="-1">' + (U.tab === 'char' ? charTab(s) : U.tab === 'theme' ? themeTab(s) : itemTab(s)) + '</div>' +
+    stage(s) + '<div class="kgs-scroll" tabindex="-1">' + (U.tab === 'char' ? charTab(s) : U.tab === 'theme' ? themeTab(s) : itemTab(s)) + '</div>' +
     '<div class="kgs-foot"><button type="button" class="kgav-apply kgs-cta" data-kgs="' + (c[1] || 'none') + '"' + (c[2] ? ' disabled' : '') + '>' + c[0] + '</button></div>' +
     (U.ask ? askHTML([U.ask], 'kgs') : '') + '</dialog>';
 }
@@ -252,5 +307,5 @@ function click(ev){
 function josaEul(w){ var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'; }
 
 paint(); hook(); try{ sync(); }catch(e){}
-window.KGShop = { open: open, sync: sync, owns: owns, price: priceOf, buy: buy, name: nameOf, ask: askHTML, say: say, theme: theme, setTheme: setTheme, use: useItem, broken: broken, put: put, get: get, check: CHECK, hanger: HANG };
+window.KGShop = { open: open, sync: sync, owns: owns, price: priceOf, buy: buy, name: nameOf, ask: askHTML, say: say, theme: theme, setTheme: setTheme, use: useItem, broken: broken, merge: merge, grant: grant, put: put, get: get, check: CHECK, hanger: HANG };
 }());

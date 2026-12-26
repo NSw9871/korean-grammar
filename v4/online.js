@@ -18,6 +18,9 @@ var MAIL = '@students.korean-grammar.app';
 var NICK_RE = /^[가-힣A-Za-z0-9]{2,10}$/;
 var BAD = ['시발','씨발','씨바','시바','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','븅신','개새','새끼','쌔끼','ㅅㄲ','좆','존나','졸라','ㅈㄴ','지랄','ㅈㄹ','염병','엿먹','느금','니애미','니엄마','애미','애비','닥쳐','꺼져','미친놈','미친년','또라이','찐따','장애인','섹스','야동','fuck','shit','bitch','sex','porn'];
 
+/* 점검 모드에서는 서버에 아무것도 쓰지 않는다. 쓰기 전에 모두 여기를 거친다 */
+var OFFMSG = '점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.';
+function off(){ if(!window.KGCHK) return false; say(OFFMSG); return true; }
 function lg(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
 function ls(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} }
 function ld(k){ try{ localStorage.removeItem(k); }catch(e){} }
@@ -150,6 +153,7 @@ function syncDown(uid){
         var lv = local[k], cv = cloud[k];
         if(cv === undefined){ merged[k] = lv; return; }
         if(NUMV.test(lv) && NUMV.test(cv)){ merged[k] = String(Math.max(+lv, +cv)); return; }
+        if(/\.shop\.v1$/.test(k) && window.KGShop && KGShop.merge){ merged[k] = KGShop.merge(lv, cv); return; } /* 산 것·받은 보상은 두 기기 것을 합친다 */
         merged[k] = dirty ? lv : cv;
       });
       if(other) progKeys().forEach(function(k){ if(!(k in merged)){ ld(k); changed = true; } });
@@ -204,7 +208,7 @@ function loadRanks(force){
   }).catch(function(){ S.ranksErr = '순위표를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; fill('rank'); });
 }
 function guestRegister(name){
-  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
+  if(off()) return;
   name = String(name || '').trim();
   if(!NICK_RE.test(name)) return say('이름은 한글·영문·숫자 2~10자로 적어 주세요.');
   if(hasBad(name)) return say('그 이름은 쓸 수 없어요. 다른 이름을 적어 주세요.');
@@ -231,7 +235,7 @@ function guestRegister(name){
   .then(function(){ busy(false); });
 }
 function guestRemove(){
-  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
+  if(off()) return;
   if(!S.user || !S.user.isAnonymous) return;
   if(!confirm('순위표에서 내 이름을 내릴까요?')) return;
   var u = S.user.uid, g = lg(A.gname, '');
@@ -265,7 +269,7 @@ function errMsg(e){
 /* 선생님·관리자로 보일 수 있는 이름은 막는다(Nam 12-25, 관리자 계정은 이미 있음). 규칙에도 같은 막기가 있다. */
 var RESERVED = /(관리자|관리인|운영자|운영진|선생님|교사|admin|manager|teacher)/i;
 function signup(nick, pw, pw2){
-  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
+  if(off()) return;
   nick = String(nick || '').trim();
   if(!NICK_RE.test(nick)) return say('닉네임은 한글·영문·숫자 2~10자로 정해 주세요. 띄어쓰기와 기호는 쓸 수 없어요.');
   if(hasBad(nick)) return say('그 닉네임은 쓸 수 없어요. 다른 닉네임을 정해 주세요.');
@@ -293,7 +297,7 @@ function signup(nick, pw, pw2){
   .then(function(){ S.pending = null; busy(false); });
 }
 function login(nick, pw){
-  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
+  if(off()) return;
   nick = String(nick || '').trim();
   if(!nick || !pw) return say('닉네임과 비밀번호를 적어 주세요.');
   busy(true);
@@ -309,12 +313,13 @@ function clearLocal(){
   [A.owner, A.nick, A.upHash, A.member, A.rankHint].forEach(ld);
 }
 function logout(){
-  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
+  if(off()) return;
   if(!confirm('로그아웃할까요? 기록은 내 계정에 남아 있어서 다시 로그인하면 이어서 할 수 있어요.')) return;
   busy(true);
   syncUp(true).then(function(){ return auth.signOut(); }).then(function(){ clearLocal(); location.reload(); }).catch(function(e){ busy(false); say(errMsg(e)); });
 }
 function changePw(oldpw, pw, pw2){
+  if(off()) return;
   if(String(pw).length < 6) return say('새 비밀번호는 6자 이상으로 정해 주세요.');
   if(pw !== pw2) return say('새 비밀번호 두 칸이 서로 달라요.');
   var u = auth.currentUser; if(!u) return;
@@ -323,22 +328,26 @@ function changePw(oldpw, pw, pw2){
   .then(function(){ say('비밀번호를 바꿨어요.', true); }).catch(function(e){ say(errMsg(e)); }).then(function(){ busy(false); });
 }
 function removeAccount(oldpw){
-  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
+  if(off()) return;
   var u = auth.currentUser; if(!u) return;
   if(!oldpw) return say('탈퇴하려면 지금 비밀번호를 적어 주세요.');
   if(!confirm('정말 탈퇴할까요? 내 기록과 순위표 기록, 닉네임이 모두 지워지고 되돌릴 수 없어요. 게시판 글은 먼저 직접 지워 주세요.')) return;
   busy(true);
   var uid = u.uid, low = (S.nick || '').toLowerCase();
   u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, oldpw)).then(function(){
-    return Promise.all([db.doc(C.ranks + '/' + uid).delete().catch(function(){}), db.doc('users/' + uid + '/data/' + C.prog).delete().catch(function(){}), db.doc('meta/' + uid).delete().catch(function(){})]);
+    return Promise.all([db.doc(C.ranks + '/' + uid).delete().catch(function(){}), db.doc('users/' + uid + '/data/' + C.prog).delete().catch(function(){})]);
   }).then(function(){ return low ? db.doc('nicks/' + low).delete().catch(function(){}) : null; })
-  .then(function(){ return db.doc('users/' + uid).delete().catch(function(){}); })
+  .then(function(){ /* users와 meta(글·대결 간격)를 한 묶음으로 지운다. 규칙이 meta를 못 지우게 하면 users만이라도 지운다 */
+    var b = db.batch(); b.delete(db.doc('meta/' + uid)); b.delete(db.doc('users/' + uid));
+    return b.commit().catch(function(){ return db.doc('users/' + uid).delete().catch(function(){}); });
+  })
   .then(function(){ return u.delete(); })
   .then(function(){ clearLocal(); alert('탈퇴했어요.'); location.reload(); })
   .catch(function(e){ busy(false); say(errMsg(e)); });
 }
 /* 교사: 비밀번호를 잊은 학생의 닉네임 비우기 */
 function adminFree(nick){
+  if(off()) return;
   nick = String(nick || '').trim().toLowerCase(); if(!nick) return;
   busy(true);
   db.doc('nicks/' + nick).get().then(function(n){
@@ -364,6 +373,7 @@ function loadPosts(more){
   }).catch(function(){ S.postsErr = '글을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; fill('board'); });
 }
 function writePost(text){
+  if(off()) return;
   text = String(text || '').replace(/\s+$/,'').replace(/^\s+/, '');
   if(!text) return say('글을 적어 주세요.');
   if(text.length > 300) return say('글은 300자까지 쓸 수 있어요.');
@@ -380,6 +390,7 @@ function writePost(text){
 }
 function reported(){ try{ return JSON.parse(lg(A.reported, '[]')) || []; }catch(e){ return []; } }
 function reportPost(id){
+  if(off()) return;
   if(!S.member) return say('신고는 가입한 사람만 할 수 있어요.');
   if(!confirm('이 글을 신고할까요? 신고가 3번 쌓이면 글이 가려지고 선생님이 확인해요.')) return;
   var b = db.batch(), ref = db.doc(C.posts + '/' + id);
@@ -389,19 +400,23 @@ function reportPost(id){
   .catch(function(){ var r = reported(); if(r.indexOf(id) < 0){ r.push(id); ls(A.reported, JSON.stringify(r.slice(-200))); } say('이미 신고한 글이에요.'); fill('board'); });
 }
 function deletePost(id){
+  if(off()) return;
   if(!confirm('이 글을 지울까요?')) return;
   db.doc(C.posts + '/' + id).delete().then(function(){ S.posts = (S.posts || []).filter(function(p){ return p.id !== id; }); fill('board'); }).catch(function(){ say('지우지 못했어요.'); });
 }
 function banUser(uid, nick){
+  if(off()) return;
   if(!S.admin) return;
   if(!confirm(nick + ' 학생의 글쓰기와 순위표 올리기를 막을까요?')) return;
   db.doc('bans/' + uid).set({ nick: nick, at: FV.serverTimestamp() }).then(function(){ say(nick + ' 학생의 글쓰기를 막았어요. 풀려면 순위표·게시판 관리에서 다시 누르세요.', true); }).catch(function(){ say('막지 못했어요.'); });
 }
 function unbanUser(uid, nick){
+  if(off()) return;
   if(!S.admin) return;
   db.doc('bans/' + uid).delete().then(function(){ say(nick + ' 학생의 글쓰기를 다시 풀었어요.', true); }).catch(function(){ say('풀지 못했어요.'); });
 }
 function deleteRank(id, name){
+  if(off()) return;
   if(!S.admin || !confirm(name + ' 기록을 순위표에서 지울까요?')) return;
   db.doc(C.ranks + '/' + id).delete().then(function(){ S.ranks = (S.ranks || []).filter(function(r){ return r.id !== id; }); fill('rank'); }).catch(function(){ say('지우지 못했어요.'); });
 }

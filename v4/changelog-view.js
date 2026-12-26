@@ -1,9 +1,9 @@
-/* 변경 기록 탭(Nam 12-26 13:33) — 데이터는 changelog.js(window.KG_CHANGELOG)만 바꾸면 갱신된다.
+/* 변경 기록 탭(2026-12-26) — 데이터는 changelog.js(window.KG_CHANGELOG)만 바꾸면 갱신된다.
    읽기 전용: 저장소(localStorage·서버)를 읽거나 쓰지 않는다. 정렬·필터·검색은 화면이 떠 있는 동안만 기억한다.
    데이터가 커서 탭을 처음 열 때 script 태그로 불러온다. 학생 배포판에 넣을지는 따로 정한다. */
 (function(){
 'use strict';
-var SRC = 'changelog.js?v=1226chg2', REPO = 'https://github.com/NSw9871/korean-grammar/commit/';
+var SRC = 'changelog.js?v=1226v44', REPO = 'https://github.com/NSw9871/korean-grammar/commit/';
 var U = { sort: 'new', f: 'all', q: '', more: false }, state = 0, over = null, opener = null, held = [], comp = false; /* state 0 전, 1 불러오는 중, 2 됨, 3 실패 */
 var BAD = { app: '#13734F', v2: '#1F5FA8', v2check: '#33407F', v3: '#6B3FB5', v4: '#4B3BC9', beta: '#8A4B0F', design: '#4F5566' };
 function D(){ return window.KG_CHANGELOG || null; }

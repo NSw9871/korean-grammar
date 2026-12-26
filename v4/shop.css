@@ -18,6 +18,9 @@
 .kgs-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:50px;border:0;background:none;color:#6A6F83;font-size:14.5px!important;font-weight:700!important;position:relative}
 .kgs-tabs button[aria-selected=true]{color:#1A1D2B;font-weight:900!important}
 .kgs-tabs button[aria-selected=true]::after{content:"";position:absolute;left:14%;right:14%;bottom:-1px;height:4px;border-radius:4px 4px 0 0;background:#1A1D2B}
+.kgs-stage{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:#EEEDFF;color:#38347E;font-size:13.5px;line-height:1.55}
+.kgs-stage b{font-size:15.5px;color:#1A1D2B}
+.kgs-big{flex:none;width:120px;height:120px;border-radius:22px;background:#fff;overflow:hidden}
 .kgs-scroll{flex:1;overflow-y:auto;padding:0 16px 20px;-webkit-overflow-scrolling:touch}
 .kgs-chips{display:flex;gap:8px;padding:14px 0 4px}
 .kgs-chips button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid #DADDE8;background:#fff;color:#4A4E60;font-size:13.5px!important;font-weight:800!important}
@@ -89,7 +92,7 @@
 #sk .sk-result .sk-rt:nth-child(2){animation:v4pop .38s .7s both}
 #sk .sk-result .sk-rt:nth-child(3){animation:v4pop .38s .85s both}
 .sk-fast{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:6px 12px;border-radius:99px;background:#FFF1C7;color:#7A5200;font-size:13.5px;font-weight:900}
-.sk-gotdia{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:6px 14px;border-radius:99px;background:#E6F3FD;color:#17618F;font-size:14px;font-weight:900}
+.sk-gotdia{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-top:10px;padding:0 14px;border:0;font-family:inherit;cursor:pointer;border-radius:99px;background:#E6F3FD;color:#17618F;font-size:14px;font-weight:900}
 #sk .sk-fast,#sk .sk-gotdia{animation:v4pop .4s 1s both}
 #sk .sk-stars3 span svg{animation:skShim 1.5s ease-in-out 3}
 #sk .sk-stars3 span:nth-child(2) svg{animation-delay:.18s}#sk .sk-stars3 span:nth-child(3) svg{animation-delay:.36s}
@@ -125,3 +128,9 @@ html[data-calm] .kgs-dialog,html[data-calm] .kgs-dialog *,html[data-calm] .kgs-t
 html .kgav-studio .kgav-footer .kgav-apply:disabled{background:#DFE2EB!important;color:#555A6D!important;box-shadow:0 4px 0 #CDD1DD!important}
 .kgav-studio .kgav-tabs button{color:#5F6375}
 .kgs-use:disabled{color:#5A5F73}
+
+/* 홈의 다이아 칸: 누르면 상점 */
+#sk .sk-diachip{position:relative;cursor:pointer;font-family:inherit;color:#17618F;border:0}
+#sk .sk-diachip::before{content:"";position:absolute;inset:-4px 0}
+/* 복습 안내 */
+#sk .sk-revnote{margin:8px 20px 0;padding:8px 12px;border-radius:12px;background:#EEEDFF;color:#38347E;font-size:13px;font-weight:700;line-height:1.45;text-align:center}

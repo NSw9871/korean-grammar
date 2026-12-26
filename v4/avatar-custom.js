@@ -154,7 +154,7 @@
     }).join('')+'</div>';
     var filter = tab===0 ? '' : '<div class="kgav-filter"><span>보유한 아이템만 보기</span><button type="button" role="switch" aria-checked="'+onlyOwned+'" aria-label="보유한 아이템만 보기" class="kgav-tog'+(onlyOwned?' on':'')+'" data-av-act="avatar-only"><i></i></button></div>';
     var same = sameAsSaved(), miss = missing(), sum = miss.reduce(function(n,k){ return n+KGShop.price(k); },0), bal = window.KGShop ? KGShop.sync().dia : 0, short = sum>bal;
-    var ctaTx = same?'현재 모습':sum?(short?'다이아가 '+(sum-bal)+'개 부족해요':'💎 '+sum+'에 사서 적용하기'):'이 모습으로 적용하기';
+    var ctaTx = same?'현재 모습':sum?(short?'다이아 '+(sum-bal)+'개 더 필요해요':'💎 '+sum+'에 사서 적용하기'):'이 모습으로 적용하기';
     var lvl = Math.floor(totalXP()/100)+1;
     var noUndo = hi<=0, noRedo = hi>=hist.length-1;
     return '<dialog class="kgav-dialog kgav-studio" aria-labelledby="kgav-title">'+

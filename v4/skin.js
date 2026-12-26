@@ -86,6 +86,8 @@ function tabs(on){
   }).join('') + '</nav>';
 }
 function chip(icon, txt){ return '<span class="sk-card" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px">' + icon + txt + '</span>'; }
+/* 홈의 다이아 칸: 누르면 상점이 열린다 */
+function diaChip(){ try{ var n = KGShop.sync().dia; return '<button type="button" data-sk="shop-char" class="sk-card sk-diachip" aria-label="다이아 ' + n + '개, 상점 열기" style="display:flex;align-items:center;gap:4px;height:36px;padding:0 10px;border-radius:12px;font-weight:700;font-size:14px;white-space:nowrap"><span aria-hidden="true">💎</span>' + n.toLocaleString('ko-KR') + '</button>'; }catch(e){ return ''; } }
 function grip(){ return '<span style="display:block;margin:0 auto;width:44px;height:5px;border-radius:99px;background:#DCDDE6"></span>'; }
 function lvSeg(cur, actName){
   return '<div role="group" aria-label="수준" style="display:flex;gap:4px;padding:4px;border-radius:15px;background:#E9EAF1">' + MF.levels.map(function(L){
@@ -102,7 +104,7 @@ function homeView(){
   var h = '<div class="sk-ph sk-scr">';
   var avHead = ''; try{ if(window.V2Avatar && V2Avatar.hasSaved && V2Avatar.hasSaved() && V2Avatar.thumbHTML) avHead = '<span class="sk-avhome">' + V2Avatar.thumbHTML(52, 'joy') + '</span>'; }catch(e){}
   h += '<div style="display:flex;align-items:center;gap:12px;padding:18px 18px 0">' + (avHead || face(P(meWho()), 46)) + '<div style="flex:1"><p style="font-size:19px;font-weight:900">' + (nm ? '안녕, ' + E(nm) + '!' : '안녕하세요!') + '</p><p class="sk-sub">오늘도 문법 한 걸음</p></div></div>';
-  h += '<div style="display:flex;gap:8px;padding:12px 18px 0">' + chip(IC(33), totalXP().toLocaleString('ko-KR') + ' XP') + chip(IC(42), streakDays() + '일 연속') + chip(IC(24), heartsNow()) + '</div>';
+  h += '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 0">' + chip(IC(33), totalXP().toLocaleString('ko-KR') + ' XP') + chip(IC(42), streakDays() + '일 연속') + chip(IC(24), heartsNow()) + diaChip() + '</div>';
   if(cont){
     var reg = stagesOf(lv, c).filter(function(m){ return m.status === 'ready'; });
     var dn = reg.filter(function(m){ return isDone(m.id); }).length;
@@ -300,7 +302,7 @@ function qmeta(){
   var hits = run.hits || [], dots = '';
   if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#F08A24' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
   var stk = run.streak >= 2 ? '<span class="sk-stk" style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
-  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '');
+  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습은 점수·보너스에 반영되지 않아요<br><small>맞힌 문항의 XP는 그대로 받아요</small></p>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
@@ -583,7 +585,7 @@ function resultView(){
   if(run.bonus || run.questExtra) h += '<p class="sk-sub" style="margin-top:10px;font-size:13px">' + [(run.gain ? '문항 +' + run.gain : ''), (run.bonus ? '완료 +' + run.bonus : ''), (run.questExtra ? '퀘스트 보너스 +' + run.questExtra : '')].filter(Boolean).join(' · ') + ' XP</p>';
   var spent = Math.max(0, ((run.endedAt || Date.now()) - (run.startedAt || Date.now())) / 1000);
   if(!stopped && !rev && run.len >= 5 && pct >= 80 && (spent <= 120 || spent / run.len <= 3)) h += '<p class="sk-fast">⚡ 빠름</p>';
-  if(run.dia) h += '<p class="sk-gotdia">💎 다이아 +' + run.dia + '</p>';
+  if(run.dia) h += '<button type="button" class="sk-gotdia" data-sk="shop-char" aria-label="다이아 ' + run.dia + '개를 받았어요. 상점 열기">💎 다이아 +' + run.dia + ' · 상점 가기 ›</button>';
   if(!stopped) h += '<p class="sk-sub" style="margin-top:12px">' + (rev ? '복습은 점수와 통과 기록을 바꾸지 않아요.' : run.passed ? '80점을 넘어서 통과했어요.' : '80점 이상이면 통과해서 다음 칸이 열려요.') + '</p>';
   var nx = null; try{ nx = nextInCourse(run.stageId); }catch(e){}
   var nxOpen = nx && isStageOpen(STAGE_BY_ID[nx.id] || nx);
@@ -833,6 +835,7 @@ function skAct(a, el){
       if(!stagesOf(state.level, c).length && !courseSeq(c).length){ sktoast('이 과목은 아직 준비 중이에요'); return; }
       topicGo(c); return;
     case 'topic-sheet': SK.sheet = 'topic'; skDraw(); return;
+    case 'shop-char': try{ KGShop.open('char'); }catch(e){} return;
     case 'shop-theme': try{ KGShop.open('theme'); }catch(e){} return;
     case 'close':
       if(state.sheet){ SK.sheet = null; closeSheet(); return; }
@@ -1293,7 +1296,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     }, 55);
   }
   /* 8회차 [4]: 위 고정 줄(.sk-qtop·.sk-qmeta·.sk-dots)과 아래 판을 뺀 문제 본문 */
-  function qbody(){ return $$('#sk .sk-ph > *').filter(function(x){ return !x.matches('.sk-qtop, .sk-qmeta, .sk-dots, .sk-fbs, .sk-fxb'); }); }
+  function qbody(){ return $$('#sk .sk-ph > *').filter(function(x){ return !x.matches('.sk-qtop, .sk-qmeta, .sk-revnote, .sk-dots, .sk-fbs, .sk-fxb'); }); }
   var leaving = false, leaveKey = '', leaveAn = [];
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="continue"]') : null;

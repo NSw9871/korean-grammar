@@ -230,6 +230,7 @@ function findNick(nick){
   });
 }
 function create(op, qs, host){
+  if(off(true)) return Promise.reject(new Error(CHKMSG));
   var c = C(), m = me(), ref = c.db.collection(col()).doc(), b = c.db.batch();
   var data = { mode: D.mode, kind: D.kind, host: m.uid, hostNick: m.nick, guest: op.uid, guestNick: op.nick, qs: qs, status: 'invited', createdAt: c.FV.serverTimestamp(),
     hostScore: host ? host.score : 0, hostAt: host ? qs.length : 0, hostMs: host ? host.ms : 0, hostOk: host ? host.ok : 0, guestScore: -1, guestAt: 0, guestMs: 0, guestOk: 0 };
@@ -238,8 +239,17 @@ function create(op, qs, host){
   return b.commit().then(function(){ return ref; }, function(e){ throw (e && e.code === 'permission-denied') ? new Error('신청은 20초에 한 번만 보낼 수 있어요. 상대가 나를 차단했을 수도 있어요.') : e; });
 }
 var CHKMSG = '점검 모드에서는 대결할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.';
+/* 점검 모드에서는 대결 기록에 아무것도 쓰지 않는다 */
+function off(quiet){ if(!window.KGCHK) return false; if(!quiet) C().say(CHKMSG); return true; }
+/* 실시간 점수 내기. 이걸로 둘 다 끝나면 점수와 '끝'을 한 번에 적는다. 지금 규칙이 한 번에 적는 것을 막으면 예전처럼 둘로 나눠 적는다 */
+function putLive(id, u, end){
+  if(off(true)) return;
+  var ref = C().db.doc(col() + '/' + id);
+  if(!end){ ref.update(u).catch(function(){}); return; }
+  ref.update(Object.assign({ status: 'done' }, u)).catch(function(){ return ref.update(u).then(function(){ return ref.update({ status: 'done' }); }); }).catch(function(){});
+}
 function send(){
-  if(window.KGCHK){ C().say(CHKMSG); return; }
+  if(off()) return;
   var c = C(), el = document.getElementById('kgd-nick'), nick = el ? el.value : '';
   var btnEl = document.querySelector('[data-kgd="send"]'); if(btnEl) btnEl.disabled = true;
   var op;
@@ -267,7 +277,7 @@ function tickWait(){
 }
 function cancelWait(msg){
   var w = D.wait; if(!w) return; D.wait = null; clearTimeout(waitTimer); waitTimer = null; unwatch();
-  C().db.doc(col() + '/' + w.id).update({ status: 'canceled' }).catch(function(){});
+  if(!off(true)) C().db.doc(col() + '/' + w.id).update({ status: 'canceled' }).catch(function(){});
   C().say(msg || '신청을 취소했어요.', !msg); C().renderOv();
 }
 function watchDoc(id, cb){ unwatch(); D.watch = C().db.doc(col() + '/' + id).onSnapshot(function(d){ cb(d.exists ? Object.assign({ id: d.id }, d.data()) : null); }, function(){}); }
@@ -278,7 +288,7 @@ document.addEventListener('kgo-close-duel', function(){ if(D.wait) cancelWait();
 function findInbox(id){ for(var i = 0; i < D.inbox.length; i++) if(D.inbox[i].id === id) return D.inbox[i]; return null; }
 function accept(id){
   var x = findInbox(id), c = C(); if(!x) return;
-  if(window.KGCHK){ c.say(CHKMSG); return; }
+  if(off()) return;
   if(!alive(x)){ c.say('시간이 지나서 끝난 신청이에요.'); return; }
   var op = { uid: x.host, nick: x.hostNick };
   if(x.mode === 'chal'){ play({ mode: 'chal', role: 'guest', id: id, qs: x.qs, op: op, kind: x.kind, hostScore: x.hostScore, hostMs: x.hostMs, hostOk: x.hostOk }); return; }
@@ -286,13 +296,14 @@ function accept(id){
     play({ mode: 'live', role: 'guest', id: id, qs: x.qs, op: op, kind: x.kind });
   }).catch(function(){ c.say('신청을 받지 못했어요. 친구가 취소했을 수 있어요.'); });
 }
-function decline(id){ C().db.doc(col() + '/' + id).update({ status: 'declined' }).catch(function(){}); D.inbox = D.inbox.filter(function(x){ return x.id !== id; }); fill(); }
+function decline(id){ if(off()) return; C().db.doc(col() + '/' + id).update({ status: 'declined' }).catch(function(){}); D.inbox = D.inbox.filter(function(x){ return x.id !== id; }); fill(); }
 function block(id){
+  if(off()) return;
   var x = findInbox(id), c = C(), m = me(); if(!x) return;
   if(!confirm(x.hostNick + ' 님을 차단할까요? 차단하면 그 친구는 나에게 대결을 신청할 수 없어요. 설정의 친구와 대결에서 언제든 풀 수 있어요.')) return;
   c.db.doc('blocks/' + m.uid + '/u/' + x.host).set({ nick: x.hostNick, at: c.FV.serverTimestamp() }).then(function(){ decline(id); c.say(x.hostNick + ' 님을 차단했어요.', true); loadLists(); }).catch(function(){ c.say('차단하지 못했어요.'); });
 }
-function unblock(uid){ var m = me(); C().db.doc('blocks/' + m.uid + '/u/' + uid).delete().then(loadLists).catch(function(){}); }
+function unblock(uid){ if(off()) return; var m = me(); C().db.doc('blocks/' + m.uid + '/u/' + uid).delete().then(loadLists).catch(function(){}); }
 
 /* ---------- 풀기 ---------- */
 O.addPage('duel-play', '대결', playBody);
@@ -356,18 +367,18 @@ function role(){ return D.G.role; }
 function pushProgress(){
   var g = D.G; if(!g || g.mode !== 'live') return;
   var u = {}; u[role() + 'Score'] = g.score; u[role() + 'At'] = g.i + 1; u[role() + 'Ms'] = g.ms; u[role() + 'Ok'] = g.ok;
-  C().db.doc(col() + '/' + g.id).update(u).catch(function(){});
+  putLive(g.id, u, g.i + 1 >= gN() && g.opAt >= gN());
 }
 function maybeDone(x){
   var n = (x && x.qs && x.qs.length) || N_LIVE;
-  if(x && x.status === 'playing' && x.hostAt >= n && x.guestAt >= n) C().db.doc(col() + '/' + x.id).update({ status: 'done' }).catch(function(){});
+  if(!off(true) && x && x.status === 'playing' && x.hostAt >= n && x.guestAt >= n) C().db.doc(col() + '/' + x.id).update({ status: 'done' }).catch(function(){});
 }
 function finish(){
   var g = D.G; g.done = true; clearTimeout(qTimer); clearTimeout(nextTimer); nextTimer = null;
   var c = C();
   if(g.mode === 'chal' && g.role === 'host'){
     create(g.op, g.qs, { score: g.score, ms: g.ms, ok: g.ok }).then(function(){ g.sent = true; finishView(); }).catch(function(e){ g.sendErr = e && e.message && /[가-힣]/.test(e.message) ? e.message : '도전장을 보내지 못했어요.'; finishView(); });
-  } else if(g.mode === 'chal'){
+  } else if(g.mode === 'chal' && !off(true)){
     c.db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: gN(), guestMs: g.ms, guestOk: g.ok, status: 'done' }).catch(function(){});
   }
   finishView();
@@ -401,8 +412,8 @@ document.addEventListener('kgo-close-duel-play', function(){
     /* 중간에 나가면 남은 문제는 틀린 것으로 */
     var n = g.qs.length;
     clearTimeout(qTimer); clearTimeout(nextTimer); nextTimer = null; while(g.ans.length < n) g.ans.push(0); g.i = n - 1; g.done = true;
-    if(g.mode === 'live'){ var u = {}; u[g.role + 'Score'] = g.score; u[g.role + 'At'] = n; u[g.role + 'Ms'] = g.ms + 60000; u[g.role + 'Ok'] = g.ok; var ref = C().db.doc(col() + '/' + g.id), both = g.opAt >= n; ref.update(u).then(function(){ if(both) return ref.update({ status: 'done' }); }).catch(function(){}); } /* 친구가 먼저 끝냈으면 나가면서 '끝'으로 */
-    else if(g.role === 'guest') C().db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: n, guestMs: g.ms + 60000, guestOk: g.ok, status: 'done' }).catch(function(){});
+    if(g.mode === 'live'){ var u = {}; u[g.role + 'Score'] = g.score; u[g.role + 'At'] = n; u[g.role + 'Ms'] = g.ms + 60000; u[g.role + 'Ok'] = g.ok; putLive(g.id, u, g.opAt >= n); } /* 친구가 먼저 끝냈으면 나가면서 '끝'으로 */
+    else if(g.role === 'guest' && !off(true)) C().db.doc(col() + '/' + g.id).update({ guestScore: g.score, guestAt: n, guestMs: g.ms + 60000, guestOk: g.ok, status: 'done' }).catch(function(){});
   }
   unwatch(); D.G = null; setTimeout(loadLists, 500);
 });
