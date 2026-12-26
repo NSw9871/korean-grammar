@@ -1,6 +1,6 @@
 /* 학생 배포판: 가입·로그인(자동 로그인), 기록 저장, 순위표, 사용자 게시판 (Firebase)
    - 닉네임 + 비밀번호만 받는다. 이메일은 앱이 만든 가짜 주소(로그인용)라 메일이 가지 않는다.
-   - 가입자는 하트 최대 10개(손님 5개), 5분마다 1개씩 저절로 채워짐(Nam 12-25).
+   - 가입자는 하트 최대 10개(손님 5개), 5분마다 1개씩 저절로 채워짐(선생님 12-25).
    - 손님은 이름만 적어 순위표에 올릴 수 있다(익명 로그인, 가입자 닉네임과 같은 이름은 못 씀).
    - 보안은 Firestore 규칙(firestore.rules)이 지킨다. 이 파일의 검사는 안내용이다. */
 (function(){
@@ -266,7 +266,7 @@ function errMsg(e){
   if(e && e.message && /[가-힣]/.test(e.message)) return e.message;
   return '잠시 문제가 생겼어요. 다시 해 주세요.';
 }
-/* 선생님·관리자로 보일 수 있는 이름은 막는다(Nam 12-25, 관리자 계정은 이미 있음). 규칙에도 같은 막기가 있다. */
+/* 선생님·관리자로 보일 수 있는 이름은 막는다(선생님 12-25, 관리자 계정은 이미 있음). 규칙에도 같은 막기가 있다. */
 var RESERVED = /(관리자|관리인|운영자|운영진|선생님|교사|admin|manager|teacher)/i;
 function signup(nick, pw, pw2){
   if(off()) return;
@@ -545,7 +545,7 @@ function inject(){
   var box = document.getElementById('sk'); if(!box) return;
   var k = skin(), page = k && k.SK ? k.SK.page : null;
   var nav = box.querySelector('.sk-tabs');
-  /* 앱이 아래 탭에 '설정'을 이미 두었으면(디자인 쪽, Nam 12-25) 새로 붙이지 않는다 */
+  /* 앱이 아래 탭에 '설정'을 이미 두었으면(디자인 쪽, 선생님 12-25) 새로 붙이지 않는다 */
   if(nav && !nav.querySelector('[data-kgo-tab]') && !nav.querySelector('[data-to="settings"],[data-p="settings"]')){
     nav.insertAdjacentHTML('beforeend', '<a data-sk="page" data-p="settings" data-kgo-tab role="button" tabindex="0"' + (page === 'settings' ? ' class="sk-on" aria-current="page"' : '') + '>' + GEAR + '<span>설정</span></a>');
     nav.classList.add('kgo-6');
@@ -554,7 +554,7 @@ function inject(){
     var ph = box.querySelector('.sk-ph'); var head = ph && ph.firstElementChild;
     if(head) head.insertAdjacentHTML('afterend', settingsHTML());
   }
-  /* 로그아웃은 설정 맨 아래(Nam 12-25 "로그아웃은 설정 탭의 맨 아래에 넣기") */
+  /* 로그아웃은 설정 맨 아래(선생님 12-25 "로그아웃은 설정 탭의 맨 아래에 넣기") */
   if(page === 'settings'){
     var ph2 = box.querySelector('.sk-ph'), lo = box.querySelector('.kgo-logout');
     var want = S.member ? (S.nick || '') : null;

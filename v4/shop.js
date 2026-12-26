@@ -39,7 +39,7 @@ function avatar(){ try{ return JSON.parse(get(AKEY) || 'null'); }catch(e){ retur
 /* v2: 다이아 수를 그대로 적지 않고, 두 기기의 기록을 합쳐도 사라지거나 두 번 세지 않는 값들에서 셈한다.
    - claimedXp: 보상을 받은 XP(최댓값) · s7 {받은 날: 7일 배수}: 연속 학습 보상(합집합, 7일에 한 번) · paid {열쇠: 낸 값}: 산 것(합집합)
    - it {기기: {sp 쓴 다이아, bs·bh 산 개수, us·uh 쓴 개수}}: 아이템은 기기마다 따로 세고 기기별 최댓값을 더한다 · it.old: v1에서 넘어온 개수
-   - adj: v1 잔액을 이어받을 때 맞춘 차이. dia·items는 셈한 결과(화면용)다. */
+   - adj: v1에서 더 받았던 다이아(0 이상). v1에서 쓴 다이아는 it.old.sp. dia·items는 셈한 결과(화면용)다. */
 function obj(o){ return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
 function dayN(d){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : NaN; }
 /* 연속 보상 기록 정리: 7일 안에 두 번 적힌 것은 먼저 것만 남긴다 */
@@ -50,8 +50,8 @@ function calc(s){
   Object.keys(s.it).forEach(function(d){ var x = s.it[d]; spent += int(x.sp); Object.keys(n).forEach(function(f){ n[f] += int(x[f]); }); });
   var bonus = Object.keys(s.s7).filter(function(d){ return s.s7[d] > 0; }).length * 20;
   var raw = START + Math.floor(s.claimedXp / 100) * 10 + bonus + s.adj - spent;
-  if(raw < 0){ s.adj -= raw; raw = 0; } /* 두 기기에서 같은 다이아를 따로 썼을 때: 빚으로 남기지 않는다 */
-  s.dia = raw; s.items = { streak: Math.max(0, n.bs - n.us), heart: Math.max(0, n.bh - n.uh) }; return s;
+  s.debt = Math.max(0, -raw); s.dia = Math.max(0, raw); /* 두 기기에서 같은 다이아를 따로 썼을 때 모자란 만큼. 합칠 때는 건드리지 않아야 순서가 바뀌어도 결과가 같다 */
+  s.items = { streak: Math.max(0, n.bs - n.us), heart: Math.max(0, n.bh - n.uh) }; return s;
 }
 function parse(txt){
   var o = null, s, d; try{ o = JSON.parse(txt || 'null'); }catch(e){}
@@ -62,10 +62,12 @@ function parse(txt){
     Object.keys(obj(o.paid)).forEach(function(k){ s.paid[k] = int(o.paid[k]); });
     Object.keys(obj(o.it)).forEach(function(k){ var x = obj(o.it[k]); d = s.it[k] = {}; ['sp', 'bs', 'us', 'bh', 'uh'].forEach(function(f){ if(int(x[f])) d[f] = int(x[f]); }); });
   } else {
-    var it = obj(o.items); if(int(it.streak) || int(it.heart)) s.it.old = { bs: int(it.streak), bh: int(it.heart) };
+    var it = obj(o.items); d = {}; if(int(it.streak)) d.bs = int(it.streak); if(int(it.heart)) d.bh = int(it.heart); if(d.bs || d.bh) s.it.old = d;
     if(typeof o.s7 === 'string' && dayN(o.s7) > 0) s.s7[o.s7] = 0; /* 이미 잔액에 들어 있는 보상 */
     s.adj = int(o.dia) - START - Math.floor(s.claimedXp / 100) * 10;
   }
+  /* 음수 adj는 v1에서 이미 쓴 다이아다. 지출(it.old.sp)로 옮겨야 새 기기와 합쳐도 되살아나지 않는다(v4.4가 음수로 적어 둔 것도 여기서 옮긴다) */
+  if(s.adj < 0){ d = s.it.old || (s.it.old = {}); d.sp = Math.max(int(d.sp), -s.adj); s.adj = 0; }
   return calc(s);
 }
 /* 이 기기와 계정의 상점 기록 합치기(online.js가 부른다). 어느 쪽에서 산 것도 없어지지 않는다 */
@@ -80,7 +82,7 @@ function merge(a, b){
 }
 function read(){ return parse(get(KEY)); }
 function sorted(o){ var r = {}; Object.keys(o).sort().forEach(function(k){ r[k] = o[k]; }); return r; }
-function ser(s){ calc(s); return JSON.stringify({ v: 2, dia: s.dia, claimedXp: s.claimedXp, owned: s.owned.slice().sort(), items: s.items, adj: s.adj, s7: s.s7, paid: sorted(s.paid), it: sorted(s.it) }); }
+function ser(s){ calc(s); return JSON.stringify({ v: 2, dia: s.dia, claimedXp: s.claimedXp, owned: s.owned.slice().sort(), items: s.items, adj: s.adj, s7: s.s7, paid: sorted(s.paid), it: sorted(Object.keys(s.it).reduce(function(r, k){ r[k] = sorted(s.it[k]); return r; }, {})) }); }
 function save(s){ put(KEY, ser(s)); }
 /* 아이템을 기기마다 따로 세기 위한 이름표(무작위 글자). 계정에는 올리지 않는다 */
 var devId = '';
@@ -108,6 +110,7 @@ function sync(){
     var today = dayKey(Date.now()), sd = streakDays();
     if(sd > 0 && sd % 7 === 0 && store.get(P + 'streak.last', '') === today && !Object.keys(s.s7).some(function(d){ return Math.abs(dayN(today) - dayN(d)) < 7; })){ s.s7[today] = sd; got += 20; ch = true; }
   }catch(e){}
+  if(s.debt){ s.adj += s.debt; ch = true; } /* 다음에 모을 다이아에서 깎이지 않게 여기서만 메운다 */
   if(ch) save(s);
   s.got = got; s.fresh = fresh; return s;
 }

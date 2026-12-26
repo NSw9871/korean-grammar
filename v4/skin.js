@@ -302,7 +302,7 @@ function qmeta(){
   var hits = run.hits || [], dots = '';
   if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#F08A24' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
   var stk = run.streak >= 2 ? '<span class="sk-stk" style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
-  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습은 점수·보너스에 반영되지 않아요<br><small>맞힌 문항의 XP는 그대로 받아요</small></p>' : '');
+  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습은 점수·보너스에 반영되지 않아요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
@@ -1580,7 +1580,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var T = window.KG_TIME_XP || [[0.25, 15], [0.5, 13], [0.75, 11], [1, 10]], b = window.KG_TIME_LATE || 5;
     for(var i = 0; i < T.length; i++){ if(sec <= lim * T[i][0]){ b = T[i][1]; break; } }
     var r = 1; try{ if(typeof window.kgTimeRate === 'function') r = kgTimeRate(); }catch(e){}
-    return Math.round(b * r);
+    b = Math.round(b * r); return typeof window.kgReviewXp === 'function' ? kgReviewXp(b) : b;
   }
   window.KGTimer = {
     sec: function(){ if(TM.k !== key()) return null; if(TM.sec !== null) return TM.sec; return TM.t0 === null ? null : (Date.now() - TM.t0) / 1000; },

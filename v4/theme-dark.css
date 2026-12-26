@@ -533,9 +533,6 @@ html[data-theme="dark"] .kgs-help{background:#222046;color:#B9B7E1}
 html[data-theme="dark"] .kgs-tabs{background:#20232F;border-bottom:1px solid #3A3F52}
 html[data-theme="dark"] .kgs-tabs button{color:#B6B9C4}
 html[data-theme="dark"] .kgs-tabs button[aria-selected=true]{color:#E6E7F0}
-html[data-theme="dark"] .kgs-stage{background:#222046;color:#B9B7E1}
-html[data-theme="dark"] .kgs-stage b{color:#E6E7F0}
-html[data-theme="dark"] .kgs-big{background:#20232F}
 html[data-theme="dark"] .kgs-chips button{border:1.5px solid #3A3F52;background:#20232F;color:#C5C8D3}
 html[data-theme="dark"] .kgs-chead{color:#C7C9D1}
 html[data-theme="dark"] .kgs-chead b{background:#20232F;color:#E6E7F0}
@@ -562,8 +559,6 @@ html[data-theme="dark"] .kgd-pd i{background:#3A3F52}
 html[data-theme="dark"] .kgav-studio .kgav-footer .kgav-apply:disabled{background:#3A3F52!important;color:#C6C8D2!important;box-shadow:0 4px 0 #2B385F!important}
 html[data-theme="dark"] .kgav-studio .kgav-tabs button{color:#C7C9D1}
 html[data-theme="dark"] .kgs-use:disabled{color:#C6C8D2}
-html[data-theme="dark"] #sk .sk-diachip{color:#A7D5F1}
-html[data-theme="dark"] #sk .sk-revnote{background:#222046;color:#B9B7E1}
 html[data-theme="dark"] #sk [style*="background:#fff"]{background-color:#20232F!important}
 html[data-theme="dark"] #sk [style*="solid #fff"],html[data-theme="dark"] #sk [style*="dashed #fff"]{border-color:#3A3F52!important}
 html[data-theme="dark"] #sk [style*="box-shadow:0 3px 0 #fff"]{box-shadow:0 3px 0 #3A3F52!important}

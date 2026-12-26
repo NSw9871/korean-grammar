@@ -8,7 +8,7 @@
 'use strict';
 var O = window.KGOnline; if(!O || !O.ctx) return;
 var LIVE_MS = 2 * 60 * 1000, CHAL_MS = 7 * 864e5, Q_SEC = 12;
-/* Nam 12-25: 실시간 대결 10문제, 도전장 대결 20문제. 빨리 맞힐수록 점수가 높다(한 문제 100~200점). 뒤로 갈수록 어려워진다. */
+/* 선생님 12-25: 실시간 대결 10문제, 도전장 대결 20문제. 빨리 맞힐수록 점수가 높다(한 문제 100~200점). 뒤로 갈수록 어려워진다. */
 var N_LIVE = 10, N_CHAL = 20, PT_BASE = 100, PT_SPEED = 100;
 function nOf(mode){ return mode === 'chal' ? N_CHAL : N_LIVE; }
 function gN(){ return D.G ? D.G.qs.length : N_LIVE; }
@@ -68,7 +68,7 @@ function originOf(x){
 }
 function makeVocab(n){
   var pool = vocabPool(); if(pool.length < 20) throw new Error('어휘 문제를 불러오지 못했어요.');
-  /* 한자어·고유어·성어(고사성어·사자성어·속담·관용 표현)를 한 판에 고루 섞는다(Nam 12-25). 갈래 표가 없으면 낱말과 성어만 나눈다. */
+  /* 한자어·고유어·성어(고사성어·사자성어·속담·관용 표현)를 한 판에 고루 섞는다(선생님 12-25). 갈래 표가 없으면 낱말과 성어만 나눈다. */
   pool.forEach(function(x){ x._o = originOf(x); });
   var by = { '성': [], '한': [], '고': [], '혼': [] }; pool.forEach(function(x){ by[x._o].push(x); });
   var pick;
@@ -85,7 +85,7 @@ function makeVocab(n){
   var qSeen = {}; pick = pick.filter(function(x){ var q = String(x.q); if(qSeen[q]) return false; qSeen[q] = 1; return true; });
   if(pick.length < n) shuffle(pool.slice()).forEach(function(x){ if(pick.length < n && !qSeen[String(x.q)]){ qSeen[String(x.q)] = 1; pick.push(x); } });
   pick = byTier(shuffle(pick));
-  /* 보기: 단계가 오를수록 헷갈리는 오답을 1·2·3·3개 넣는다(Nam 12-25). 헷갈리는 오답은 duel-near.js 표에서, 나머지는 품사·갈래가 같은 낱말에서 고른다.
+  /* 보기: 단계가 오를수록 헷갈리는 오답을 1·2·3·3개 넣는다(선생님 12-25). 헷갈리는 오답은 duel-near.js 표에서, 나머지는 품사·갈래가 같은 낱말에서 고른다.
      표의 x(뜻이 같거나 보기 문장에 들어맞아 답이 될 수도 있는 말)와, 거꾸로 그 낱말의 x에 정답이 든 낱말은 보기에 넣지 않는다. */
   var NEAR = window.KGD_NEAR || {}, NATT = [0, 1, 2, 3, 3];
   return pick.map(function(it){
@@ -246,7 +246,7 @@ function putLive(id, u, end){
   if(off(true)) return;
   var ref = C().db.doc(col() + '/' + id);
   if(!end){ ref.update(u).catch(function(){}); return; }
-  ref.update(Object.assign({ status: 'done' }, u)).catch(function(){ return ref.update(u).then(function(){ return ref.update({ status: 'done' }); }); }).catch(function(){});
+  ref.update(Object.assign({ status: 'done' }, u)).catch(function(e){ if(!e || e.code !== 'permission-denied') throw e; return ref.update(u).then(function(){ return ref.update({ status: 'done' }); }); }).catch(function(){});
 }
 function send(){
   if(off()) return;
@@ -282,7 +282,7 @@ function cancelWait(msg){
 }
 function watchDoc(id, cb){ unwatch(); D.watch = C().db.doc(col() + '/' + id).onSnapshot(function(d){ cb(d.exists ? Object.assign({ id: d.id }, d.data()) : null); }, function(){}); }
 function unwatch(){ if(D.watch){ try{ D.watch(); }catch(e){} D.watch = null; } }
-document.addEventListener('kgo-close-duel', function(){ if(D.wait) cancelWait(); });
+document.addEventListener('kgo-close-duel', function(){ clearTimeout(againTimer); againTimer = null; if(D.wait) cancelWait(); });
 
 /* ---------- 받기·거절·차단 ---------- */
 function findInbox(id){ for(var i = 0; i < D.inbox.length; i++) if(D.inbox[i].id === id) return D.inbox[i]; return null; }
@@ -400,12 +400,14 @@ function resultHTML(){
   return h;
 }
 /* 같은 친구에게 같은 종류로 바로 다시: 실시간은 신청을 보내고, 도전장은 새 문제를 먼저 푼다 */
+var againTimer = null;
 function again(){
+  if(off()) return;
   var g = D.G; if(!g) return; var nick = g.op.nick; D.mode = g.mode; D.kind = g.kind;
   endGame(); C().open('duel');
-  setTimeout(function(){ var el = document.getElementById('kgd-nick'); if(!el || D.G || D.wait) return; el.value = nick; send(); }, 80);
+  againTimer = setTimeout(function(){ againTimer = null; var el = document.getElementById('kgd-nick'); if(!el || D.G || D.wait) return; el.value = nick; send(); }, 80);
 }
-function endGame(){ unwatch(); clearTimeout(qTimer); clearTimeout(nextTimer); nextTimer = null; D.G = null; C().close(); loadLists(); }
+function endGame(){ clearTimeout(againTimer); againTimer = null; unwatch(); clearTimeout(qTimer); clearTimeout(nextTimer); nextTimer = null; D.G = null; C().close(); loadLists(); }
 document.addEventListener('kgo-close-duel-play', function(){
   var g = D.G; if(!g) return;
   if(!g.done){
@@ -444,7 +446,7 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.targ
 var lastP = null;
 setInterval(function(){ var p = C().page(); if(p !== lastP){ lastP = p; if(p === 'duel'){ C().S.msg = ''; loadLists(); } } }, 400);
 
-/* ---------- 게임 탭 맨 위에 대결 게임 (Nam 12-25 "게임 탭에는 원래 있던 게임 외에 대결 게임을 상위로 배치") ----------
+/* ---------- 게임 탭 맨 위에 대결 게임 (선생님 12-25 "게임 탭에는 원래 있던 게임 외에 대결 게임을 상위로 배치") ----------
    skin.js는 고치지 않고, 게임 화면(h1 '미니게임')의 머리 줄 바로 아래에 끼워 넣는다. */
 var GSVG = {
   live: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>',
