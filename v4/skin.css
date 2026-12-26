@@ -352,3 +352,5 @@ html[data-sk],html[data-sk] body{background:#E9ECF5!important}
 html[data-calm] #sk *{animation:none!important;transition:none!important}
 /* 결과 화면 아래 보조 단추 글자가 두 줄로 꺾이지 않게 */
 #sk .sk-result .sk-btn{white-space:nowrap;padding-left:8px;padding-right:8px}
+/* Nam 12-26 2차: 대화형은 위 상태 줄(진행·하트·문항 수)이 화면을 따라옴 */
+#sk .sk-qhd{position:sticky;top:0;z-index:25;background:var(--v4-bg,#F4F5F9);padding-bottom:6px;box-shadow:0 8px 10px -10px rgba(30,32,48,.22)}

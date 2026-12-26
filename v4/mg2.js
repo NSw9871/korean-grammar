@@ -111,11 +111,13 @@ function $(id){ return document.getElementById(id); }
 function m2buzz(k){ try{ if(!window.KGVib || !KGVib.on() || !navigator.vibrate) return; var ms = Math.min(250, KGVib.ms()); navigator.vibrate(k === "bad" ? [ms, 120, ms] : k === "win" ? [ms, 100, ms, 100, ms] : ms); }catch(e){} }
 function beep(k){ m2buzz(k); if(!soundOn()) return; if(k === "ok") soundRight(); else if(k === "bad") soundWrong(); else if(k === "win") soundFinish(); else soundTick(); }
 function toast2(msg){ var el = document.createElement("div"); el.className = "m2-toast"; el.textContent = msg; root.appendChild(el); setTimeout(function(){ el.remove(); }, 1800); }
-function floatAt(el, txt, color){
+/* Nam 12-26 2차: 두더지 점수는 두더지 몸 앞에서 반투명하게 떠오름(cls m2-fmole) */
+function floatAt(el, txt, color, cls){
   if(!el) return; var r = el.getBoundingClientRect();
   var f = document.createElement("div"); f.className = "m2-float"; f.textContent = txt; if(color) f.style.color = color;
   f.style.left = (r.left + r.width / 2 - 20) + "px"; f.style.top = (r.top + 10) + "px";
-  root.appendChild(f); setTimeout(function(){ f.remove(); }, 800);
+  if(cls){ f.className += " " + cls; f.style.left = (r.left + r.width / 2) + "px"; f.style.top = (r.top + r.height * 0.3) + "px"; }
+  root.appendChild(f); setTimeout(function(){ f.remove(); }, cls ? 950 : 800);
 }
 var LV_NAMES = { 1: "기본", 2: "중급", 3: "고급", 4: "최고급" };
 var TP_NAMES = { pos: "품사", morph: "형태소", syn: "문장성분", phon: "음운", word: "단어", sent: "문장 구조", expr: "문장 표현", mk: "중세 국어", norm: "맞춤법" };
@@ -168,10 +170,10 @@ var MG_FBART = {}; GAMES.forEach(function(g){ MG_FBART[g.id] = g.art; });
 GAMES.forEach(function(g){ g.art = mgIcon(g.id, "100%"); });
 /* 게임 난이도 5단계 — 낱말은 지금 수준·주제에서, 빠르기·보기 수 등은 난이도에서 */
 var DIFF = {
-  1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 40, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
-  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 50, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.1 },
-  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 60, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 3, xpMul: 1.2 },
-  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 65, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 4, xpMul: 1.3 },
+  1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 30, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
+  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 40, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.1 },
+  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 50, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 3, xpMul: 1.2 },
+  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 60, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 4, xpMul: 1.3 },
   5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 70, flipBack: 0.55, clawTry: 3, clawTargets: 3, petQ: 5, xpMul: 1.4 }
 };
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
@@ -306,7 +308,7 @@ function finish(id, score, stars, title, miss, cleared){
   if(cleared && S.d > t && !test){ store.set(tierKey(id, S.ctx.level, S.ctx.topic), String(S.d)); unlocked = S.d < 5; }
   else if(cleared && S.d > t && test){ try{ sessionStorage.setItem('t.' + tierKey(id, S.ctx.level, S.ctx.topic), String(S.d)); }catch(e){} }
   S.modal = { kind: "result", id: id, d: S.d, cleared: !!cleared, unlocked: unlocked, score: score, stars: stars, title: title, miss: m, xp: gr.granted, limited: gr.limited && amt > 0, show: false, test: !!test };
-  if(stars) beep("win");
+  if(stars) beep("win"); else m2buzz("bad"); /* Nam 12-26 2차: 별이 없어도 결과 화면이 뜰 때 진동 */
   draw();
 }
 
@@ -342,7 +344,7 @@ function moleHTML(){
     '<div class="m2-hud"><span class="m2-pill">' + FIRE + '콤보 <span id="m2mcb">0</span></span></div><div class="m2-field m2-n' + N + (pic ? ' m2-garden" style="background-image:url(img/mg/mole_bg' + N + '.webp' + MG_VER + ')' : '') + '">' + holes + '</div>');
 }
 function moleStart(){
-  var m = S.g; m.end = Date.now() + m.dur; m.next = Date.now() + 400;
+  var m = S.g; m.end = Date.now() + m.dur; m.next = Date.now() + 400; m.down = [];
   var good = m.P.filter(function(x){ return fits(x, m.mission); });
   var bad = m.P.filter(function(x){ return wrongFor(x, m.mission); });
   var traps = bad.filter(function(x){ return x.trap; });
@@ -350,9 +352,10 @@ function moleStart(){
     var now = Date.now(), left = m.end - now;
     var bar = $("m2tbar"); if(bar) bar.style.width = Math.max(0, left / m.dur * 100) + "%";
     if(left <= 0){ var goal = m.p.moleClear || 40; var st = m.score >= goal + 30 ? 3 : m.score >= goal ? 2 : m.score > 0 ? 1 : 0; finish("mole", m.score, st, st >= 2 ? "잘 잡았어요!" : "다음엔 더 정확하게!", m.miss, m.score >= goal); return; }
-    m.holes.forEach(function(h, i){ if(h && now > h.until){ m.holes[i] = null; paintHole(i); } });
+    m.holes.forEach(function(h, i){ if(h && now > h.until){ m.holes[i] = null; m.down[i] = now; paintHole(i); } });
     if(now > m.next && m.holes.filter(Boolean).length < m.p.cards){
-      var free = []; m.holes.forEach(function(h, i){ if(!h) free.push(i); });
+      var free = []; m.holes.forEach(function(h, i){ if(!h && now - (m.down[i] || 0) > 450) free.push(i); }); /* Nam 12-26 2차: 방금 들어간 구멍은 다 내려간 뒤에 다시 나옴 */
+      if(!free.length) return;
       var i = pick(free), r = Math.random();
       var x = (r < 0.5 || !bad.length) ? pick(good) : (traps.length && Math.random() < m.p.trap ? pick(traps) : pick(bad));
       m.holes[i] = { x: x, until: now + (rnd(m.p.life[0], m.p.life[1]) + MOLE_EXTRA) * 1000 }; paintHole(i);
@@ -368,13 +371,13 @@ function paintHole(i){
 function moleHit(i){
   var m = S.g, h = m.holes[i]; if(!h) return;
   var hole = $("m2h" + i), el = $("m2m" + i);
-  m.holes[i] = null;
+  m.holes[i] = null; m.down[i] = Date.now() + 480;
   if(fits(h.x, m.mission)){
     m.combo++; var add = 10; m.score += add; beep("ok");
-    floatAt(hole, "+" + add); el.className = "m2-mole m2-up m2-bonk";
+    floatAt(el, "+" + add, null, "m2-fmole"); el.className = "m2-mole m2-up m2-bonk";
   } else {
     m.combo = 0; m.score = Math.max(0, m.score - 10); m.miss.push({ w: h.x.w, a: h.x.ans, trap: h.x.trap }); beep("bad");
-    floatAt(hole, "−10", "#ff5a4e"); hole.classList.remove("m2-miss"); void hole.offsetWidth; hole.classList.add("m2-miss"); el.className = "m2-mole";
+    floatAt(el, "−10", "#ff5a4e", "m2-fmole"); hole.classList.remove("m2-miss"); void hole.offsetWidth; hole.classList.add("m2-miss"); el.className = "m2-mole";
   }
   $("m2msc").textContent = m.score; $("m2mcb").textContent = m.combo;
   later(function(){ if(!m.holes[i] && el) el.className = "m2-mole"; }, 480);
@@ -699,11 +702,11 @@ function onClick(ev){
   if(a === "open"){ beep("tap"); openGame(t.getAttribute("data-g")); }
   else if(a === "locked"){ beep("bad"); toast2("길에서 앞의 버튼 3개를 깨면 열려요"); }
   else if(a === "go"){ beep("tap"); go(); }
-  else if(a === "quit"){ if(S.fromMap){ close(); return; } clearAll(); S.screen = "hub"; S.g = null; S.modal = null; draw(); }
-  else if(a === "again"){ openGame(S.modal.id, S.modal.d); go(); }
-  else if(a === "next"){ openGame(S.modal.id, S.modal.d + 1); }
+  else if(a === "quit"){ beep("tap"); if(S.fromMap){ close(); return; } clearAll(); S.screen = "hub"; S.g = null; S.modal = null; draw(); }
+  else if(a === "again"){ beep("tap"); openGame(S.modal.id, S.modal.d); go(); }
+  else if(a === "next"){ beep("tap"); openGame(S.modal.id, S.modal.d + 1); }
   else if(a === "diff"){ openGame(S.screen, parseInt(t.getAttribute("data-v"), 10)); beep("tap"); }
-  else if(a === "explain"){ S.modal.show = true; draw(); }
+  else if(a === "explain"){ beep("tap"); S.modal.show = true; draw(); }
   else if(a === "sound"){ store.set(K.sound, soundOn() ? "0" : "1"); draw(); }
   else if(a === "level"){ S.ctx.level = parseInt(t.getAttribute("data-v"), 10); beep("tap"); draw(); }
   else if(a === "topic"){ S.ctx.topic = t.getAttribute("data-v"); beep("tap"); draw(); }

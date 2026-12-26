@@ -327,6 +327,8 @@ var BUB = { mc: '알맞은 답을 고르세요.', ox: '맞으면 O, 틀리면 X�
 var PAST = [['#DFF3E7', '#8FD3AE'], ['#DEEFFF', '#8EC0EE'], ['#EEE4FA', '#BFA4EC'], ['#FCE7EA', '#EDA6B0'], ['#FFF1CC', '#EFCB6A'], ['#FCE9D8', '#EDB27C']];
 var CARDBTN = 'min-width:64px;height:52px;padding:0 18px;border-radius:16px;font:inherit;font-size:19px;font-weight:700;';
 function stkPh(c){ var w = String((c && c.word) || '').trim(); return (w === '' || /^[가-힣]{1,4}\s*\d+$/.test(w)) && String((c && c.ex) || '').trim() !== ''; }
+/* Nam 12-26 2차: 대화의 '나'는 학생이 고른 캐릭터(서윤·하준), 상대 하준과 겹치면 상대를 서윤으로 */
+function dlgArt(cast, who){ if(who === 'me') return P(meWho()); var k = cast && cast[who] ? cast[who] : 'hajun'; if(k === 'student') return P(meWho()); if(k === 'hajun' && meWho() === 'hajun') return P('seoyun'); return artOf(k); }
 function artOf(key){ if(key === 'student') return P(meWho()); if(key === 'hajun') return P('hajun'); try{ return WINTER_ART[key] || P('hajun'); }catch(e){ return P('hajun'); } }
 
 function dlgLine(ln, cast, anim, old){
@@ -334,13 +336,13 @@ function dlgLine(ln, cast, anim, old){
   if(ln.who === 'nar') return '<p style="' + anim + 'text-align:center;font-size:14px;color:#5F6375;background:#ECEDF3;border-radius:12px;padding:8px 12px;line-height:1.5">' + R2(ln.text) + '</p>';
   var raw = String(ln.text || ''), m = /^([가-힣a-zA-Z ]{1,14})[：:]\s*/.exec(raw), name = m ? m[1] : '', txt = m ? raw.slice(m[0].length) : raw;
   var self = ln.who === 'me';
-  var src = artOf(cast && cast[ln.who] ? cast[ln.who] : (self ? 'student' : 'hajun'));
+  var src = dlgArt(cast, ln.who);
   if(self) return '<div style="display:flex;justify-content:flex-end;align-items:flex-end;gap:8px;' + anim + '"><div class="sk-bub sk-me" style="max-width:250px">' + R2(txt) + '</div>' + face(src, 40) + '</div>';
   return '<div style="display:flex;align-items:flex-end;gap:8px;' + anim + '">' + face(src, 40) + '<div style="max-width:250px">' + (name ? '<p class="sk-lbl" style="margin:0 0 4px 4px">' + E(name) + '</p>' : '') + '<div class="sk-bub">' + R2(txt) + '</div></div></div>';
 }
 function quizView(){
   var it = curIt(); if(!it) return resultView();
-  var h = '<div class="sk-ph" style="padding-bottom:calc(' + (last ? 340 : 130) + 'px + env(safe-area-inset-bottom))">' + qtop() + qmeta();
+  var h = '<div class="sk-ph" style="padding-bottom:calc(' + (last ? 340 : 130) + 'px + env(safe-area-inset-bottom))">' + (curIt() && curIt().type === 'dialog' ? '<div class="sk-qhd">' + qtop() + qmeta() + '</div>' : qtop() + qmeta());
   var old = isOld(), tp = it.type;
   if(tp === 'mc'){
     if(it.sent) h += bubble(it.q) + card(tagHTML(it.tag) + '<p style="font-size:' + (old ? 21 : 17) + 'px;line-height:1.75;margin-top:' + (it.tag ? 10 : 0) + 'px;' + (old ? 'color:#3A2A1C;font-weight:500' : '') + '">' + it.sent.map(Rt).join('<br>') + '</p>');
@@ -452,7 +454,10 @@ function quizView(){
     }
   }
   else if(tp === 'dialog'){
-    var lines = it.lines || [], ready = dialogReady(it), step = last ? Math.max(0, lines.length - 1) : dialogCursor(it), cast = it.cast || null;
+    var dk = itemKey(), dqGone = !!last && SK.dqGone === dk;
+    /* Nam 12-26 2차: 답을 고르면 바로 채점하고, 1.1초 뒤 문제 카드를 걷은 다음 남은 대화를 이어서 보여 줌 */
+    if(last && !dqGone && !SK.dqT){ SK.dqT = setTimeout(function(){ SK.dqT = null; if(itemKey() === dk && window.last && state.view === 'quiz'){ SK.dqGone = dk; skDraw(); } }, 1100); }
+    var lines = it.lines || [], ready = dialogReady(it), step = dqGone ? Math.max(0, lines.length - 1) : Math.min(dialogCursor(it), Math.max(0, lines.length - 1)), cast = it.cast || null;
     h += '<div style="display:flex;justify-content:center;padding:10px 0 0"><span class="sk-tag" style="background:#E3F4FA;color:#0E6A8C">' + IC(56) + '장면 · ' + E(it.scene || '대화') + (last || ready ? ' · 문제' : ' · 대사 ' + (step + 1) + '/' + lines.length) + '</span></div>';
     h += '<div style="display:flex;flex-direction:column;gap:12px;padding:14px 18px 0">';
     var hist = [];
@@ -462,13 +467,13 @@ function quizView(){
       h += '<div class="sk-dl" data-k="' + k + '">' + dlgLine(ln, cast, '', false) + '</div>';
     });
     if(!last && !ready){
-      var nx = lines[step + 1], meNext = nx && nx.who === 'me', nsrc = nx ? artOf(cast && cast[nx.who] ? cast[nx.who] : (meNext ? 'student' : 'hajun')) : P('hajun');
+      var nx = lines[step + 1], meNext = nx && nx.who === 'me', nsrc = nx ? dlgArt(cast, nx.who) : dlgArt(cast, 'other');
       h += '<div aria-hidden="true" style="display:flex;align-items:center;gap:8px;' + (meNext ? 'justify-content:flex-end' : '') + '">' + (meNext ? '' : face(nsrc, 40)) + '<div class="sk-bub sk-typing" style="padding:14px 16px;display:flex;gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:#B6B9C8;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#C9CBD6;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#DCDDE6;display:block"></i></div>' + (meNext ? face(nsrc, 40) : '') + '</div>';
     }
     h += '</div>';
     if(!last && !ready) h += '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button type="button" class="sk-btn sk-b-pri" data-sk="dnext" style="flex:1">다음 대사</button></div>';
-    if(ready || last){
-      h += '<div class="sk-card sk-dlq" style="margin:16px 18px 0;padding:14px 16px;border-radius:20px;' + (last ? '' : 'animation:sk-pop .3s') + '"><p style="font-size:16px;font-weight:700">' + Rt(it.q) + '</p></div>' + optsHTML(it, it.options.every(function(o){ return plain(o).length <= 8; })) + answerFoot();
+    if(ready && !dqGone){
+      h += '<div class="sk-card sk-dlq" style="margin:16px 18px 0;padding:14px 16px;border-radius:20px;' + (last ? '' : 'animation:sk-pop .3s') + '"><p style="font-size:16px;font-weight:700">' + Rt(it.q) + '</p></div>' + optsHTML(it, it.options.every(function(o){ return plain(o).length <= 8; })) + (last ? '' : '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;align-items:center;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button class="sk-btn sk-b-gho" type="button" data-sk="hint" aria-label="개념 다시 보기" style="width:56px;padding:0;flex:none">' + IC(54) + '</button><p class="sk-lbl" style="flex:1;text-align:center">보기를 누르면 바로 채점돼요</p></div>');
     }
   }
   else if(tp === 'book'){
@@ -835,6 +840,7 @@ function skAct(a, el){
       if(it.type === 'stack') SK.sel = el.getAttribute('data-v');
       else if(it.type === 'ox') SK.sel = el.getAttribute('data-i');
       else SK.sel = +el.getAttribute('data-i');
+      if(it.type === 'dialog'){ try{ soundTick(); }catch(e){} act('answer', { 'data-v': SK.sel }); return; } /* Nam 12-26 2차: 대화형은 고르면 바로 채점 */
       try{ soundTick(); }catch(e){}
       skDraw(); return;
     case 'scheck':
@@ -1092,7 +1098,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
       $$('#sk .sk-no').forEach(function(b){ anim(b, [{ transform: 'none' }, { transform: 'translateX(-6px)', offset: .2 }, { transform: 'translateX(6px)', offset: .4 }, { transform: 'translateX(-3px)', offset: .6 }, { transform: 'none' }], { duration: 420 }); });
     }
     /* 문항 점 하나가 톡 */
-    var dots = $$('#sk .sk-ph > div[aria-hidden="true"] i'), dt = window.run ? dots[run.i] : null;
+    var dots = $$('#sk .sk-dots i'), dt = window.run ? dots[run.i] : null;
     anim(dt, [{ transform: 'scale(1)' }, { transform: 'scale(1.6)', offset: .4 }, { transform: 'none' }], { duration: 420 });
   }
 
@@ -1272,7 +1278,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     }, 55);
   }
   /* 8회차 [4]: 위 고정 줄(.sk-qtop·.sk-qmeta·.sk-dots)과 아래 판을 뺀 문제 본문 */
-  function qbody(){ return $$('#sk .sk-ph > *').filter(function(x){ return !x.matches('.sk-qtop, .sk-qmeta, .sk-dots, .sk-fbs, .sk-fxb'); }); }
+  function qbody(){ return $$('#sk .sk-ph > *').filter(function(x){ return !x.matches('.sk-qhd, .sk-qtop, .sk-qmeta, .sk-dots, .sk-fbs, .sk-fxb'); }); }
   var leaving = false, leaveKey = '', leaveAn = [];
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('#sk [data-act="continue"]') : null;
@@ -1348,11 +1354,36 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     return t.length > 30 ? t.slice(0, 29) + '…' : t;
   }
   /* Nam 12-26: 5문항 정리에는 문제 글 대신 그 문항에서 알아야 할 것 한 줄 — 핵심 문장(base)이 문장꼴이면 그것, 아니면 해설 첫 문장 */
+  /* Nam 12-26 2차: 정리 한 줄은 주어가 있는 온전한 문장으로, 어절·단어·형태소 문항은 나눈 모습(꽃/이/피/었/다)이 보이게 */
   function keyLine(it){
-    var b = String(it.base || '').replace(/<[^>]*>/g, '').trim(), x = String(it.exp || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    var m = /^[\s\S]*?(?:다|요)\.(?=\s|$)/.exec(x), first = m ? m[0] : x;
-    if(b.length >= 8 && !(first && first.length <= 34)) return b;
-    if(first) return first.length > 70 ? first.slice(0, 68).replace(/\s+\S*$/, '') + '…' : first;
+    var cl = function(s){ return String(s || '').replace(/<[^>]*>/g, '').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim(); };
+    var b = cl(it.base), x = cl(it.exp);
+    var sents = x.match(/[^.?!]*?(?:다|요)\.(?=\s|$)|[^.?!]+[.?!]?$/g) || []; sents = sents.map(function(s){ return s.trim(); }).filter(Boolean);
+    var SUBJ = /[가-힣A-Za-z0-9’”)\]]+(?:은|는|이|가|만|도|께서)\s/, SEG = /[가-힣]+-?\s?[\/+]\s?-?[가-힣]+/g;
+    var nseg = function(s){ return (s.match(/[가-힣]-?\s?[\/+]\s?-?[가-힣]/g) || []).length; };
+    var cut = function(s, n){ return s.length > n ? s.slice(0, n - 2).replace(/\s+\S*$/, '') + '…' : s; };
+    var qq = ''; try{ var qm = /‘([^’]{2,40})’/.exec(cl(it.q) + ' ' + cl((it.sent || []).join(' '))); if(qm) qq = qm[1]; }catch(e){}
+    var pp = function(w){ var c = w.replace(/[^가-힣]+$/, ''); c = c.charCodeAt(c.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0 ? '은' : '는'; };
+    var withQ = function(s, seg){ return qq && s.indexOf(qq) < 0 && (seg ? (s.charAt(0) !== '‘' || !SUBJ.test(s + ' ')) : !SUBJ.test(s + ' ')) ? '‘' + qq + '’' + (/\s/.test(qq) ? '에서 ' : pp(qq) + ' ') + s : s; };
+    /* 1. 나눈 모습이 있는 문장 */
+    var best = null, bn = 0;
+    sents.forEach(function(s){ var k = nseg(s); if(k > bn){ bn = k; best = s; } });
+    if(best && bn >= 1){
+      best = best.replace(/\s+\/\s+/g, '/');
+      if(best.length <= 96) return withQ(best, 1);
+      var lead = /^(‘[^’]+’(?:은|는|이|가))\s/.exec(best), parts = best.split(/,\s/), pb = null, pk = 0;
+      parts.forEach(function(p){ var k = nseg(p); if(k > pk){ pk = k; pb = p; } });
+      if(pb){ pb = pb.trim(); if(!/\.$/.test(pb)) pb += '.'; if(lead && pb.indexOf(lead[1]) !== 0) pb = lead[1] + ' ' + pb; if(pb.length <= 110) return pb; }
+      return cut(best, 110);
+    }
+    /* 2. 주어가 있는 문장 */
+    for(var i = 0; i < Math.min(3, sents.length); i++) if(SUBJ.test(sents[i] + ' ') && sents[i].length >= 10) return cut(sents[i], 90);
+    /* 3. 맞는 O/X 문장은 그 자체가 알아야 할 것 */
+    try{ if(it.type === 'ox' && it.a){ var oq = cl(plain(it.q)); if(oq) return cut(oq, 90); } }catch(e){}
+    /* 4. 'A=B' 꼴 핵심은 'A는 B이다.'로 */
+    var eq = /^([^=]{1,20})=([^=]{1,30})$/.exec(b);
+    if(eq){ var A = eq[1].trim(), B = eq[2].trim(), lc = A.charCodeAt(A.length - 1), bat = lc >= 0xAC00 && lc <= 0xD7A3 && (lc - 0xAC00) % 28 !== 0; var lc2 = B.charCodeAt(B.length - 1), bat2 = lc2 >= 0xAC00 && lc2 <= 0xD7A3 && (lc2 - 0xAC00) % 28 !== 0; return A + (bat ? '은 ' : '는 ') + B + (bat2 ? '이다.' : '이다.'); }
+    if(sents[0]) return cut(withQ(sents[0]), 90);
     return b || shortAns(it);
   }
   function skipType(it){ return !it || it.type === 'dialog' || it.type === 'radio'; }
@@ -1547,6 +1578,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true'){ buzz('card'); sfxP('place'); } return; }
     var b = e.target.closest('#sk button,#sk [role="button"],.skx-go,.skx-ov button');
     if(b && b.__skGo) return; /* 계속하기는 움직임 뒤에 한 번 더 눌러지므로 두 번 울리지 않게 */
+    if(b && b.matches('[data-sk="sel"]')){ try{ var ci = currentItem(); if(ci && ci.type === 'dialog') return; }catch(x){} } /* 대화형 보기는 바로 채점되므로 채점 진동만 */
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
   }, true);

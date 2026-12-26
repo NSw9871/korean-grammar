@@ -235,3 +235,5 @@ html[data-calm] #sk .sk-gloss{animation:none}
 .skx-tmr.low .skx-tmr-bar i{background:#F08A24}.skx-tmr.low .skx-tmr-t .a{color:#B45309}
 .skx-tmr.late .skx-tmr-t .a{color:#8A8FA3}.skx-tmr.late .skx-tmr-t .b{color:#8A8FA3}
 .skx-tmr.wait .skx-tmr-bar i{background:#C9CBD8}
+/* Nam 12-26 2차: 대화형은 위 상태 줄(진행·하트·문항 수)이 화면을 따라옴 */
+#sk .sk-qhd{position:sticky;top:0;z-index:25;background:#F4F5F9;padding-bottom:6px;box-shadow:0 8px 10px -10px rgba(30,32,48,.22)}
