@@ -374,29 +374,8 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none!important}
 /* 달리기: 틀린 동물이 제자리에서 휘청 */
 #mg2 .m2-runner.m2-stumble .m2-pw{animation:m2stumble .6s ease;transform-origin:50% 90%}
 @keyframes m2stumble{20%{transform:rotate(-14deg)}45%{transform:rotate(11deg) translateY(2px)}70%{transform:rotate(-6deg)}}
-/* 인형 뽑기: 두 층으로 쌓기 */
-#mg2 .m2-pile{display:block;height:58px;padding:0}
-#mg2 .m2-doll{position:absolute;bottom:6px;width:25%;transform:translateX(-50%);z-index:1;transition:bottom .35s ease-in}
-#mg2 .m2-doll.m2-upper{bottom:57px;z-index:2}
-#mg2 .m2-doll svg{width:54px;height:54px;transform-origin:50% 90%}
-#mg2 .m2-clawbox{width:54px;margin-left:-27px;transition:left .1s linear;transform-origin:50% 0}
-#mg2 .m2-clawbox.m2-drop .m2-rope{height:var(--rope,168px)}
-#mg2 .m2-clawbox .m2-held{width:54px;height:54px;margin-top:-14px;z-index:-1}
-#mg2 .m2-held svg{display:block;width:54px;height:54px}
-#mg2 .m2-clawbox.m2-sway{animation:m2sway .9s ease-in-out}
-@keyframes m2sway{0%,20%,100%{transform:rotate(0)}40%{transform:rotate(3.5deg)}60%{transform:rotate(-3.5deg)}80%{transform:rotate(2deg)}}
-#mg2 .m2-held.m2-lose{animation:m2lose 1.3s linear forwards}
-@keyframes m2lose{0%,42%{transform:none}52%{transform:translateY(4px) rotate(9deg)}60%{transform:translateY(9px) rotate(-10deg)}66%{transform:translateY(16px) rotate(12deg);animation-timing-function:ease-in}100%{transform:translateY(var(--fall,150px)) rotate(38deg)}}
-#mg2 .m2-doll.m2-land svg{animation:m2land .32s ease-out}
-@keyframes m2land{0%{transform:scale(1.1,.82)}60%{transform:scale(.96,1.05)}100%{transform:none}}
-#mg2 .m2-doll.m2-wobble svg{animation:m2wob .45s ease}
-@keyframes m2wob{25%{transform:rotate(-10deg)}60%{transform:rotate(8deg)}}
-#mg2 [data-m2="mv"]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* 움직임을 줄여도 놓치는 장면은 짧게 보여 준다: 흔들림 없이 천천히 내려앉고 사라짐 */
-@media (prefers-reduced-motion:reduce){#mg2 .m2-held.m2-lose{animation:m2losecalm 1.2s linear forwards!important}#mg2 .m2-clawbox.m2-sway,#mg2 .m2-runner.m2-stumble .m2-pw{animation:none!important}}
-html[data-calm] #mg2 .m2-held.m2-lose{animation:m2losecalm 1.2s linear forwards!important}
-html[data-calm] #mg2 .m2-clawbox.m2-sway,html[data-calm] #mg2 .m2-runner.m2-stumble .m2-pw,html[data-calm] #mg2 .m2-doll svg{animation:none!important}
-@keyframes m2losecalm{0%,45%{opacity:1;transform:none}100%{opacity:0;transform:translateY(46px)}}
+@media (prefers-reduced-motion:reduce){#mg2 .m2-runner.m2-stumble .m2-pw{animation:none!important}}
+html[data-calm] #mg2 .m2-runner.m2-stumble .m2-pw{animation:none!important}
 
 /* ---------- v4.9 행운 쿠키: 같은 자리에서 통 쿠키 → 깬 쿠키 ---------- */
 #mg2 .m2-ck2{position:relative;opacity:1}

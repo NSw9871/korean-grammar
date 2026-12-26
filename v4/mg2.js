@@ -169,10 +169,10 @@ GAMES.forEach(function(g){ g.art = mgIcon(g.id, "100%"); });
 /* 게임 난이도 5단계 — 낱말은 지금 수준·주제에서, 빠르기·보기 수 등은 난이도에서 */
 var DIFF = {
   1: { moleSec: 22, life: [1.6, 2.0], gap: [0.9, 1.2], cards: 2, labels: 2, trap: 0.10, opt: 3, catAcc: 0.50, memSize: 4,  memPerPair: 7.5, moleClear: 40, flipBack: 0.9,  clawTry: 3, clawTargets: 1, petQ: 1, xpMul: 1.0 },
-  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 50, flipBack: 0.85, clawTry: 3, clawTargets: 1, petQ: 2, xpMul: 1.1 },
-  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 60, flipBack: 0.75, clawTry: 3, clawTargets: 1, petQ: 3, xpMul: 1.2 },
-  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 65, flipBack: 0.65, clawTry: 3, clawTargets: 1, petQ: 4, xpMul: 1.3 },
-  5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 70, flipBack: 0.55, clawTry: 3, clawTargets: 1, petQ: 5, xpMul: 1.4 }
+  2: { moleSec: 20, life: [1.4, 1.8], gap: [0.85, 1.15], cards: 3, labels: 3, trap: 0.20, opt: 3, catAcc: 0.58, memSize: 8,  memPerPair: 7.0, moleClear: 50, flipBack: 0.85, clawTry: 3, clawTargets: 2, petQ: 2, xpMul: 1.1 },
+  3: { moleSec: 18, life: [1.2, 1.6], gap: [0.8, 1.1], cards: 3, labels: 4, trap: 0.30, opt: 4, catAcc: 0.66, memSize: 12, memPerPair: 6.5, moleClear: 60, flipBack: 0.75, clawTry: 3, clawTargets: 2, petQ: 3, xpMul: 1.2 },
+  4: { moleSec: 16, life: [1.0, 1.4], gap: [0.7, 1.0], cards: 4, labels: 5, trap: 0.45, opt: 4, catAcc: 0.74, memSize: 16, memPerPair: 6.0, moleClear: 65, flipBack: 0.65, clawTry: 4, clawTargets: 3, petQ: 4, xpMul: 1.3 },
+  5: { moleSec: 14, life: [0.9, 1.2], gap: [0.6, 0.9], cards: 4, labels: 6, trap: 0.60, opt: 5, catAcc: 0.82, memSize: 20, memPerPair: 5.5, moleClear: 70, flipBack: 0.55, clawTry: 3, clawTargets: 3, petQ: 5, xpMul: 1.4 }
 };
 function prof(){ var d = DIFF[S.d] || DIFF[1], o = {}; for(var k in d) o[k] = d[k]; o.d = S.d; return o; }
 function ctxTp(tp){ return (tp === "special" || !tp) ? "pos" : tp; }
@@ -252,7 +252,7 @@ var RULES = {
   mem: ["카드를 두 장씩 뒤집어요", "낱말 카드와 답 카드를 짝지어요", "빨리 끝낼수록 별이 많아요"],
   relay: ["나와 동물 친구가 번갈아 문제를 풀어요", "맞힌 쪽이 한 칸 앞으로 가요", "내가 틀리면 상대가 한 칸, 상대가 틀리면 내가 한 칸", "먼저 깃발에 닿으면 승리!"],
   pet: ["동물 친구를 세 번 쓰다듬어요", "행운 쿠키를 톡 깨요", "쿠키 속 문제를 모두 맞히면 클리어"],
-  claw: ["◀ ▶를 눌러 집게를 조금씩 옮겨요(꾹 누르면 계속)", "인형 한가운데에 맞춰 ‘집기!’를 눌러요", "기회는 세 번! 미션 인형을 뽑으면 성공"]
+  claw: ["◀ ▶ 버튼으로 집게를 옮겨요", "‘집기!’를 눌러 미션 인형을 뽑아요", "동전이 다 떨어지기 전에 성공해요"]
 };
 function startModal(id){
   var g = G(id), p = S.g && S.g.p;
@@ -261,7 +261,7 @@ function startModal(id){
   else if(id === "mem") info = "카드 " + S.g.cards.length + "장 · 제한 " + Math.round(S.g.dur / 1000) + "초";
   else if(id === "relay") info = animalOf(S.d).name + "와 " + RELAY_STEPS[S.d - 1] + "칸 · 보기 " + S.g.q.opts.length + "개";
   else if(id === "pet") info = "보너스 문제 " + S.g.qs.length + "개";
-  else if(id === "claw") info = "기회 " + S.g.tries + "번 · 목표 인형 " + S.g.goal + "개";
+  else if(id === "claw") info = "동전 " + S.g.tries + "개 · 목표 " + S.g.goal + "개";
   return '<div class="m2-veil"><div class="m2-sheet m2-start" role="dialog" aria-modal="true" aria-label="' + g.name + ' 시작">' +
     '<div class="m2-art">' + g.art + '</div><h3>' + g.name + '</h3><div class="m2-sbody">' +
     '<ol class="m2-rules">' + RULES[id].map(function(r, i){ return '<li><b>' + (i + 1) + '</b>' + r + '</li>'; }).join("") + '</ol>' +
@@ -618,12 +618,6 @@ function petPick(v){
 
 /* ---------- ⑤ 인형 뽑기 ---------- */
 var DCOL = ["#ff9ab2", "#ffd54a", "#9ad1ff", "#b4e48c", "#d7b4ff", "#ffb27a"];
-/* 인형 자리(유리 상자 너비의 %): 아래층 네 자리에 놓고 나머지는 두 인형 사이 위층에 얹는다. 가운데끼리 13%씩 떨어져 집게로 하나씩 겨눌 수 있다 */
-function clawSpots(n){ var low = [11, 37, 63, 89], up = shuffle([24, 50, 76]), s = low.slice(0, n).map(function(x){ return { x: x, top: false }; }); while(s.length < n) s.push({ x: up[s.length - 4], top: true }); return shuffle(s); }
-/* 집게 한 걸음 4%(약 13px). 인형 한가운데와의 거리: 3.2% 이하 = 제대로 잡음 · 6.5% 이하 = 잡다가 놓침 · 그 밖 = 헛집기 */
-var CLAW_STEP = 4, CLAW_HIT = 3.2, CLAW_NEAR = 6.5;
-/* 위층 인형은 아래 받치던 인형이 둘 다 없어지면 바닥으로 내려온다 */
-function clawTop(c, d){ return d.top && c.dolls.some(function(b){ return !b.top && !b.gone && Math.abs(b.cx - d.cx) < 14; }); }
 function clawNew(){
   var p = prof(), P = pool();
   var labs = labelsOf(P);
@@ -640,71 +634,40 @@ function clawNew(){
     if(x && !seen[x.w]){ seen[x.w] = 1; words.push(x); }
   }
   words = shuffle(words);
-  var spot = clawSpots(words.length);
-  return { id: "claw", p: p, mission: mission, pos: 50, st: null, stX: 0, tries: p.clawTry, maxTries: p.clawTry, goal: goal, wins: 0, busy: false, drop: false, held: null, miss: [],
-    dolls: words.map(function(x, i){ return { x: x, k: i % 3, c: DCOL[i % DCOL.length], gone: false, cx: spot[i].x, top: spot[i].top }; }) };
+  return { id: "claw", p: p, mission: mission, pos: 0, tries: p.clawTry, maxTries: p.clawTry, goal: goal, wins: 0, busy: false, drop: false, held: null, miss: [],
+    dolls: words.map(function(x, i){ return { x: x, k: i % 3, c: DCOL[i % DCOL.length], gone: false }; }) };
 }
 function clawHTML(){
   var c = S.g;
   var coin = '<circle cx="12" cy="12" r="10" fill="#ffc928" stroke="#d9a000" stroke-width="2"/><path d="M12 7v10M9 9h5a2 2 0 0 1 0 4h-4a2 2 0 0 0 0 4h5" stroke="#d9a000" stroke-width="2" fill="none" stroke-linecap="round"/>';
   var hud = '<span class="m2-coins" aria-label="남은 기회 ' + c.tries + '">' + new Array(c.maxTries).join(",").split(",").map(function(_, i){ return '<svg viewBox="0 0 24 24" class="' + (i < c.maxTries - c.tries ? "m2-used" : "") + '" aria-hidden="true">' + coin + '</svg>'; }).join("") + '</span>';
-  var dolls = c.dolls.map(function(d, i){ return '<div class="m2-doll' + (clawTop(c, d) ? " m2-upper" : "") + (d.gone ? " m2-gone" : "") + '" id="m2d' + i + '" style="left:' + d.cx + '%">' + DOLL(d.k, d.c) + '<span>' + e(d.x.w) + '</span></div>'; }).join("");
+  var dolls = c.dolls.map(function(d, i){ return '<div class="m2-doll' + (d.gone ? " m2-gone" : "") + '" id="m2d' + i + '">' + DOLL(d.k, d.c) + '<span>' + e(d.x.w) + '</span></div>'; }).join("");
   return shell("claw", hud, '<div class="m2-mission m2-disp">‘<em>' + e(c.mission) + '</em>’ 인형을 뽑아요 · 성공 <span id="m2cw">' + c.wins + '</span>/' + c.goal + '</div>' +
     '<div class="m2-machine"><div class="m2-marquee">' + new Array(10).join("<i></i>") + '</div>' +
       '<div class="m2-glass"><div class="m2-rail"></div>' +
-        '<div class="m2-clawbox" id="m2cb" style="left:' + c.pos + '%"><span class="m2-rope"></span>' + CLAW + '</div>' +
+        '<div class="m2-clawbox' + (c.drop ? " m2-drop" : "") + '" id="m2cb" style="left:' + (c.pos * 16.66) + '%"><span class="m2-rope"></span>' + CLAW + (c.held !== null ? '<span class="m2-held">' + DOLL(c.dolls[c.held].k, c.dolls[c.held].c) + '</span>' : '') + '</div>' +
         '<div class="m2-pile">' + dolls + '</div></div></div>' +
     '<div class="m2-ctrl"><button class="m2-round" data-m2="mv" data-d="-1" aria-label="집게 왼쪽으로">' + ARR(-1) + '</button><button class="m2-round" data-m2="mv" data-d="1" aria-label="집게 오른쪽으로">' + ARR(1) + '</button><button class="m2-grab" data-m2="grab">집기!</button></div>');
 }
 function clawBar(){ var bar = $("m2tbar"); if(bar) bar.style.width = S.g.tries / S.g.maxTries * 100 + "%"; }
 function clawStart(){ clawBar(); }
-function clawMove(d){
-  var c = S.g; if(!c || c.id !== "claw" || c.busy) return;
-  var n = Math.max(6, Math.min(94, c.pos + d * CLAW_STEP)); if(n === c.pos) return;
-  c.pos = n; beep("tap"); var cb = $("m2cb"); if(cb) cb.style.left = c.pos + "%";
-}
-/* 집게에서 가장 가까운 인형 */
-function clawNearest(c){ var b = -1, m = 999; c.dolls.forEach(function(d, i){ var x = Math.abs(d.cx - c.pos); if(!d.gone && x < m){ m = x; b = i; } }); return { i: b, off: m }; }
+function clawMove(d){ var c = S.g; if(c.busy) return; c.pos = Math.max(0, Math.min(c.dolls.length - 1, c.pos + d)); beep("tap"); var cb = $("m2cb"); if(cb) cb.style.left = c.pos * 16.66 + "%"; }
 function clawGrab(){
   var c = S.g; if(c.busy || c.tries <= 0) return;
-  c.busy = true; c.tries--; clawBar();
-  var n = clawNearest(c), i = n.i, d = c.dolls[i], kind = n.off <= CLAW_HIT ? "hit" : n.off <= CLAW_NEAR ? "near" : "miss";
-  var cb = $("m2cb"), el = $("m2d" + i), pile = cb && cb.parentNode, coins = root.querySelectorAll(".m2-coins svg");
-  if(coins[c.maxTries - c.tries - 1]) coins[c.maxTries - c.tries - 1].classList.add("m2-used");
-  /* 줄 길이: 잡을 인형의 머리까지, 헛집으면 바닥 가까이까지 */
-  var deep = pile ? pile.clientHeight - 104 : 168;
-  if(kind !== "miss" && el && pile) deep = el.getBoundingClientRect().top - pile.getBoundingClientRect().top - 28;
-  if(cb){ cb.style.setProperty("--rope", Math.round(deep) + "px"); cb.classList.add("m2-drop"); }
-  function same(ms, fn){ later(function(){ if(S.g === c) fn(); }, ms); }
-  function end(ms, msg){ same(ms, function(){ c.busy = false; draw(); clawBar(); if(c.wins >= c.goal || c.tries <= 0) clawEnd(); else if(msg) toast2(msg); }); }
-  function hold(cls){ /* 인형을 집게에 매달고 바닥 자리는 비운다 */
-    var h = document.createElement("span"); h.className = "m2-held" + (cls ? " " + cls : ""); h.innerHTML = DOLL(d.k, d.c); h.style.setProperty("--fall", Math.round(deep - 30) + "px");
-    if(cb){ cb.appendChild(h); cb.classList.remove("m2-drop"); } if(el) el.classList.add("m2-gone");
-  }
-  same(650, function(){
-    if(kind === "hit" && d.x.ans === c.mission){ d.gone = true; c.wins++; beep("ok"); hold(""); end(1100); }
-    else if(kind === "near"){
-      hold("m2-lose"); if(cb) cb.classList.add("m2-sway");
-      same(850, function(){ beep("bad"); });
-      same(1300, function(){ if(el){ el.classList.remove("m2-gone"); el.classList.add("m2-land"); } });
-      end(1650, "아슬아슬하게 놓쳤어요! 인형 한가운데에 맞춰 봐요");
+  c.busy = true; c.tries--; var i = c.pos, d = c.dolls[i];
+  var cb = $("m2cb"); if(cb) cb.classList.add("m2-drop");
+  later(function(){
+    if(d && !d.gone && d.x.ans === c.mission){
+      d.gone = true; c.held = i; c.wins++; c.drop = false; beep("ok"); draw(); clawBar();
+      later(function(){ c.held = null; c.busy = false; draw(); clawBar(); if(c.wins >= c.goal || c.tries <= 0) clawEnd(); }, 900);
     } else {
-      if(kind === "hit"){ c.miss.push({ w: d.x.w, a: d.x.ans, trap: d.x.trap }); if(el) el.classList.add("m2-wobble"); }
+      if(d && !d.gone){ c.miss.push({ w: d.x.w, a: d.x.ans, trap: d.x.trap }); var el = $("m2d" + i); if(el) el.classList.add("m2-slip"); }
       beep("bad"); if(cb) cb.classList.remove("m2-drop");
-      end(750, kind === "hit" ? "미션 인형이 아니에요" : "헛집었어요! 인형 위로 옮겨 봐요");
+      later(function(){ c.busy = false; draw(); clawBar(); if(c.tries <= 0) clawEnd(); else toast2(d && !d.gone ? "미끄러졌어요! 미션 인형이 아니에요" : "빈 자리예요"); }, 700);
     }
-  });
+  }, 650);
 }
-/* ◀ ▶ 꾹 누르기: 0.35초 뒤부터 0.11초마다 한 걸음 */
-var mvHold = null;
-function mvStop(){ clearTimeout(mvHold); mvHold = null; window.removeEventListener("blur", mvStop); }
-function mvDown(ev){
-  var b = ev.target.closest ? ev.target.closest('[data-m2="mv"]') : null; if(!b || ev.button) return; mvStop();
-  window.addEventListener("blur", mvStop); /* 누른 채 다른 탭·앱으로 가도 멈춘다. 손을 떼면 mvStop이 함께 지운다 */
-  var d = +b.getAttribute("data-d"); mvHold = setTimeout(function rep(){ if(!root || root.hidden || !b.isConnected) return mvStop(); clawMove(d); mvHold = setTimeout(rep, 110); }, 350);
-}
-/* 별: 첫 번째 기회에 뽑으면 3개, 두 번째 2개, 세 번째 1개 */
-function clawEnd(){ var c = S.g; var won = c.wins >= c.goal; finish("claw", c.wins * 50, won ? 1 + c.tries : 0, c.wins ? "인형 " + c.wins + "개 획득!" : "아쉽게 놓쳤어요", c.miss, won); }
+function clawEnd(){ var c = S.g; var won = c.wins >= c.goal; finish("claw", c.wins * 50, won ? (c.tries >= 1 ? 3 : 2) : (c.wins ? 1 : 0), c.wins ? "인형 " + c.wins + "개 획득!" : "아쉽게 놓쳤어요", c.miss, won); }
 
 /* ---------- 그리기 ---------- */
 var NEW = { mole: moleNew, mem: memNew, relay: relayNew, pet: petNew, claw: clawNew };
@@ -764,7 +727,6 @@ function open(game, ctx, fromMap){
     root.innerHTML = '<div class="m2-app"></div>';
     document.body.appendChild(root);
     root.addEventListener("click", onClick);
-    root.addEventListener("pointerdown", mvDown); ["pointerup", "pointercancel", "pointerleave"].forEach(function(n){ root.addEventListener(n, mvStop); });
     root.addEventListener("contextmenu", function(ev){ if(ev.target.closest && ev.target.closest('[data-m2="mv"]')) ev.preventDefault(); });
   }
   clearAll();
@@ -775,7 +737,7 @@ function open(game, ctx, fromMap){
   if(game && NEW[game]) openGame(game);
 }
 function close(){
-  mvStop(); clearAll(); if(root) root.hidden = true; document.documentElement.style.overflow = "";
+  clearAll(); if(root) root.hidden = true; document.documentElement.style.overflow = "";
   S.screen = "hub"; S.g = null; S.modal = null;
   try{ keepScroll = true; render(); }catch(err){}
 }
