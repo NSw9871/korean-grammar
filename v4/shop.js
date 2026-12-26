@@ -4,11 +4,12 @@
            kgchk_v4.v1.theme.v1 ('light' | 'mint' | 'dark'), kgchk_v4.v1.streak.prev {n, last, broke}
    - 열쇠: look:student:1, outfit:2, extra:0, theme:dark. 번호 0(기본)과 두 캐릭터, 기본 라이트는 늘 보유.
    - 지금 입고 있는 모습은 언제나 보유로 친다(예전 저장값 승계).
-   - 점검 주소(?test·?allopen·?mgall)에서는 다이아·구매·테마를 기기에 남기지 않는다. */
+   - 점검 모드에서 산 것은 점검용 칸에만 남고, 점검을 끄면 사라진다(check.js). ?test 화면에서는 아예 남기지 않는다. */
 (function(){
 'use strict';
 var P = 'kgchk_v4.v1.', KEY = P + 'shop.v1', TKEY = P + 'theme.v1', SPREV = P + 'streak.prev', AKEY = P + 'avatar.v1';
-var CHECK = /[?&](test|allopen|mgall)\b/.test(location.search), mem = {};
+/* 점검 모드(window.KGCHK)에서는 check.js가 저장 자리를 점검용 칸으로 돌려 주므로 그대로 저장한다. 그 밖의 점검 주소(?test 등)는 메모리에만 둔다 */
+var CHK = !!window.KGCHK, CHECK = /[?&]test\b/.test(location.search) || (!CHK && /[?&](allopen|mgall)\b/.test(location.search)), mem = {};
 function get(k){ if(Object.prototype.hasOwnProperty.call(mem, k)) return mem[k]; try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function put(k, v){ if(CHECK){ mem[k] = v; return; } try{ localStorage.setItem(k, v); }catch(e){ mem[k] = v; } }
 function del(k){ if(CHECK){ mem[k] = null; return; } delete mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
@@ -187,7 +188,7 @@ function cta(s){
 function html(){
   var s = sync(), c = cta(s);
   return '<dialog class="kgs-dialog" aria-labelledby="kgs-title"><div class="kgs-top"><button type="button" class="kgav-back" data-kgs="close" aria-label="상점 닫기">‹</button><h2 id="kgs-title">상점</h2><button type="button" class="kgs-q" data-kgs="help" aria-expanded="' + U.help + '" aria-label="다이아 도움말">?</button><span class="kgs-bal" aria-label="다이아 ' + s.dia + '개">' + dia(s.dia) + '</span></div>' +
-    (CHECK ? '<p class="kgs-help">점검 모드예요. 여기서 사거나 바꾼 것은 저장되지 않아요. 저장해서 써 보려면 설정에서 ‘모든 단계 바로 열기’를 끄고 새로 고치세요.</p>' : '') + (U.help ? '<p class="kgs-help">다이아는 문제를 풀면 모여요. XP가 100 쌓일 때마다 10개, 7일 연속 학습하면 20개를 더 받아요. 아이템은 다이아로 사서 필요할 때 써요.</p>' : '') +
+    (CHK || CHECK ? '<p class="kgs-help">' + (CHECK ? '점검 화면이에요. 여기서 산 것은 저장되지 않아요.' : '점검 모드예요. 산 것은 새로 고쳐도 남아 있고, 점검을 끄면 원래대로 돌아와요.') + '</p>' : '') + (U.help ? '<p class="kgs-help">다이아는 문제를 풀면 모여요. XP가 100 쌓일 때마다 10개, 7일 연속 학습하면 20개를 더 받아요. 아이템은 다이아로 사서 필요할 때 써요.</p>' : '') +
     '<div class="kgs-tabs" role="tablist" aria-label="상점 종류">' + [['char', '캐릭터'], ['theme', '테마'], ['item', '아이템']].map(function(t){ return '<button type="button" role="tab" data-kgs="tab" data-v="' + t[0] + '" aria-selected="' + (U.tab === t[0]) + '">' + TI[t[0]] + '<span>' + t[1] + '</span></button>'; }).join('') + '</div>' +
     '<div class="kgs-scroll" tabindex="-1">' + (U.tab === 'char' ? charTab(s) : U.tab === 'theme' ? themeTab(s) : itemTab(s)) + '</div>' +
     '<div class="kgs-foot"><button type="button" class="kgav-apply kgs-cta" data-kgs="' + (c[1] || 'none') + '"' + (c[2] ? ' disabled' : '') + '>' + c[0] + '</button></div>' +

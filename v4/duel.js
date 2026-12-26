@@ -237,7 +237,9 @@ function create(op, qs, host){
   b.set(ref, data);
   return b.commit().then(function(){ return ref; }, function(e){ throw (e && e.code === 'permission-denied') ? new Error('신청은 20초에 한 번만 보낼 수 있어요. 상대가 나를 차단했을 수도 있어요.') : e; });
 }
+var CHKMSG = '점검 모드에서는 대결할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.';
 function send(){
+  if(window.KGCHK){ C().say(CHKMSG); return; }
   var c = C(), el = document.getElementById('kgd-nick'), nick = el ? el.value : '';
   var btnEl = document.querySelector('[data-kgd="send"]'); if(btnEl) btnEl.disabled = true;
   var op;
@@ -276,6 +278,7 @@ document.addEventListener('kgo-close-duel', function(){ if(D.wait) cancelWait();
 function findInbox(id){ for(var i = 0; i < D.inbox.length; i++) if(D.inbox[i].id === id) return D.inbox[i]; return null; }
 function accept(id){
   var x = findInbox(id), c = C(); if(!x) return;
+  if(window.KGCHK){ c.say(CHKMSG); return; }
   if(!alive(x)){ c.say('시간이 지나서 끝난 신청이에요.'); return; }
   var op = { uid: x.host, nick: x.hostNick };
   if(x.mode === 'chal'){ play({ mode: 'chal', role: 'guest', id: id, qs: x.qs, op: op, kind: x.kind, hostScore: x.hostScore, hostMs: x.hostMs, hostOk: x.hostOk }); return; }

@@ -1,13 +1,29 @@
 /* 4차 베타 전용 점검 도구 (Nam 12-25 "4차 베타도 배포용이랑 똑같게 만들고 홈화면 위에 점검용 버튼 추가해서 점검할 수 있게 하자")
    - 평소에는 배포판과 같은 모습: 위쪽 점검 막대 없음, 설정의 '새 디자인'·'모든 단계 바로 열기'·'기록 지우기' 줄 없음, 주소 뒤 점검 매개변수 무시.
-   - 홈 화면 맨 위 '점검용' 단추를 누르면 점검 창이 열린다: 모든 단계·미니게임 모두 열기(켜고 끄기), 하트 채우기, 단계 번호로 바로 열기, 예전 디자인으로 보기, 4차 베타 기록 지우기.
+   - 홈과 학습 지도(링크를 열면 나오는 첫 화면) 맨 위에 점검 막대가 늘 붙어 있다(Nam 12-26): 모두 열기, 하트 채우기, 단계 번호 열기, 예전 디자인, 기록 지우기.
+   - '모두 열기'를 켠 동안이 점검 모드다. 이때 XP·하트·단계·다이아·상점·테마·캐릭터는 원래 기록이 아니라 점검용 칸(kgchk_v4.check.v1)에만 적히고,
+     새로 고쳐도 남아 있다가 점검을 끄면 지워져 원래 기록으로 돌아온다. 순위표·계정 저장·대결도 멈춘다(online.js·duel.js가 window.KGCHK를 본다).
+   - '점검용' 단추를 누르면 점검 창이 열린다: 모든 단계·미니게임 모두 열기(켜고 끄기), 하트 채우기, 단계 번호로 바로 열기, 예전 디자인으로 보기, 4차 베타 기록 지우기.
    - 배포판(app/)에는 이 파일이 들어가지 않는다(build_app.py가 뺀다). kgInit()보다 먼저 불러온다. */
 (function(){
   var P = 'kgchk_v4.v1.', KEY_OPEN = P + 'allopen';
-  function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-  function set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  var SP = window.Storage && Storage.prototype, rawGet = SP.getItem, rawSet = SP.setItem, rawDel = SP.removeItem, BOX = 'kgchk_v4.check.v1';
+  function get(k){ try{ return rawGet.call(localStorage, k); }catch(e){ return null; } }
+  function set(k, v){ try{ rawSet.call(localStorage, k, v); }catch(e){} }
+  function rm(k){ try{ rawDel.call(localStorage, k); }catch(e){} }
   function on(){ return get(KEY_OPEN) === '1'; }
   var PARAMS = ['allopen', 'stage', 'level', 'topic', 'view', 'mgall', 'skin', 'test'];
+  /* 0) 점검 모드: 학습 기록을 읽고 쓰는 길을 점검용 칸으로 돌린다. 소리·글자 크기 같은 설정(rd.*, sound)과 점검 스위치는 그대로 둔다. */
+  var CHK = on();
+  if(CHK){
+    window.KGCHK = true;
+    var bx = {}; try{ bx = JSON.parse(get(BOX) || '{}') || {}; }catch(e){}
+    var mine = function(st, k){ k = String(k); return st === window.localStorage && k.indexOf(P) === 0 && !/^(rd\..*|sound|allopen)$/.test(k.slice(P.length)); };
+    var keep = function(){ set(BOX, JSON.stringify(bx)); };
+    SP.getItem = function(k){ if(mine(this, k) && Object.prototype.hasOwnProperty.call(bx, k)) return bx[k]; return rawGet.call(this, k); };
+    SP.setItem = function(k, v){ if(mine(this, k)){ bx[k] = String(v); keep(); return; } rawSet.call(this, k, v); };
+    SP.removeItem = function(k){ if(mine(this, k)){ bx[k] = null; keep(); return; } rawDel.call(this, k); };
+  } else rm(BOX);
   /* 1) 점검을 켜지 않았으면 주소 뒤 점검 매개변수를 지운다(배포판처럼). 켰으면 미니게임도 모두 열리게 ?mgall을 붙인다. */
   try{
     var u = new URL(location.href), ch = false;
@@ -20,7 +36,11 @@
 
   var css = document.createElement('style');
   css.textContent = '#sk [data-act="toggle-allopen"],#screen [data-act="toggle-allopen"]{display:none!important}' +
-    '.kgc-bar{display:flex;justify-content:flex-end;padding:10px 14px 0}' +
+    '#kgc-top{position:sticky;top:0;z-index:31;box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;padding:8px 10px;background:#fff;border-bottom:2px solid #22303c;display:flex;flex-direction:column;gap:6px}#kgc-top[hidden]{display:none}' +
+    '#kgc-top>div{display:flex;gap:6px}#kgc-top button,#kgc-top input{box-sizing:border-box;flex:1 1 auto;min-width:0;height:40px;padding:0 6px;border-radius:12px;font:700 13px/1 system-ui,sans-serif;white-space:nowrap}' +
+    '#kgc-top button{border:1.5px solid #22303c;background:#fff;color:#22303c;cursor:pointer}#kgc-top button.on{background:#22303c;color:#FFD24A}#kgc-top button.dan{border-color:#C9383D;color:#B42C31}' +
+    '#kgc-top input{flex:0 1 92px;border:1.5px solid #8b92a0;background:#fff;color:#1d2430;font-size:16px;text-align:center}#kgc-top p{margin:0;font:600 12px/1.4 system-ui,sans-serif;color:#5a4a00;background:#FFF4CC;border-radius:8px;padding:5px 8px}' +
+    'html[data-theme="dark"] #kgc-top{background:#20232F;border-color:#8B8FA6}html[data-theme="dark"] #kgc-top button:not(.on):not(.dan){background:#2C3040;color:#ECEDF5;border-color:#8B8FA6}html[data-theme="dark"] #kgc-top button.dan{background:#2C3040;color:#FF9EA1}html[data-theme="dark"] #kgc-top button.on{background:#FFD24A;color:#22303c}' +
     '.kgc-btn{font:700 13px/1 system-ui,sans-serif;border:1.5px solid #22303c;border-radius:99px;padding:7px 12px;background:#fff;color:#22303c;cursor:pointer}' +
     '.kgc-btn.on{background:#22303c;color:#FFD24A}' +
     '#kgc-ov{position:fixed;inset:0;z-index:60;background:rgba(15,20,30,.45);display:flex;align-items:flex-end;justify-content:center}' +
@@ -33,13 +53,44 @@
     '#kgc-ov input{font:15px system-ui,sans-serif;width:7.5em;border:1.5px solid #d6d9e0;border-radius:10px;padding:8px}';
   document.head.appendChild(css);
 
+  /* 막대와 점검 창이 같이 쓰는 동작 */
+  function doit(a, inputId){
+    var u = location.pathname;
+    if(a === 'sheet') sheet();
+    else if(a === 'open'){ var was = on(); if(was) rm(BOX); set(KEY_OPEN, was ? '0' : '1'); location.replace(u + (was ? '' : '?mgall')); }
+    else if(a === 'heart'){ localStorage.setItem(P + 'hearts', String(window.HEART_MAX || 5)); localStorage.removeItem(P + 'heartTs'); location.reload(); }
+    else if(a === 'dia'){ try{ var s = KGShop.sync(); s.dia += 500; KGShop.put(P + 'shop.v1', JSON.stringify(s)); KGShop.say('점검용 다이아 500개를 받았어요.'); sheet(); }catch(e){} }
+    else if(a === 'go'){
+      var n = Number((document.getElementById(inputId) || {}).value), ok = Number.isInteger(n) && n > 0 && typeof STAGE_BY_ID !== 'undefined' && STAGE_BY_ID[n];
+      if(ok){ set(KEY_OPEN, '1'); location.href = u + '?mgall&stage=' + n; } else { try{ alert('그 번호의 단계가 없어요. 예: 1101, 1191'); }catch(e){} }
+    }
+    else if(a === 'old'){ if(skin0()){ location.href = u + '?mgall'; } else { set(KEY_OPEN, '1'); location.href = u + '?mgall&skin=0'; } }
+    else if(a === 'reset'){ if(!confirm('4차 베타의 기록을 모두 지울까요? 점수, 다이아, 산 것도 지워져요. 배포판·3차 베타 기록은 그대로예요.')) return; Object.keys(localStorage).forEach(function(k){ if(k.indexOf('kgchk_v4.') === 0) rm(k); }); location.replace(u); }
+  }
+  function skin0(){ return /[?&]skin=0\b/.test(location.search); }
+  /* 맨 위 점검 막대: 화면을 다시 그려도 없어지지 않게 화면 바깥에 하나만 둔다. 문제·결과 화면과 배포판에는 없다. */
+  var top;
+  function bar(show){
+    if(!top){
+      if(!show) return;
+      top = document.createElement('div'); top.id = 'kgc-top'; top.setAttribute('role', 'group'); top.setAttribute('aria-label', '점검 버튼');
+      top.innerHTML = '<div><button type="button" data-kgc="sheet" aria-haspopup="dialog">점검용</button><button type="button" data-kgc="open" aria-pressed="' + CHK + '" class="' + (CHK ? 'on' : '') + '">' + (CHK ? '모두 열림 · 끄기' : '모두 열기') + '</button><button type="button" data-kgc="heart">하트 채우기</button></div>' +
+        '<div><input id="kgc-id2" inputmode="numeric" placeholder="단계 번호" aria-label="바로 열 단계 번호"><button type="button" data-kgc="go">열기</button><button type="button" data-kgc="old">' + (skin0() ? '새 디자인' : '예전 디자인') + '</button><button type="button" data-kgc="reset" class="dan">기록 지우기</button></div>' +
+        (CHK ? '<p>점검 모드예요. 원래 기록·순위표·대결에는 남지 않아요.</p>' : '');
+      top.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-kgc]'); if(b) doit(b.getAttribute('data-kgc'), 'kgc-id2'); });
+      top.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' && ev.target.id === 'kgc-id2') doit('go', 'kgc-id2'); });
+      document.body.insertBefore(top, document.body.firstChild);
+    }
+    if(top.hidden === show) top.hidden = !show;
+  }
   function sheet(){
     var o = document.getElementById('kgc-ov'); if(o) o.remove();
     o = document.createElement('div'); o.id = 'kgc-ov';
     o.innerHTML = '<div class="kgc-sheet" role="dialog" aria-modal="true" aria-label="점검용 도구">' +
       '<h2>점검용 도구</h2><p class="kgc-sub">4차 베타에서만 보여요. 학생 배포판에는 없어요.</p>' +
-      '<div class="kgc-row"><span>모든 단계·미니게임 모두 열기<small>' + (on() ? '켜져 있어요. 기록은 바뀌지 않아요' : '꺼져 있어요. 배포판과 같은 순서로 열려요') + '</small></span><button type="button" data-kgc="open" class="' + (on() ? '' : 'pri') + '">' + (on() ? '끄기' : '켜기') + '</button></div>' +
+      '<div class="kgc-row"><span>모든 단계·미니게임 모두 열기<small>' + (on() ? '켜져 있어요. 여기서 푼 것과 산 것은 점검용으로만 남고, 끄면 원래 기록으로 돌아와요' : '꺼져 있어요. 배포판과 같은 순서로 열려요') + '</small></span><button type="button" data-kgc="open" class="' + (on() ? '' : 'pri') + '">' + (on() ? '끄기' : '켜기') + '</button></div>' +
       '<div class="kgc-row"><span>하트 채우기<small>하트를 가득 채워요</small></span><button type="button" data-kgc="heart">채우기</button></div>' +
+      (on() ? '<div class="kgc-row"><span>다이아 500개 받기<small>상점을 점검할 때 써요. 점검 모드에서만 남아요</small></span><button type="button" data-kgc="dia">받기</button></div>' : '') +
       '<div class="kgc-row"><span>단계 바로 열기<small>단계 번호를 넣으면 그 단계로 가요</small></span><input id="kgc-id" inputmode="numeric" placeholder="예: 1191"><button type="button" data-kgc="go">열기</button></div>' +
       '<div class="kgc-row"><span>예전 디자인으로 보기<small>점검 모드가 켜진 채로 예전 모습을 열어요</small></span><button type="button" data-kgc="old">보기</button></div>' +
       '<div class="kgc-row"><span>4차 베타 기록 지우기<small>이 기기의 4차 베타 점수와 진행 상황만 지워요</small></span><button type="button" data-kgc="reset" class="dan">지우기</button></div>' +
@@ -47,13 +98,8 @@
     o.addEventListener('click', function(ev){
       if(ev.target === o){ o.remove(); return; }
       var b = ev.target.closest && ev.target.closest('[data-kgc]'); if(!b) return;
-      var a = b.getAttribute('data-kgc'), u = location.pathname;
-      if(a === 'close') o.remove();
-      else if(a === 'open'){ set(KEY_OPEN, on() ? '0' : '1'); location.replace(u + (on() ? '?mgall' : '')); }
-      else if(a === 'heart'){ set(P + 'hearts', String(window.HEART_MAX || 10)); try{ localStorage.removeItem(P + 'heartTs'); }catch(e){} location.reload(); }
-      else if(a === 'go'){ var n = Number((document.getElementById('kgc-id') || {}).value); if(Number.isInteger(n) && n > 0){ set(KEY_OPEN, '1'); location.href = u + '?mgall&stage=' + n; } else { try{ alert('단계 번호를 숫자로 넣어 주세요.'); }catch(e){} } }
-      else if(a === 'old'){ set(KEY_OPEN, '1'); location.href = u + '?mgall&skin=0'; }
-      else if(a === 'reset'){ if(!confirm('4차 베타의 기록만 지울까요? 배포판·2차 베타·v2 기록은 그대로예요.')) return; Object.keys(localStorage).forEach(function(k){ if(k.indexOf('kgchk_v4.') === 0) localStorage.removeItem(k); }); location.replace(u); }
+      var a = b.getAttribute('data-kgc');
+      if(a === 'close') o.remove(); else doit(a, 'kgc-id');
     });
     o.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') o.remove(); });
     document.body.appendChild(o);
@@ -75,12 +121,8 @@
   }
   function tidy(){
     var scr = document.getElementById('sk') || document.getElementById('screen'); if(!scr) return;
-    var st = window.state || {}, page = window.KGSkin && window.KGSkin.SK ? window.KGSkin.SK.page : null, ph = scr.querySelector('.sk-ph');
-    if(ph && !page && st.view === 'home' && !ph.querySelector('.kgc-bar')){
-      var bar = document.createElement('div'); bar.className = 'kgc-bar';
-      bar.innerHTML = '<button type="button" class="kgc-btn' + (on() ? ' on' : '') + '">' + (on() ? '점검용 · 모두 열림' : '점검용') + '</button>';
-      bar.firstChild.onclick = sheet; ph.insertBefore(bar, ph.firstChild);
-    }
+    var st = window.state || {}, page = window.KGSkin && window.KGSkin.SK ? window.KGSkin.SK.page : null;
+    bar(!page && (st.view === 'home' || st.view === 'map'));
     if(page === 'settings'){
       hideRow('새 디자인'); hideRow('기록 지우기');
       Array.prototype.forEach.call(scr.querySelectorAll('p.sk-lbl'), function(p){ if(p.textContent.trim() === '학습' && p.nextElementSibling && p.nextElementSibling.querySelector('[data-act="toggle-allopen"]')){ p.style.display = 'none'; p.nextElementSibling.style.display = 'none'; } });

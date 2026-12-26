@@ -136,6 +136,7 @@ function doneNow(){ var n = 0; try{ (MF.stages || []).forEach(function(s){ if(ti
 function streakNow(){ try{ return streakDays() | 0; }catch(e){ return 0; } }
 
 function syncDown(uid){
+  if(window.KGCHK) return Promise.resolve();
   var ref = db.doc('users/' + uid + '/data/' + C.prog);
   return ref.get().then(function(snap){
     if(!snap.exists){ ls(A.owner, uid); return syncUp(true); }
@@ -161,6 +162,7 @@ function syncDown(uid){
 }
 var upTimer = null, upBusy = false;
 function syncUp(force){
+  if(window.KGCHK) return Promise.resolve(); /* 점검 모드: 계정 기록을 건드리지 않음 */
   if(!S.member || !db || !S.uid) return Promise.resolve();
   var obj = snapshot(), str = JSON.stringify(obj), h = hashOf(str);
   if(!force && h === lg(A.upHash, '')) return Promise.resolve();
@@ -181,6 +183,7 @@ setInterval(function(){ if(!document.hidden) syncUp(false); }, 90000);
 var rankSig = '', rankTimer = null;
 function rankData(name, guest){ return { name: name, xp: Math.min(xpNow(), 2000000), done: Math.min(doneNow(), 5000), streak: Math.min(streakNow(), 3660), guest: !!guest, updatedAt: FV.serverTimestamp() }; }
 function pushRank(){
+  if(window.KGCHK) return; /* 점검 모드: 순위표에 올리지 않음 */
   if(!db || !S.user) return;
   var guest = S.user.isAnonymous, name = guest ? lg(A.gname, '') : S.nick;
   if(!name || (S.member && S.banned)) return;
@@ -201,6 +204,7 @@ function loadRanks(force){
   }).catch(function(){ S.ranksErr = '순위표를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; fill('rank'); });
 }
 function guestRegister(name){
+  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
   name = String(name || '').trim();
   if(!NICK_RE.test(name)) return say('이름은 한글·영문·숫자 2~10자로 적어 주세요.');
   if(hasBad(name)) return say('그 이름은 쓸 수 없어요. 다른 이름을 적어 주세요.');
@@ -227,6 +231,7 @@ function guestRegister(name){
   .then(function(){ busy(false); });
 }
 function guestRemove(){
+  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
   if(!S.user || !S.user.isAnonymous) return;
   if(!confirm('순위표에서 내 이름을 내릴까요?')) return;
   var u = S.user.uid, g = lg(A.gname, '');
@@ -260,6 +265,7 @@ function errMsg(e){
 /* 선생님·관리자로 보일 수 있는 이름은 막는다(Nam 12-25, 관리자 계정은 이미 있음). 규칙에도 같은 막기가 있다. */
 var RESERVED = /(관리자|관리인|운영자|운영진|선생님|교사|admin|manager|teacher)/i;
 function signup(nick, pw, pw2){
+  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
   nick = String(nick || '').trim();
   if(!NICK_RE.test(nick)) return say('닉네임은 한글·영문·숫자 2~10자로 정해 주세요. 띄어쓰기와 기호는 쓸 수 없어요.');
   if(hasBad(nick)) return say('그 닉네임은 쓸 수 없어요. 다른 닉네임을 정해 주세요.');
@@ -287,6 +293,7 @@ function signup(nick, pw, pw2){
   .then(function(){ S.pending = null; busy(false); });
 }
 function login(nick, pw){
+  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
   nick = String(nick || '').trim();
   if(!nick || !pw) return say('닉네임과 비밀번호를 적어 주세요.');
   busy(true);
@@ -302,6 +309,7 @@ function clearLocal(){
   [A.owner, A.nick, A.upHash, A.member, A.rankHint].forEach(ld);
 }
 function logout(){
+  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
   if(!confirm('로그아웃할까요? 기록은 내 계정에 남아 있어서 다시 로그인하면 이어서 할 수 있어요.')) return;
   busy(true);
   syncUp(true).then(function(){ return auth.signOut(); }).then(function(){ clearLocal(); location.reload(); }).catch(function(e){ busy(false); say(errMsg(e)); });
@@ -315,6 +323,7 @@ function changePw(oldpw, pw, pw2){
   .then(function(){ say('비밀번호를 바꿨어요.', true); }).catch(function(e){ say(errMsg(e)); }).then(function(){ busy(false); });
 }
 function removeAccount(oldpw){
+  if(window.KGCHK) return say('점검 모드에서는 할 수 없어요. 맨 위 점검 버튼에서 ‘모두 열림’을 끄고 해 주세요.');
   var u = auth.currentUser; if(!u) return;
   if(!oldpw) return say('탈퇴하려면 지금 비밀번호를 적어 주세요.');
   if(!confirm('정말 탈퇴할까요? 내 기록과 순위표 기록, 닉네임이 모두 지워지고 되돌릴 수 없어요. 게시판 글은 먼저 직접 지워 주세요.')) return;
