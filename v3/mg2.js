@@ -522,7 +522,7 @@ function petHTML(){
     body = '<div class="m2-mission m2-disp">행운 쿠키가 나왔어요! <em>톡</em> 깨 봐요</div><button class="m2-cookie m2-wiggle" data-m2="crack" aria-label="행운 쿠키 깨기">' + COOKIE(false) + '</button>';
   } else {
     var q = p.qs[p.qi];
-    body = '<span class="m2-cookie" aria-hidden="true">' + COOKIE(true) + '</span><div class="m2-slip">' + e(p.fortune) + '</div>' +
+    body = '<span class="m2-cookie" aria-hidden="true">' + COOKIE(true) + '</span><div class="m2-slip"><span class="m2-sliplbl">오늘의 한마디</span>' + e(p.fortune) + '</div>' +
       '<div class="m2-qcard"><div class="m2-who">보너스 문제' + (p.qs.length > 1 ? " " + (p.qi + 1) + "/" + p.qs.length : "") + '</div><div class="m2-q">‘' + e(q.w) + '’의 ' + qLabel(S.ctx.topic) + qTopic(S.ctx.topic) + '?</div></div>' +
       '<div class="m2-opts">' + q.opts.map(function(o){ return '<button class="m2-opt' + (p.picked !== null ? (o === q.a ? " m2-right" : o === p.picked ? " m2-wrong" : "") : "") + '" data-m2="pq" data-v="' + e(o) + '"' + (p.picked !== null ? " disabled" : "") + '>' + e(o) + '</button>'; }).join("") + '</div>';
   }

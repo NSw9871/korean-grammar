@@ -323,3 +323,5 @@ html[data-calm] #mg2 .m2-pw.m2-joy{animation:none}
 .m2ico .k .m2-ckw img{width:100%!important;height:100%!important}
 /* 깬 쿠키 새 그림(12-26 밤, 가로로 넓음): 깬 뒤 칸만 넓힘 */
 span.m2-cookie{width:min(300px,88%);height:196px}
+/* 운세 카드 작은 제목(Nam 12-26 "제목 달기"): 쪽지 그림의 글과 다른 글임을 보여 줌 */
+#mg2 .m2-sliplbl{display:block;font-size:12px;font-weight:800;color:#d9577a;margin-bottom:4px;letter-spacing:.02em}

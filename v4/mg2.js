@@ -573,7 +573,7 @@ function petCrack(){
   }
   cookieReady().then(show); later(show, 700); /* 그림이 늦어도 0.7초 뒤에는 연다 */
 }
-function petMore(){ return '<div class="m2-slip">' + e(S.g.fortune) + '</div><div id="m2pq">' + petQ() + '</div>'; }
+function petMore(){ return '<div class="m2-slip"><span class="m2-sliplbl">오늘의 한마디</span>' + e(S.g.fortune) + '</div><div id="m2pq">' + petQ() + '</div>'; }
 function petNew(){
   var p = prof(), P = pool(), used = {}, qs = []; cookieReady();
   for(var i = 0; i < Math.max(1, p.petQ || p.d); i++) qs.push(makeQ(P, p.opt, p.trap, used));
