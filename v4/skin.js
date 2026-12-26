@@ -76,11 +76,13 @@ function bestOf(id){ var b = 0; for(var r = 1; r <= 3; r++) b = Math.max(b, num(
 
 /* ---------- 공통 조각 ---------- */
 var TAB_ICON = [6, 53, 8, 9, 41];
+/* 변경 기록 탭 그림(두루마리) */
+var LOGIC = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17V5a2 2 0 0 0-4 0v2h4M5 3h12a2 2 0 0 1 2 2v12M7 17h14v1a3 3 0 0 1-3 3H9a2 2 0 0 1-2-2zM11 8h4M11 12h4"/></svg>';
 function tabs(on){
   /* Nam 12-25 13:01: 위쪽 톱니바퀴 대신 아래 탭 끝에 '설정' */
-  var names = ['홈', '학습', '게임', '기록', '나', '설정'], to = ['home', 'map', 'games', 'record', 'me', 'settings'];
+  var names = ['홈', '학습', '게임', '기록', '나', '설정', '변경 기록'], to = ['home', 'map', 'games', 'record', 'me', 'settings', 'changes'];
   return '<nav class="sk-tabs" aria-label="아래 탭">' + names.map(function(n, i){
-    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + (i === 5 ? ' data-kgo-tab' : '') + '>' + (i === 5 ? GEAR : IC(TAB_ICON[i])) + '<span>' + n + '</span></a>';
+    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + (i === 5 ? ' data-kgo-tab' : '') + '>' + (i === 5 ? GEAR : i === 6 ? LOGIC : IC(TAB_ICON[i])) + '<span>' + n + '</span></a>';
   }).join('') + '</nav>';
 }
 function chip(icon, txt){ return '<span class="sk-card" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px">' + icon + txt + '</span>'; }
@@ -721,6 +723,7 @@ function view(){
   if(SK.page === 'games') return gamesView();
   if(SK.page === 'record') return recordView();
   if(SK.page === 'settings') return settingsView();
+  if(SK.page === 'changes') return '<div class="sk-ph sk-scr">' + (window.KGChanges ? KGChanges.html() : '') + tabs(6) + '</div>';
   var v = state.view, h;
   if(v === 'quest') h = questView();
   else if(v === 'map') h = mapView();
@@ -812,6 +815,7 @@ function skAct(a, el){
       SK.fromTab = false;
       if(to === 'me'){ SK.page = null; act('avatar-open'); return; }
       if(to === 'settings'){ SK.page = 'settings'; SK.fromTab = true; skDraw(); return; }
+      if(to === 'changes'){ SK.page = 'changes'; skDraw(); return; }
       if(to === 'games'){ SK.page = 'games'; SK.gctx = null; skDraw(); return; }
       if(to === 'record'){ SK.page = 'record'; skDraw(); return; }
       SK.page = null; state.sheet = null;

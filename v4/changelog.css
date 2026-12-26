@@ -1,0 +1,45 @@
+/* 변경 기록 탭 */
+#kcl,#kcl-ov{--cb:#fff;--ct:#1E2030;--cs:#5A5E70;--cl:#E1E4ED;--cp:var(--v4-pri,#5B5AE6);--cbg:var(--v4-bg,#F5F6FB);--cc:#EEF0F6;color:var(--ct);font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;line-height:1.5;text-align:left}
+html[data-theme="dark"] #kcl,html[data-theme="dark"] #kcl-ov{--cb:#20232F;--ct:#ECEDF5;--cs:#B4B8C9;--cl:#3A3F52;--cp:#A9A8FF;--cbg:#12141F;--cc:#2C3040}
+#kcl{padding:0 16px 24px}#kcl *,#kcl-ov *{box-sizing:border-box}
+#kcl button,#kcl-ov button{font:inherit;color:inherit;cursor:pointer}
+.kcl-head{display:flex;align-items:center;justify-content:space-between;padding-top:18px}
+.kcl-head h1{margin:0;font-size:24px;font-weight:900}
+#kcl .kcl-sort{min-height:40px;padding:0 14px;border:1.5px solid var(--cl);border-radius:99px;background:var(--cb);font-size:14px;font-weight:700}
+.kcl-sort::before{content:"⇅ "}
+#kcl p.kcl-sub{margin:2px 0 6px;font-size:13px;color:var(--cs)}
+.kcl-stick{position:sticky;top:0;z-index:5;margin:0 -16px;padding:8px 16px;background:var(--cbg)}
+#kcl-q{display:block;width:100%;height:44px;padding:0 14px;border:1.5px solid var(--cl);border-radius:14px;background:var(--cb);color:var(--ct);font:500 16px system-ui,sans-serif;-webkit-appearance:none;appearance:none}
+#kcl-q::placeholder{color:var(--cs);opacity:1}
+.kcl-chips{display:flex;gap:6px;margin:8px -16px 0;padding:0 16px;overflow-x:auto;scrollbar-width:none}.kcl-chips::-webkit-scrollbar{display:none}
+#kcl .kcl-chips button{flex:none;height:40px;padding:0 13px;border:1.5px solid var(--cl);border-radius:99px;background:var(--cb);font-size:13.5px;font-weight:700}
+#kcl .kcl-chips button[aria-pressed=true]{background:var(--ct);border-color:var(--ct);color:var(--cb)}
+#kcl h2.kcl-day{margin:18px 2px 8px;font-size:15px;font-weight:900}
+.kcl-list{display:flex;flex-direction:column;gap:8px}
+#kcl .kcl-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%;padding:13px 14px;border:1px solid var(--cl);border-radius:16px;background:var(--cb);text-align:left}
+#kcl .kcl-card b{font-size:15.5px;font-weight:800;line-height:1.42;overflow-wrap:anywhere}
+.kcl-sum{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:var(--cs);overflow-wrap:anywhere}
+.kcl-meta{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--cs)}
+.kcl-b{padding:3px 8px;border-radius:7px;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
+.kcl-n{margin-left:auto}
+#kcl code,#kcl-ov code{font:600 .9em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.kcl-empty{padding:48px 0;text-align:center;color:var(--cs)}.kcl-empty button{min-height:44px;margin-top:12px;padding:0 18px;border:0;border-radius:14px;background:var(--cc)}
+#kcl button:focus-visible,#kcl-q:focus-visible,#kcl-ov button:focus-visible,#kcl-ov a:focus-visible{outline:3px solid var(--cp);outline-offset:2px}
+html.kcl-lock{overflow:hidden}
+#kcl-ov{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,18,32,.5)}
+.kcl-sheet{display:flex;flex-direction:column;width:100%;max-width:480px;max-height:88dvh;border-radius:24px 24px 0 0;background:var(--cb);animation:kclUp .24s cubic-bezier(.2,.85,.25,1)}
+@keyframes kclUp{from{transform:translateY(40px);opacity:0}}
+.kcl-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 20px}
+#kcl-ov .kcl-top button{width:44px;height:44px;border:0;border-radius:50%;background:var(--cc);font-size:16px}
+.kcl-in{overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(28px + env(safe-area-inset-bottom));font-size:15px;overflow-wrap:anywhere}
+.kcl-in h2{margin:4px 0 8px;font-size:19px;font-weight:900;line-height:1.42}.kcl-in p{margin:0}
+.kcl-in h3{margin:20px 0 6px;font-size:13.5px;font-weight:800;color:var(--cp)}
+.kcl-in ul{margin:0;padding-left:18px;list-style:disc}.kcl-in li{margin:0 0 7px}
+.kcl-cs,.kcl-rest:not([hidden]){display:flex;flex-direction:column;gap:6px}
+.kcl-cs a{display:flex;gap:10px;align-items:baseline;min-height:44px;padding:10px 12px;border-radius:12px;background:var(--cc);color:var(--ct);text-decoration:none;font-size:13px}
+.kcl-cs a code{flex:none;color:var(--cp)}.kcl-cs a span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#kcl-ov .kcl-cs button{min-height:44px;border:1.5px solid var(--cl);border-radius:12px;background:none;font-weight:700;font-size:14px}
+#sk .sk-tabs{grid-template-columns:repeat(7,minmax(0,1fr));padding-left:2px;padding-right:2px}
+#sk .sk-tabs a span{font-size:11px;white-space:nowrap;letter-spacing:-.04em}
+@media (prefers-reduced-motion:reduce){.kcl-sheet{animation:none}}
+html[data-calm] .kcl-sheet{animation:none}
