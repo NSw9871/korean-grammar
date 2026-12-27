@@ -1186,9 +1186,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     if(shown === k) return; shown = k;
     if(calm()) return;
     try{ var itS = currentItem(); if(itS && (itS.type === 'dialog' || itS.type === 'write')) return; }catch(x){} /* 대화형(Nam 요청)·쓰기형(9회차 [12], 입력창 포커스와 겹침)은 밀려 들어오지 않음 */ /* Nam 09:14: 대화형은 옆에서 날아오지 않게 */
-    /* 4차 베타 v4.1: 옆에서 밀려오지 않고, 아래에서 부드럽게 떠오른다(fade+rise, 240ms) */
+    /* 4차 베타 v4.1: 옆에서 밀려오지 않고 부드럽게 나타난다. Nam 12-27: 다음 문제로 넘어갈 때 '계속하기' 진동과 함께 문제 본문이 아래 10px에서 떠오르던 translateY를 빼고 opacity 페이드만(200ms) — 움찔 내려가는 느낌 제거 */
     qbody().forEach(function(c, i){
-      anim(c, [{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, delay: Math.min(i, 3) * 28, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      anim(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: Math.min(i, 3) * 28, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
     });
   }
 
@@ -1387,7 +1387,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
   }, true);
 
 
-  /* 9. 12-25 Nam 영상 반영: 5문항마다 정리, 연속 정답 표시, 정답 카드 빛, 완벽 도장, 끝난 뒤 화면 */
+  /* 9. 12-25 Nam 영상 반영: 연속 정답 표시, 정답 카드 빛, 완벽 도장, 끝난 뒤 화면 (12-27: 5문항마다 중간 정리 → 회차를 다 푼 뒤 전체 정리로 이동) */
   function oneOv(){ return document.querySelector('.skx-ov'); }
   function drop(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
   /* 11회차 [1]: 덮개가 열려 있으면 키 입력이 뒤 화면(보기 고르기·엔터 넘기기)에 가지 않게, 창 맨 앞(캡처)에서 막음 */
@@ -1469,23 +1469,15 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     if(sents[0]) return cut(withQ(sents[0]), 90);
     return b || shortAns(it);
   }
-  function skipType(it){ return !it || it.type === 'dialog' || it.type === 'radio'; }
-
-  /* 9-1. 5문항마다 중간 정리 */
-  var recapKey = '';
-  function doRecap(){
-    var r = window.run; if(!r || window.last || !window.state || state.view !== 'quiz') return;
-    var k = key(); if(recapKey === k) return; recapKey = k;
-    if(r.i < 5 || r.i % 5 !== 0 || r.i >= r.len) return;
-    if(skipType(itemAt(r.i)) || skipType(itemAt(r.i - 1))) return;
-    var rows = [], ok = 0;
-    for(var j = r.i - 5; j < r.i; j++){
+  /* 9-1. 회차 전체 정리 — Nam 12-27: 5문항마다(5 / 6 문항) 중간에 끼어들던 정리를 없애고, 회차의 모든 문항을 끝까지 푼 뒤(한 판 끝 화면)에
+     0번~마지막 문항까지 한꺼번에 보여 준다. 6문항·10문항 회차 모두 r.len 개 행을 빠짐없이 만들고, 내용이 길면 .skx-ov 안에서 위아래로 스크롤해 본다. */
+  function recapList(r){
+    var rows = [], ok = 0, n = r ? (r.len || 0) : 0;
+    for(var j = 0; j < n; j++){
       var it = itemAt(j), hit = !!r.hits[j]; if(hit) ok++;
-      rows.push('<li class="skx-row ' + (hit ? 'ok' : 'no') + '" style="animation-delay:' + (0.15 + (j - r.i + 5) * 0.12).toFixed(2) + 's"><span class="skx-mk" aria-hidden="true">' + (hit ? '✓' : '✕') + '</span><span class="skx-tx">' + esc2(it ? keyLine(it) : '') + '</span><span class="skx-sr">' + (hit ? ' 맞힘' : ' 틀림') + '</span></li>');
+      rows.push('<li class="skx-row ' + (hit ? 'ok' : 'no') + '" style="animation-delay:' + (0.1 + j * 0.07).toFixed(2) + 's"><span class="skx-mk" aria-hidden="true">' + (hit ? '✓' : '✕') + '</span><span class="skx-tx">' + esc2(it ? keyLine(it) : '') + '</span><span class="skx-sr">' + (hit ? ' 맞힘' : ' 틀림') + '</span></li>');
     }
-    var title = ok === 5 ? '다섯 문항 모두 맞혔어요!' : ok >= 3 ? '잘하고 있어요!' : '조금만 더 힘내요!';
-    var ro = ovOpen('<p class="skx-kick">' + r.i + ' / ' + r.len + ' 문항</p><h2 class="skx-h">' + title + '</h2><p class="skx-sub">방금 푼 다섯 문항이에요 · ' + ok + '개 맞힘</p><ul class="skx-list">' + rows.join('') + '</ul>', null, '다섯 문항 정리');
-    if(ro){ var rg = ro.querySelector('.skx-go'); if(rg) rg.classList.add('grn'); sfxP('recap'); }
+    return { n: n, ok: ok, html: '<ul class="skx-list" aria-label="회차 전체 핵심 정리">' + rows.join('') + '</ul>' };
   }
 
   /* 9-2. 연속 정답에 따라 진행 막대 색 바꾸기 */
@@ -1584,8 +1576,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var secs = Math.max(0, Math.floor(((r.endedAt || Date.now()) - (r.startedAt || Date.now())) / 1000));
     var pct = Math.round(r.correct / Math.max(1, r.len) * 100);
     var line = r.review ? '틀린 문항을 다시 풀었어요.' : pct < 80 ? r.len + '문항을 끝까지 풀었어요. 80점이 넘으면 통과예요.' : secs < 120 ? '2분 안에 다 풀었어요. 아주 빨라요!' : r.len + '문항을 끝까지 풀었어요.';
-    var o = ovOpen('<div class="skx-hero"></div><h2 class="skx-h big">' + (r.review ? '복습 끝!' : pct === 100 ? '한 판 완벽!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + '</p>', function(){ resWait = false; try{ doResult(); }catch(e){} }, '한 판 끝');
-    if(o) resWait = true; /* 11회차 [2]: 덮개를 연 뒤에 기다림 표시 */
+    var rc = recapList(r); /* Nam 12-27: 회차 전체(6·10문항) 핵심 정리 — 중간에 끼어들지 않고 마지막 문제 뒤에 한 번에 */
+    var o = ovOpen('<div class="skx-hero sm"></div><p class="skx-kick">' + rc.n + '문항 핵심 정리</p><h2 class="skx-h big">' + (r.review ? '복습 끝!' : pct === 100 ? '한 판 완벽!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + ' · ' + rc.ok + '개 맞힘</p>' + rc.html, function(){ resWait = false; try{ doResult(); }catch(e){} }, rc.n + '문항 핵심 정리');
+    if(o){ resWait = true; var gb = o.querySelector('.skx-go'); if(gb) gb.textContent = '결과 보기'; } /* 11회차 [2]: 덮개를 연 뒤에 기다림 표시 */
     if(o && art){ art.removeAttribute('style'); art.className = 'skx-art'; Array.prototype.slice.call(art.children).forEach(function(ch){ if(ch.tagName === 'SPAN') drop(ch); }); o.querySelector('.skx-hero').appendChild(art); }
   }
   document.addEventListener('click', function(e){
@@ -1674,7 +1667,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */
     if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !b.hasAttribute('data-skvib')) buzz('tap');
   }, true);
-  /* Nam 12-25 12:17: 문제 아래 20초 타이머 (책 읽기형 40초). 대화형은 대사가 다 나온 뒤, 5문항 정리 같은 덮개가 닫힌 뒤에 시작.
+  /* Nam 12-25 12:17: 문제 아래 20초 타이머 (책 읽기형 40초). 대화형은 대사가 다 나온 뒤, 정리 덮개가 닫힌 뒤에 시작.
      정답을 확인하면 멈추고, 그 시간으로 index.html kgTimeGain()이 XP를 정함 */
   var TM = { k: '', t0: null, sec: null }, tmI = null, tmLbl = '';
   function tmLim(){ var it = null; try{ it = currentItem(); }catch(e){} return typeof window.kgTimeLimit === 'function' ? kgTimeLimit(it) : 20; }
@@ -1757,7 +1750,6 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     try{ doResult(); }catch(e){}
     try{ doStreakBar(); }catch(e){}
     try{ doGradeFx(); }catch(e){}
-    try{ doRecap(); }catch(e){}
     try{ if(window.state && state.view !== 'map') dropRings(); doRing(); }catch(e){}
     try{ doDialog(); }catch(e){}
     try{ doType(); }catch(e){}

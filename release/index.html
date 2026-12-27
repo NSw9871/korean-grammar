@@ -34,19 +34,19 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 @media (max-width:480px){html[data-sk][data-sk][data-sk][data-sk],html[data-sk][data-sk][data-sk][data-sk] body{background:#F5F6FB!important}html[data-sk][data-sk][data-sk][data-sk][data-theme="mint"],html[data-sk][data-sk][data-sk][data-sk][data-theme="mint"] body{background:#EAF7F2!important}html[data-sk][data-sk][data-sk][data-sk][data-theme="dark"],html[data-sk][data-sk][data-sk][data-sk][data-theme="dark"] body{background:#12141F!important}}
 </style>
 <title>국어 문법 — 품사·형태소·문장성분</title>
-<link rel="stylesheet" href="palette.css?v=1227rel4">
-<link rel="stylesheet" href="style.css?v=1227rel4">
-<script src="data/manifest.js?v=1227rel4"></script>
-<script src="data/mgpool.js?v=1227rel4"></script>
-<script src="data/mgpool2.js?v=1227rel4"></script>
-<script src="data/pos_multi.js?v=1227rel4"></script>
-<script src="data/relay_pos.js?v=1227rel4"></script>
+<link rel="stylesheet" href="palette.css?v=1227rel5">
+<link rel="stylesheet" href="style.css?v=1227rel5">
+<script src="data/manifest.js?v=1227rel5"></script>
+<script src="data/mgpool.js?v=1227rel5"></script>
+<script src="data/mgpool2.js?v=1227rel5"></script>
+<script src="data/pos_multi.js?v=1227rel5"></script>
+<script src="data/relay_pos.js?v=1227rel5"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="mg2.css?v=1227rel4">
-<script src="mg2.js?v=1227rel4"></script>
-<link rel="stylesheet" href="extras.css?v=1227rel4">
-<link rel="stylesheet" href="avatar-custom.css?v=1227rel4">
-<link rel="stylesheet" href="shop.css?v=1227rel4">
+<link rel="stylesheet" href="mg2.css?v=1227rel5">
+<script src="mg2.js?v=1227rel5"></script>
+<link rel="stylesheet" href="extras.css?v=1227rel5">
+<link rel="stylesheet" href="avatar-custom.css?v=1227rel5">
+<link rel="stylesheet" href="shop.css?v=1227rel5">
 <style id="kgav-page-css">
 /* 내 캐릭터 꾸미기 — 홈 카드 / 지도 칩 (avatar-custom.css 위에 덧붙임) */
 .kgav-homecard{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:10px 14px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
@@ -67,10 +67,10 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 .kgav-mapchip .kgav-homemini{flex:0 0 38px;width:38px;height:44px}
 .kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
 </style>
-<script src="extras.js?v=1227rel4"></script>
-<link rel="stylesheet" href="fx.css?v=1227rel4">
-<script src="fx.js?v=1227rel4"></script>
-<script src="order-drag.js?v=1227rel4"></script>
+<script src="extras.js?v=1227rel5"></script>
+<link rel="stylesheet" href="fx.css?v=1227rel5">
+<script src="fx.js?v=1227rel5"></script>
+<script src="order-drag.js?v=1227rel5"></script>
 <style>
 .matchwrap button[data-pair]{background:var(--pair-fill);color:var(--ink);opacity:1}
 .matchwrap .mleft[aria-pressed="true"]:not([data-pair]){background:#E9E7EF}
@@ -79,9 +79,9 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 .matchwrap .match-correct{color:#206743}
 .matchwrap .match-incorrect{color:#A53232}
 </style>
-<script src="dialog-stories.js?v=1227rel4"></script>
-<script src="quiz-examples.js?v=1227rel4"></script>
-<script src="quiz-order.js?v=1227rel4"></script>
+<script src="dialog-stories.js?v=1227rel5"></script>
+<script src="quiz-examples.js?v=1227rel5"></script>
+<script src="quiz-order.js?v=1227rel5"></script>
 <style id="kg-winter-art">
 .dlg-thread .dlg-row{align-items:flex-start;gap:9px}
 #dlgThread.dlg-single{height:auto;max-height:none;overflow:visible;padding:12px;margin-bottom:8px}
@@ -178,7 +178,7 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 <div id="app" data-level="1" data-topic="pos"><div class="wrap" id="screen"></div></div>
 <div id="sheetroot"></div>
 <div id="toastroot"></div>
-<script src="avatar-custom.js?v=1227rel4"></script>
+<script src="avatar-custom.js?v=1227rel5"></script>
 <script>
 /* ============================================================
    국어 문법 학습 앱 v2
@@ -720,7 +720,7 @@ function loadPack(level, topic, cb){
   if(LOADING[key]){ LOADING[key].push(cb); return; }
   LOADING[key] = [cb];
   var s = document.createElement("script");
-  s.src = "data/" + key + ".js?v=1227rel4";
+  s.src = "data/" + key + ".js?v=1227rel5";
   s.onload = function(){
     if(!window.KGV2_PACK || !window.KGV2_PACK[key]) window.KGV2_PACK = window.KGV2_PACK || {};
     PACKS[key] = (window.KGV2_PACK && window.KGV2_PACK[key]) || [];
@@ -2943,27 +2943,27 @@ window.__kg2 = {
   manifest: MF
 };
 </script>
-<link rel="stylesheet" href="pilot.css?v=1227rel4">
-<script src="vocab-pilot.js?v=1227rel4"></script>
-<script src="data/vocab-pilot.js?v=1227rel4"></script>
-<script src="data/vocab-bank.js?v=1227rel4"></script>
-<script src="vocab-integration.js?v=1227rel4"></script>
-<link rel="stylesheet" href="redesign.css?v=1227rel4">
-<script src="redesign.js?v=1227rel4"></script>
-<link rel="stylesheet" href="motion.css?v=1227rel4">
-<script src="motion.js?v=1227rel4"></script>
-<link rel="stylesheet" href="look.css?v=1227rel4">
-<script src="look.js?v=1227rel4"></script><script src="poses.js?v=1227rel4"></script>
-<link rel="stylesheet" href="skin.css?v=1227rel4">
-<script src="icons.js?v=1227rel4"></script>
-<script src="skin.js?v=1227rel4"></script>
-<script src="back.js?v=1227rel4"></script>
-<script src="shop.js?v=1227rel4"></script>
-<link rel="stylesheet" href="theme-dark.css?v=1227rel4">
-<link rel="stylesheet" href="online.css?v=1227rel4">
-<script src="firebase-config.js?v=1227rel4"></script>
-<script src="online.js?v=1227rel4"></script>
-<script src="duel.js?v=1227rel4"></script>
+<link rel="stylesheet" href="pilot.css?v=1227rel5">
+<script src="vocab-pilot.js?v=1227rel5"></script>
+<script src="data/vocab-pilot.js?v=1227rel5"></script>
+<script src="data/vocab-bank.js?v=1227rel5"></script>
+<script src="vocab-integration.js?v=1227rel5"></script>
+<link rel="stylesheet" href="redesign.css?v=1227rel5">
+<script src="redesign.js?v=1227rel5"></script>
+<link rel="stylesheet" href="motion.css?v=1227rel5">
+<script src="motion.js?v=1227rel5"></script>
+<link rel="stylesheet" href="look.css?v=1227rel5">
+<script src="look.js?v=1227rel5"></script><script src="poses.js?v=1227rel5"></script>
+<link rel="stylesheet" href="skin.css?v=1227rel5">
+<script src="icons.js?v=1227rel5"></script>
+<script src="skin.js?v=1227rel5"></script>
+<script src="back.js?v=1227rel5"></script>
+<script src="shop.js?v=1227rel5"></script>
+<link rel="stylesheet" href="theme-dark.css?v=1227rel5">
+<link rel="stylesheet" href="online.css?v=1227rel5">
+<script src="firebase-config.js?v=1227rel5"></script>
+<script src="online.js?v=1227rel5"></script>
+<script src="duel.js?v=1227rel5"></script>
 <script>kgInit();</script>
 </body>
 </html>

@@ -34,10 +34,10 @@ function vocabPool(){
 }
 function needVocab(){
   var jobs = [];
-  if(!window.KGV2_VOCAB_BANK) jobs.push(js('data/vocab-bank.js?v=1227rel4'));
-  if(!window.KGV2_VOCAB_PILOT) jobs.push(js('data/vocab-pilot.js?v=1227rel4').catch(function(){}));
-  if(!window.KGD_ORIGIN) jobs.push(js('duel-origin.js?v=1227rel4').catch(function(){}));
-  if(!window.KGD_NEAR) jobs.push(js('duel-near.js?v=1227rel4').catch(function(){}));
+  if(!window.KGV2_VOCAB_BANK) jobs.push(js('data/vocab-bank.js?v=1227rel5'));
+  if(!window.KGV2_VOCAB_PILOT) jobs.push(js('data/vocab-pilot.js?v=1227rel5').catch(function(){}));
+  if(!window.KGD_ORIGIN) jobs.push(js('duel-origin.js?v=1227rel5').catch(function(){}));
+  if(!window.KGD_NEAR) jobs.push(js('duel-near.js?v=1227rel5').catch(function(){}));
   return Promise.all(jobs);
 }
 /* 단계별로 고르고(낮은 단계부터) 쉬운 것에서 어려운 것 순서로 늘어놓는다 */
@@ -53,8 +53,8 @@ function tierPick(pool, n){
 function byTier(a){ return a.map(function(x, i){ return [x, i]; }).sort(function(p, q){ return ((p[0].tier || 2) - (q[0].tier || 2)) || (p[1] - q[1]); }).map(function(p){ return p[0]; }); }
 function needSpell(){
   var jobs = [];
-  if(!window.KGD_SPELL) jobs.push(js('duel-spell.js?v=1227rel4').catch(function(){}));
-  if(!window.KGD_SPELL2) jobs.push(js('duel-spell2.js?v=1227rel4').catch(function(){}));
+  if(!window.KGD_SPELL) jobs.push(js('duel-spell.js?v=1227rel5').catch(function(){}));
+  if(!window.KGD_SPELL2) jobs.push(js('duel-spell2.js?v=1227rel5').catch(function(){}));
   return Promise.all(jobs);
 }
 var IDIOM = /성어|속담|관용/;

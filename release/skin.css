@@ -147,9 +147,10 @@ html[data-calm] #sk .sk-ula{display:none}
 @media (prefers-reduced-motion:reduce){#sk .sk-ula{display:none}}
 #sk .sk-ph{overflow-x:clip}
 /* 12-25 Nam 영상 반영: 중간 정리·완료·기록 화면, 연속 정답 막대 색, 빛줄기, 도장 */
-.skx-ov{position:fixed;inset:0;z-index:90;background:rgba(246,245,255,.97);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto;animation:skx-fade .25s ease both;font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;color:#1E2030;letter-spacing:-.01em}
+.skx-ov{position:fixed;inset:0;z-index:90;background:rgba(246,245,255,.97);display:flex;align-items:flex-start;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;animation:skx-fade .25s ease both;font-family:"KG Old Hangul","Noto Sans KR",system-ui,sans-serif;color:#1E2030;letter-spacing:-.01em}
 .skx-ov h2,.skx-ov p,.skx-ov ul{margin:0}
-.skx-pan{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;animation:skx-rise .35s cubic-bezier(.2,.9,.3,1.1) both}
+/* Nam 12-27: 정리 내용이 길어지면(10문항·줄바꿈) .skx-ov가 위아래로 스크롤된다. 위아래 가운데 정렬(align-items:center)은 내용이 화면보다 길 때 윗부분이 잘려 스크롤로도 닿지 않으므로, margin:auto로 짧을 때만 가운데 두고 길 때는 맨 위부터 보이게 한다 */
+.skx-pan{width:100%;max-width:420px;margin:auto 0;padding-bottom:2px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;animation:skx-rise .35s cubic-bezier(.2,.9,.3,1.1) both}
 .skx-go{width:100%;margin-top:18px;display:flex;align-items:center;justify-content:center;height:56px;border-radius:18px;border:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer;background:#6B5BEF;color:#fff;box-shadow:0 4px 0 #4F3FD0}
 .skx-go:active{transform:translateY(3px);box-shadow:0 1px 0 #4F3FD0}
 .skx-go:focus-visible{outline:3px solid #1E2030;outline-offset:3px}
@@ -169,6 +170,9 @@ html[data-calm] #sk .sk-ula{display:none}
 .skx-art{width:180px;height:180px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .skx-art>*{max-width:100%;max-height:100%}
 .skx-art img,.skx-art svg{width:180px!important;height:180px!important;object-fit:cover}
+.skx-hero.sm{width:154px;height:154px;margin-bottom:2px}
+.skx-hero.sm .skx-art{width:146px;height:146px}
+.skx-hero.sm .skx-art img,.skx-hero.sm .skx-art svg{width:146px!important;height:146px!important}
 .skx-art span[style*="FFC531"]{display:none}
 .skx-pg{width:100%;background:#fff;border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(30,32,48,.05),0 6px 16px rgba(30,32,48,.06);margin-top:8px}
 .skx-pgh{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#5F6378;margin-bottom:10px}
@@ -333,8 +337,9 @@ html[data-sk],html[data-sk] body{background:#E9ECF5!important}
 /* 현재 단계 숨쉬는 고리(지도) */
 #sk .sk-mapwrap span[style*="sk-halo"]{box-shadow:0 0 0 0 rgba(91,90,230,.30);animation:v4breath 2.2s ease-in-out infinite!important}
 
-@keyframes v4screen{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes v4rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* Nam 12-27: 화면 전환 때 .sk-ph에 transform(translateY 8px)을 걸면 그 안의 position:fixed(하단 6탭·내 위치 버튼)가 화면(뷰포트)이 아닌 .sk-ph 끝을 기준으로 배치돼 화면 아래로 내려갔다가 끝나면 튀어 오른다 — 전환은 opacity 페이드만 하고, 카드도 10px 내려앉았다 올라오지 않게 한다 */
+@keyframes v4screen{from{opacity:0}to{opacity:1}}
+@keyframes v4rise{from{opacity:0}to{opacity:1}}
 @keyframes v4up{from{opacity:.45;transform:translate(-50%,30px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes v4pop{0%{transform:scale(.94)}55%{transform:scale(1.035)}100%{transform:scale(1)}}
 @keyframes v4shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
