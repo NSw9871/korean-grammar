@@ -49,10 +49,10 @@
   var css = document.createElement('style');
   css.textContent = '#sk [data-act="toggle-allopen"],#screen [data-act="toggle-allopen"]{display:none!important}' +
     '#kgc-top{position:sticky;top:0;z-index:31;box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;background:#fff;border-bottom:2px solid #22303c}#kgc-top[hidden]{display:none}' +
-    '#kgc-top>div{display:flex;gap:6px;padding:7px 10px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}#kgc-top>div::-webkit-scrollbar{display:none}#kgc-top button,#kgc-top input{box-sizing:border-box;flex:none;height:40px;padding:0 12px;border-radius:12px;font:700 13px/1 system-ui,sans-serif;white-space:nowrap}' +
-    '#kgc-top button{border:1.5px solid #22303c;background:#fff;color:#22303c;cursor:pointer}#kgc-top button.on{background:#22303c;color:#FFD24A}#kgc-top button.dan{border-color:#C9383D;color:#B42C31}' +
+    '#kgc-top>div{display:flex;gap:6px;padding:7px 10px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}#kgc-top>div::-webkit-scrollbar{display:none}#kgc-top button,#kgc-top a,#kgc-top input{box-sizing:border-box;flex:none;height:40px;padding:0 12px;border-radius:12px;font:700 13px/1 system-ui,sans-serif;white-space:nowrap}' +
+    '#kgc-top button,#kgc-top a{border:1.5px solid #22303c;background:#fff;color:#22303c;cursor:pointer}#kgc-top a{display:inline-flex;align-items:center;text-decoration:none}#kgc-top button.on{background:#22303c;color:#FFD24A}#kgc-top button.dan{border-color:#C9383D;color:#B42C31}' +
     '#kgc-top input{width:92px;padding:0 6px;border:1.5px solid #8b92a0;background:#fff;color:#1d2430;font-size:16px;text-align:center}' +
-    'html[data-theme="dark"] #kgc-top{background:#20232F;border-color:#8B8FA6}html[data-theme="dark"] #kgc-top button:not(.on):not(.dan){background:#2C3040;color:#ECEDF5;border-color:#8B8FA6}html[data-theme="dark"] #kgc-top button.dan{background:#2C3040;color:#FF9EA1}html[data-theme="dark"] #kgc-top button.on{background:#FFD24A;color:#22303c}' +
+    'html[data-theme="dark"] #kgc-top{background:#20232F;border-color:#8B8FA6}html[data-theme="dark"] #kgc-top button:not(.on):not(.dan),html[data-theme="dark"] #kgc-top a{background:#2C3040;color:#ECEDF5;border-color:#8B8FA6}html[data-theme="dark"] #kgc-top button.dan{background:#2C3040;color:#FF9EA1}html[data-theme="dark"] #kgc-top button.on{background:#FFD24A;color:#22303c}' +
     '.kgc-btn{font:700 13px/1 system-ui,sans-serif;border:1.5px solid #22303c;border-radius:99px;padding:7px 12px;background:#fff;color:#22303c;cursor:pointer}' +
     '.kgc-btn.on{background:#22303c;color:#FFD24A}' +
     '#kgc-ov{position:fixed;inset:0;z-index:60;background:rgba(15,20,30,.45);display:flex;align-items:flex-end;justify-content:center}' +
@@ -62,11 +62,15 @@
     '#kgc-ov .kgc-sheet{max-height:88dvh;overflow-y:auto;box-sizing:border-box}#kgc-ov .kgc-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eef0f4}' +
     '#kgc-ov .kgc-row span{flex:1}#kgc-ov .kgc-row small{display:block;color:#6b7280;font-size:12.5px}' +
     '#kgc-ov button{font:700 14px/1 system-ui,sans-serif;border:0;border-radius:12px;min-height:40px;white-space:nowrap;padding:10px 14px;background:#eef0f6;color:#22303c;cursor:pointer}' +
-    '#kgc-ov button.pri{background:#22303c;color:#FFD24A}#kgc-ov button.dan{background:#FDECEC;color:#C9383D}' +
+    '#kgc-ov button.pri,#kgc-ov a.kgc-link.pri{background:#22303c;color:#FFD24A}#kgc-ov button.dan{background:#FDECEC;color:#C9383D}' +
+    '#kgc-ov a.kgc-link{display:inline-flex;align-items:center;justify-content:center;font:700 14px/1 system-ui,sans-serif;border:0;border-radius:12px;min-height:40px;white-space:nowrap;padding:10px 14px;background:#eef0f6;color:#22303c;text-decoration:none;cursor:pointer}' +
+    '#kgc-ov .kgc-links{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}' +
     '#kgc-ov input{font:15px system-ui,sans-serif;width:7.5em;border:1.5px solid #d6d9e0;border-radius:10px;padding:8px}';
   document.head.appendChild(css);
 
   var RESET = CHK ? '점검 기록 비우기' : '기록 지우기';
+  var FEEDBACK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1rIhW2rMC2Xz8wJFP3uTfKsvQTWPwGL3QK_9qXuwbmTM/edit';
+  var FEEDBACK_FORM_RES_URL = 'https://docs.google.com/forms/d/1UO0uqYKS3NT-ixaiIlTVcS0HsvBvhlC0WjrjerQymyQ/edit#responses';
   /* 막대와 점검 창이 같이 쓰는 동작 */
   function doit(a, inputId){
     var u = location.pathname;
@@ -90,7 +94,7 @@
       if(!show) return;
       top = document.createElement('div'); top.id = 'kgc-top'; top.setAttribute('role', 'group'); top.setAttribute('aria-label', '점검 버튼');
       top.innerHTML = '<div><button type="button" data-kgc="open" aria-pressed="' + CHK + '" class="' + (CHK ? 'on' : '') + '">' + (CHK ? '모두 열림 · 끄기' : '모두 열기') + '</button><button type="button" data-kgc="heart">하트 채우기</button><button type="button" data-kgc="sheet" aria-haspopup="dialog">점검용 · 더 보기</button>' +
-        '<input id="kgc-id2" inputmode="numeric" placeholder="단계 번호" aria-label="바로 열 단계 번호"><button type="button" data-kgc="go">열기</button><button type="button" data-kgc="old">' + (skin0() ? '새 디자인' : '예전 디자인') + '</button><button type="button" data-kgc="reset" class="dan">' + RESET + '</button></div>';
+        '<input id="kgc-id2" inputmode="numeric" placeholder="단계 번호" aria-label="바로 열 단계 번호"><button type="button" data-kgc="go">열기</button><button type="button" data-kgc="old">' + (skin0() ? '새 디자인' : '예전 디자인') + '</button><a href="' + FEEDBACK_SHEET_URL + '" target="_blank" rel="noopener noreferrer" aria-label="배포용 의견 보기 비공개 시트 새 탭 열기">💬 배포용 의견 보기</a><button type="button" data-kgc="reset" class="dan">' + RESET + '</button></div>';
       top.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-kgc]'); if(b) doit(b.getAttribute('data-kgc'), 'kgc-id2'); });
       top.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' && ev.target.id === 'kgc-id2') doit('go', 'kgc-id2'); });
       document.body.insertBefore(top, document.body.firstChild);
@@ -107,6 +111,7 @@
       (on() ? '<div class="kgc-row"><span>다이아 500개 받기<small>상점을 점검할 때 써요. 점검 모드에서만 남아요</small></span><button type="button" data-kgc="dia">받기</button></div>' : '') +
       '<div class="kgc-row"><span>단계 바로 열기<small>단계 번호를 넣으면 그 단계로 가요</small></span><input id="kgc-id" inputmode="numeric" placeholder="예: 1191"><button type="button" data-kgc="go">열기</button></div>' +
       '<div class="kgc-row"><span>예전 디자인으로 보기<small>점검 모드가 켜진 채로 예전 모습을 열어요</small></span><button type="button" data-kgc="old">보기</button></div>' +
+      '<div class="kgc-row"><span>배포용 의견 확인<small>비공개(본인 Google 계정 전용) · 학생용 배포판에는 없어요</small></span><div class="kgc-links"><a class="kgc-link pri" href="' + FEEDBACK_SHEET_URL + '" target="_blank" rel="noopener noreferrer" aria-label="배포용 의견 보기 비공개 시트 새 탭 열기">💬 배포용 의견 보기</a><a class="kgc-link" href="' + FEEDBACK_FORM_RES_URL + '" target="_blank" rel="noopener noreferrer" aria-label="구글 폼 응답 화면 새 탭 열기">📋 폼 응답 보기</a></div></div>' +
       '<div class="kgc-row"><span>' + (CHK ? RESET + '<small>점검하면서 생긴 기록만 지워요. 원래 기록은 그대로예요' : '4차 베타 기록 지우기<small>이 기기의 4차 베타 점수와 진행 상황만 지워요') + '</small></span><button type="button" data-kgc="reset" class="dan">' + (CHK ? '비우기' : '지우기') + '</button></div>' +
       '<div style="text-align:right;padding-top:10px"><button type="button" data-kgc="close">닫기</button></div></div>';
     o.addEventListener('click', function(ev){
