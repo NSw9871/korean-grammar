@@ -353,3 +353,17 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 
 /* Nam 12-27: 같은 화면을 다시 그릴 때 등장 애니메이션 재생 금지(홈 깜빡임 방지) */
 #sk[data-noanim] .sk-ph.sk-scr,#sk[data-noanim] .sk-scr,#sk[data-noanim] .sk-scr .sk-card,#sk[data-noanim] .sk-rt{animation:none!important}
+
+/* Nam 12-27: 통합 길(기본~최고급) 수준 표지판·빠른 이동 칩·내 위치 화살표 */
+#sk .sk-lvsign{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:40px;padding:0 20px;border-radius:999px;color:#fff;font-weight:900;font-size:15px;letter-spacing:.02em;box-shadow:0 4px 0 rgba(0,0,0,.12);white-space:nowrap;z-index:2}
+#sk .sk-lvsign i{display:block;width:8px;height:8px;border-radius:50%;background:#FFC531}
+#sk .sk-lvsign.sk-lock{color:#4B4F63;box-shadow:none}
+#sk .sk-lvsign.sk-lock i{background:#8E93A8}
+#sk .sk-lvsign .sk-lvs-lock{font-size:13px;font-weight:400}
+#sk .sk-lvjump{position:relative;display:flex;gap:6px;padding:10px 18px 0;z-index:3}
+#sk .sk-lvjump button{flex:1;height:36px;border-radius:12px;border:2px solid #E3E0F7;background:#fff;color:#4B3BC9;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+#sk .sk-lvjump button.on{background:#6B5BEF;border-color:#6B5BEF;color:#fff}
+#sk .sk-lvjump button[disabled]{opacity:.4}
+#sk .sk-mypos{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:19;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 18px;border:0;border-radius:999px;background:#6B5BEF;color:#fff;font:inherit;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(75,59,201,.35);cursor:pointer}
+#sk .sk-mypos[hidden]{display:none}
+#sk .sk-mypos-a{font-size:16px;line-height:1}
