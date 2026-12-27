@@ -801,6 +801,16 @@ function xExpand(r){
 function realDraw(){
   if(xT){ clearTimeout(xT); xT = null; }
   mount();
+  if(!SK._lvApplied){
+    SK._lvApplied = true;
+    try{
+      if(typeof window.__applyLastViewOnce === 'function') window.__applyLastViewOnce();
+      if(window.__kgRestoreSkPage && !SK.page){
+        SK.page = window.__kgRestoreSkPage;
+        window.__kgRestoreSkPage = null;
+      }
+    }catch(e){}
+  }
   var prev = SK.last, k = pageKey(), y = window.scrollY || 0;
   try{ if(lastView === 'map' && state.view !== 'map') mapScrollY = y; lastView = state.view; }catch(e){}
   if(!root.hasAttribute('data-sk')){
@@ -819,6 +829,7 @@ function realDraw(){
   try{ if(k === prev) box.setAttribute('data-noanim', ''); else box.removeAttribute('data-noanim'); }catch(e){}
   box.innerHTML = view();
   SK.last = k;
+  try{ if(typeof window.__saveLastView === 'function') window.__saveLastView(SK.page); }catch(e){}
   if(SK.xrect){ var xr0 = SK.xrect; SK.xrect = null; try{ xExpand(xr0); }catch(e){} }
   if(k !== prev){
     if(state.view === 'map' && !SK.page) scrollToNow(prev);
