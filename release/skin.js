@@ -755,7 +755,32 @@ function skOff(){
   if(root.hasAttribute('data-sk')){ root.removeAttribute('data-sk'); box.innerHTML = ''; SK.last = ''; }
 }
 function skDraw(){ if(useSkin()) realDraw(); else { try{ window.render(); }catch(e){} } }
+/* Nam 12-27: 홈 과목 카드 → 학습 길 전환 — 누른 카드의 좌표(getBoundingClientRect)에서 새 화면이 펼쳐져 나오게 clip-path로 키운다.
+   transform/clip-path만 0.32초 동안 움직여 60fps에 가볍고, 움직임 줄이기(data-calm·prefers-reduced-motion)면 그냥 화면을 보여 준다. 뒤로 가기·다른 화면 전환 때는 realDraw가 타이머를 정리하고 새 DOM으로 바뀐다. */
+var xT = null;
+function xExpand(r){
+  if(!r || calm()) return;
+  try{ if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; }catch(e){}
+  var ph = box.querySelector('.sk-ph'); if(!ph || !ph.style || !ph.getBoundingClientRect) return;
+  var b = ph.getBoundingClientRect(); if(b.width <= 0 || b.height <= 0) return;
+  var top = Math.max(0, Math.round(r.t - b.top)), left = Math.max(0, Math.round(r.l - b.left));
+  var right = Math.max(0, Math.round(b.right - r.r)), bottom = Math.max(0, Math.round(b.bottom - r.b));
+  if(top + bottom >= b.height - 8 || left + right >= b.width - 8) return;
+  try{
+    box.setAttribute('data-noanim', '');
+    ph.style.transition = 'none';
+    ph.style.clipPath = 'inset(' + top + 'px ' + right + 'px ' + bottom + 'px ' + left + 'px round 22px)';
+    ph.style.webkitClipPath = ph.style.clipPath;
+    void ph.offsetWidth;
+    ph.style.transition = 'clip-path .32s cubic-bezier(.2,.8,.2,1), -webkit-clip-path .32s cubic-bezier(.2,.8,.2,1)';
+    ph.style.clipPath = 'inset(0px 0px 0px 0px round 0px)';
+    ph.style.webkitClipPath = ph.style.clipPath;
+    if(xT) clearTimeout(xT);
+    xT = setTimeout(function(){ xT = null; try{ ph.style.clipPath = ''; ph.style.webkitClipPath = ''; ph.style.transition = ''; }catch(e){} }, 360);
+  }catch(e){}
+}
 function realDraw(){
+  if(xT){ clearTimeout(xT); xT = null; }
   mount();
   var prev = SK.last, k = pageKey(), y = window.scrollY || 0;
   try{ if(lastView === 'map' && state.view !== 'map') mapScrollY = y; lastView = state.view; }catch(e){}
@@ -775,6 +800,7 @@ function realDraw(){
   try{ if(k === prev) box.setAttribute('data-noanim', ''); else box.removeAttribute('data-noanim'); }catch(e){}
   box.innerHTML = view();
   SK.last = k;
+  if(SK.xrect){ var xr0 = SK.xrect; SK.xrect = null; try{ xExpand(xr0); }catch(e){} }
   if(k !== prev){
     if(state.view === 'map' && !SK.page) scrollToNow(prev);
     else try{ window.scrollTo(0, 0); }catch(e){}
@@ -838,6 +864,8 @@ function skAct(a, el){
     case 'topic':
       var c = el.getAttribute('data-c');
       if(!stagesOf(state.level, c).length && !courseSeq(c).length){ sktoast('이 과목은 아직 준비 중이에요'); return; }
+      /* Nam 12-27: 홈 과목 카드에서 들어가면 그 카드 자리에서 학습 길이 펼쳐지게 카드 좌표를 기억해 둔다 */
+      try{ if(SK.last === 'v:home' && !SK.page && state.view === 'home' && el.getBoundingClientRect){ var txr = el.getBoundingClientRect(); SK.xrect = { l: txr.left, t: txr.top, r: txr.right, b: txr.bottom }; } }catch(e){}
       topicGo(c); return;
     case 'topic-sheet': SK.sheet = 'topic'; skDraw(); return;
     case 'shop-char': try{ KGShop.open('char'); }catch(e){} return;
@@ -1600,12 +1628,18 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     $$('#sk [data-skvib]').forEach(function(b){ var on = b === v, i = +b.getAttribute('data-vi'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); var bi = b.querySelector('i'); if(bi) bi.style.background = i <= vi ? '#6B5BEF' : '#D9DBE6'; });
     try{ if(vibOn() && navigator.vibrate) navigator.vibrate(+lv); }catch(x){} /* 고른 길이로 한 번 */
   }, true);
-  /* Nam 12-26: 진동이 빠지던 곳(홈·대화형 다음 대사·O/X 고르기·계속하기·결과 화면) — 다른 처리기가 화면을 먼저 다시 그리거나 전파를 막아서 놓쳤음. 창(window) 맨 앞 단계에서 받음 */
+  /* Nam 12-26: 진동이 빠지던 곳(홈·대화형 다음 대사·O/X 고르기·계속하기·결과 화면) — 다른 처리기가 화면을 먼저 다시 그리거나 전파를 막아서 놓쳤음. 창(window) 맨 앞 단계에서 받음
+     Nam 12-27: 홈 화면 모든 버튼(히어로·수준·과목 카드·다이아·퀘스트) + 학습 길 모든 버튼(과목 고르기·단계 노드·미니게임 자리·퀘스트·탭) + 하단 6개 탭(홈·학습·게임·기록·나·설정)을 셀렉터로 명시해 누락 없이 받는다.
+     처리기는 이 하나뿐이라 겹쳐 눌려도 한 번만 울리고, 진동 설정(vib)을 끄면 buzz가 아무것도 하지 않으며, navigator.vibrate가 없는 기기(iOS Safari·데스크톱)에서는 조용히 넘어간다. */
+  var TAPSEL = '#sk button,#sk [role="button"],#sk .sk-tabs a,#sk [data-sk="tab"],' +
+    '#sk [data-sk="stage"],#sk [data-sk="lv"],#sk [data-sk="topic"],#sk [data-sk="shop-char"],#sk [data-act="winter-quest-open"],' +
+    '#sk [data-sk="topic-sheet"],#sk [data-sk="page"],#sk [data-sk="page-close"],#sk [data-act="open-stage"],#sk [data-act="mg2-open"],#sk [data-sk="mg-lock"],#sk [data-sk="mg"],#sk [data-sk="g-lv"],#sk [data-sk="g-tp"],' +
+    '.skx-go,.skx-ov button';
   window.addEventListener('click', function(e){
     if(!on() || !e.target || !e.target.closest) return;
     var c = e.target.closest('#sk [data-act="ocard"],#sk [data-act="oplace"],#sk [data-act="chip"],#sk [data-act="slot"],#sk [data-act="mleft"],#sk [data-act="mright"]');
     if(c){ if(!c.disabled && c.getAttribute('aria-disabled') !== 'true'){ buzz('card'); sfxP('place'); } return; }
-    var b = e.target.closest('#sk button,#sk [role="button"],.skx-go,.skx-ov button');
+    var b = e.target.closest(TAPSEL);
     if(b && b.__skGo) return; /* 계속하기는 움직임 뒤에 한 번 더 눌러지므로 두 번 울리지 않게 */
     if(b && b.matches('[data-sk="sel"]')){ try{ var ci = currentItem(); if(ci && ci.type === 'dialog') return; }catch(x){} } /* 대화형 보기는 바로 채점되므로 채점 진동만 */
     if(b && b.matches('[data-act="answer"],[data-act="ox"],[data-act="blank-check"],[data-act="order-check"],[data-act="match-check"],[data-act="write-check"],[data-sk="scheck"]')) return; /* 15회차 [3]: 채점 버튼은 채점 진동만 */

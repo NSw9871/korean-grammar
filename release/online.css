@@ -111,3 +111,8 @@ html.kgo-lock{overflow:hidden}
 .kgd-gain{ text-align:center; font-weight:900; font-size:18px; color:#0B7A51; margin:10px 0 0; }
 .kgd-sent{font-size:16px;line-height:1.6;margin:6px 0 0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.04)}
 .kgd-sent u{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;font-weight:800}
+
+/* Nam 12-27: 게임 탭 — 친구 대결 카드와 미니게임 구역 사이를 넉넉히 띄운다(skin.css의 #sk p{margin:0}을 이기도록 #sk 포함) */
+#sk .kgd-games{ padding-bottom: 4px; }
+#sk .kgd-games .kgd-gh{ margin: 4px 2px 8px; }
+#sk .kgd-games .kgd-gh2{ margin: 30px 2px 0; padding-top: 2px; border-top: 1px solid #ECEDF3; }
