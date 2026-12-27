@@ -771,6 +771,8 @@ function realDraw(){
   if(!had && ae && box.contains(ae)) SK.opener = focusSel(ae);
   var foc = ae && ae.hasAttribute && ae.hasAttribute('data-write-input');
   var caret = foc ? document.activeElement.selectionStart : null;
+  /* Nam 12-27: 같은 화면을 다시 그릴 때는 등장 애니메이션(v4screen·v4rise)을 다시 틀지 않는다 — 부팅 중 여러 번 다시 그려도 깜빡이지 않게 */
+  try{ if(k === prev) box.setAttribute('data-noanim', ''); else box.removeAttribute('data-noanim'); }catch(e){}
   box.innerHTML = view();
   SK.last = k;
   if(k !== prev){

@@ -136,7 +136,6 @@ function doneNow(){ var n = 0; try{ (MF.stages || []).forEach(function(s){ if(ti
 function streakNow(){ try{ return streakDays() | 0; }catch(e){ return 0; } }
 
 function syncDown(uid){
-  if(window.KGCHK) return Promise.resolve();
   var ref = db.doc('users/' + uid + '/data/' + C.prog);
   return ref.get().then(function(snap){
     if(!snap.exists){ ls(A.owner, uid); return syncUp(true); }

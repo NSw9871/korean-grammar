@@ -9,4 +9,4 @@ window.KG_FIREBASE_CONFIG = {
   appId: "1:438515793250:web:6ea3308e75e6797542003b"
 };
 
-window.KG_NS = '_v4';  /* 순위표·게시판·기록 칸 이름 (계정은 배포판과 같이 씀) */
+window.KG_NS = '_rel1';  /* 유저 배포판(2026-12-27): 순위표·손님 이름·게시판·대결·기록을 새 칸 _rel1로 따로 씀 (계정 nicks·users·bans·blocks는 같이 씀) */
