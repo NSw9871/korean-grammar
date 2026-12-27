@@ -450,7 +450,7 @@ function quizView(){
     });
     var np = Object.keys(d4.map).filter(function(k){ return d4.map[k] !== undefined; }).length, allp = np === it.pairs.length;
     var tg = it.tag && /↔/.test(it.tag) ? it.tag.split('↔') : null;
-    h += bubble(it.q) + '<div style="display:flex;justify-content:space-between;padding:18px 22px 0" class="sk-lbl"><span>' + (tg ? E(tg[0].trim()) : '왼쪽') + '</span><span>' + (tg ? E(tg[1].trim()) : '오른쪽') + '</span></div>';
+    h += bubble(it.q) + (it.sent ? card('<p style="font-size:15px;line-height:1.75;color:#3A3D50">' + it.sent.map(Rt).join('<br>') + '</p>', 'padding:14px 18px') : '') + '<div style="display:flex;justify-content:space-between;padding:18px 22px 0" class="sk-lbl"><span>' + (tg ? E(tg[0].trim()) : '왼쪽') + '</span><span>' + (tg ? E(tg[1].trim()) : '오른쪽') + '</span></div>';
     h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 18px 0">' + cells + '</div>';
     if(last && !last.correct) h += card('<p class="sk-lbl">정답</p><p style="font-size:15px;font-weight:700;margin-top:4px;line-height:1.6">' + it.pairs.map(function(p){ return E(plain(p[0])) + ' → ' + E(p[1]); }).join('<br>') + '</p>', 'padding:14px 18px');
     if(!last) h += '<div style="margin:18px 18px 0;display:flex;align-items:center;gap:10px;background:' + (np ? '#EBF9F3' : '#F4F2FF') + ';color:' + (np ? '#0B7A51' : '#4B3BC9') + ';border-radius:16px;padding:12px 14px;font-size:14px;font-weight:700">' + (np ? IC(57) + np + '쌍 이었어요 · ' + (it.pairs.length - np) + '쌍 남음' : '왼쪽과 오른쪽을 하나씩 눌러 이어 보세요. 다른 짝을 누르면 다시 이어져요.') + '</div>';
@@ -458,7 +458,7 @@ function quizView(){
   }
   else if(tp === 'stack'){
     var d5 = run.draft;
-    h += bubble(BUB.stack);
+    h += bubble(BUB.stack) + (it.sent ? card('<p style="font-size:15px;line-height:1.75;color:#3A3D50">' + it.sent.map(Rt).join('<br>') + '</p>', 'padding:14px 18px') : '');
     if(last){
       var cn = d5.results.filter(function(r){ return r.ok; }).length;
       h += card('<p style="font-size:16px;font-weight:900">' + cn + ' / ' + d5.cards.length + ' 정답</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' + d5.results.map(function(r){
