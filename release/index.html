@@ -67,7 +67,7 @@ html[data-still] #sk *,html[data-still] #app *{animation-delay:-2.4s!important}
 .kgav-mapchip .kgav-homemini{flex:0 0 38px;width:38px;height:44px}
 .kgav-mapchip:focus-visible{outline:3px solid var(--u-main);outline-offset:2px}
 </style>
-<script src="extras.js?v=1228rel7"></script>
+<script src="extras.js?v=1229rel2"></script>
 <link rel="stylesheet" href="fx.css?v=1228rel7">
 <script src="fx.js?v=1228rel7"></script>
 <script src="order-drag.js?v=1228rel7"></script>
@@ -859,7 +859,7 @@ function render(){
   }
   else {
     var sec = state.view === "map" && !(state.level === 1 && state.topic === "pos") ? document.getElementById("sec-" + state.level + "-" + state.topic) : null;
-    try{ if(sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }catch(e){ try{ window.scrollTo(0, 0); }catch(e2){} }
+    try{ window.scrollTo(0, 0); }catch(e){}
   }
   keepScroll = false;
 }
@@ -2705,7 +2705,7 @@ function doAction(act, t){
   if(act === "winter-quest-open"){
     kqFrom = state.view; kqMapY = window.scrollY || 0;
     state.view = "quest"; state.sheet = null; keepScroll = false; render();
-    var heading = document.getElementById("kq-heading"); if(heading) heading.focus();
+    var heading = document.getElementById("kq-heading"); if(heading) heading.focus({preventScroll:true});
     return;
   }
   if(act === "winter-quest-close"){
@@ -2780,6 +2780,15 @@ function doAction(act, t){
   if(act === "retry-round"){ if(run){ startRun(run.stageId, run.round); } return; }
   if(act === "quit"){
     if(run) finishRun("quit"); return;
+  }
+  if(act === "quit-home"){
+    if(run && !window.confirm("진행 중인 퀴즈를 멈추고 홈 화면으로 돌아갈까요?")) return;
+    try{ if(typeof runTimer !== "undefined" && runTimer){ clearInterval(runTimer); runTimer = null; } }catch(e){}
+    try{ if(window.AudioCtx && typeof window.AudioCtx.suspend === "function") window.AudioCtx.suspend(); }catch(e){}
+    run = null; last = null;
+    try{ if(typeof SK !== "undefined"){ SK.sel = null; SK.page = null; } }catch(e){}
+    state.view = "home"; state.sheet = null; state.resultCtx = null; state.confirmReset = false; keepScroll = false;
+    render(); try{ window.scrollTo(0, 0); }catch(e){} return;
   }
   if(act === "dialog-next"){
     var lineIt = currentItem();
@@ -3030,16 +3039,16 @@ window.__kg2 = {
 <script src="vocab-pilot.js?v=1228rel7"></script>
 <script src="data/vocab-pilot.js?v=1228rel7"></script>
 <script src="data/vocab-bank.js?v=1228rel7"></script>
-<script src="vocab-integration.js?v=1229rel1"></script>
+<script src="vocab-integration.js?v=1229rel2"></script>
 <link rel="stylesheet" href="redesign.css?v=1228rel7">
-<script src="redesign.js?v=1228rel7"></script>
+<script src="redesign.js?v=1229rel2"></script>
 <link rel="stylesheet" href="motion.css?v=1228rel7">
 <script src="motion.js?v=1228rel7"></script>
 <link rel="stylesheet" href="look.css?v=1228rel7">
 <script src="look.js?v=1228rel7"></script><script src="poses.js?v=1228rel7"></script>
-<link rel="stylesheet" href="skin.css?v=1229rel1">
+<link rel="stylesheet" href="skin.css?v=1229rel2">
 <script src="icons.js?v=1228rel7"></script>
-<script src="skin.js?v=1229rel1"></script>
+<script src="skin.js?v=1229rel2"></script>
 <script src="back.js?v=1228rel7"></script>
 <script src="shop.js?v=1229rel1"></script>
 <link rel="stylesheet" href="theme-dark.css?v=1228rel7">
@@ -3049,9 +3058,9 @@ window.__kg2 = {
 <script src="duel.js?v=1228rel7"></script>
 <link rel="stylesheet" href="league.css?v=1228rel10">
 <script>window.KGLeagueConfig = { ns: '_rel1', storageKey: 'kgrel_v1.league.v1', rankKey: 'kgrel_v1.rank.v1', appLabel: '국어 문법' };</script>
-<script src="league.js?v=1228rel10"></script>
-<link rel="stylesheet" href="map-fx.css?v=1229mf1">
-<script src="map-fx.js?v=1229mf1"></script>
+<script src="league.js?v=1229rel2"></script>
+<link rel="stylesheet" href="map-fx.css?v=1229rel2">
+<script src="map-fx.js?v=1229rel2"></script>
 <script>kgInit();</script>
 </body>
 </html>

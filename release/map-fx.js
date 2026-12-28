@@ -35,13 +35,15 @@
       '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '">' + paths + '</svg></div>';
   }
 
-  /* 2. 하늘색 전기(번개) 흐름 SVG (링 중심과 동일하게 y+3.5px 보정) */
+  /* 2. 하늘색 전기(번개) 흐름 SVG — 버튼 중앙(아이콘 위)을 좌하→우상으로 대각선 횡단 (M109) */
   function lightningHTML(px, py){
     var size = 114, yOffset = 3.5;
     return '<div class="kgm-zap-wrap" data-kgm-zap="1" style="left:' + (px - size / 2) + 'px;top:' + (py - size / 2 + yOffset) + 'px;width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' +
       '<svg viewBox="0 0 114 114" width="114" height="114">' +
-      '<path class="kgm-zap-path z1" d="M 18 43 L 30 26 L 40 32 L 57 12 L 69 22 L 85 16 L 97 37"/>' +
-      '<path class="kgm-zap-path z2" d="M 95 71 L 81 87 L 69 81 L 57 99 L 43 87 L 26 91 L 16 71"/>' +
+      '<path class="kgm-zap-path z1" d="M 10 86 L 26 68 L 36 78 L 52 40 L 66 60 L 79 44 L 104 30"/>' +
+      '<path class="kgm-zap-path z2" d="M 10 86 L 26 68 L 36 78 L 52 40 L 66 60 L 79 44 L 104 30"/>' +
+      '<circle class="kgm-zap-spark s1" cx="22" cy="36" r="3"/>' +
+      '<circle class="kgm-zap-spark s2" cx="92" cy="76" r="2.6"/>' +
       '</svg></div>';
   }
 

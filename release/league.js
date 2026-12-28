@@ -33,14 +33,6 @@
     { id: 'master',     name: '마스터',     c1: '#9B7BFF', c2: '#4325A6', gem: '#FFD86B', wings: 1, stars: 3, laurel: 1, sword: 1 }
   ];
 
-  var SAMPLE_NICKS = [
-    '국어달인', '문법요정', '품사마스터', '형태소탐험', '맞춤법지킴이',
-    '별빛독서', '새벽공부', '한글사랑', '서윤러너', '하준노트',
-    '모음조화', '음운변동', '띄어쓰기왕', '문장성분', '중세국어',
-    '어휘부자', '독해천재', '수능만점', '연필사각', '단어정원',
-    '차분한고양이', '책벌레', '구름책상', '비온뒤하늘', '파란노트',
-    '작은불꽃', '매일십분', '포기없음', '꾸준한발걸음'
-  ];
   var AV_COLORS = ['#6B5BEF', '#18B47B', '#F08A24', '#2D9CDB', '#E85D75', '#8E6CEF', '#0FA3B1'];
 
   var ui = {
@@ -228,40 +220,39 @@
     return '나';
   }
 
-  /* 30인 보드 생성 (Firestore 미게시/오프라인 안전 폴백용) */
+  /* 실제 유저 순위표만 생성 — 가상·샘플·봇 참가자 없음 */
   function buildBoard(tierIdx, myXP, wk){
-    var seed = 0;
-    var s = NS + '|' + wk + '|' + tierIdx;
-    for(var i = 0; i < s.length; i++) seed = ((seed * 31) + s.charCodeAt(i)) >>> 0;
-    function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-
-    var base = 240 + tierIdx * 170;
     var rows = [];
-    for(var j = 0; j < BASE_BOARD_SIZE - 1; j++){
-      var pts = Math.round((base + (BASE_BOARD_SIZE - j) * (58 + tierIdx * 12) + rnd() * 90) / 10) * 10;
-      var live = rnd() < 0.24;
-      var minsAgo = live ? 0 : Math.max(2, Math.floor(rnd() * 58));
+    var real = (ui.lastBoard && Array.isArray(ui.lastBoard)) ? ui.lastBoard : null;
+    if(real && real.length){
+      for(var i = 0; i < real.length; i++){
+        var u = real[i];
+        if(!u || u.isBot || u.sample) continue;
+        rows.push({
+          nick: String(u.nick || '학습자').slice(0, 16),
+          xp: Math.max(0, Math.floor(u.xp || 0)),
+          me: !!u.me,
+          live: false,
+          actText: u.actText ? String(u.actText) : '',
+          status: u.status ? String(u.status) : '',
+          badge: u.badge ? String(u.badge) : '',
+          color: u.color || AV_COLORS[i % AV_COLORS.length]
+        });
+      }
+    }
+    var hasMe = rows.some(function(r){ return r.me; });
+    if(!hasMe && myXP > 0){
       rows.push({
-        nick: SAMPLE_NICKS[j % SAMPLE_NICKS.length],
-        xp: Math.max(10, pts),
-        me: false,
-        live: live,
-        actText: live ? '학습 중' : (minsAgo + '분 전'),
-        status: j === 0 ? '꾸준히 1위 도전 중!' : (j === 9 ? '승급권 수성 중' : ''),
-        badge: j === 0 ? '👑' : (j < 3 ? '🔥' : (live ? '✨' : '')),
-        color: AV_COLORS[j % AV_COLORS.length]
+        nick: myNick(),
+        xp: Math.max(0, Math.floor(myXP || 0)),
+        me: true,
+        live: false,
+        actText: '',
+        status: '',
+        badge: '',
+        color: '#6B5BEF'
       });
     }
-    rows.push({
-      nick: myNick(),
-      xp: Math.max(0, Math.floor(myXP || 0)),
-      me: true,
-      live: true,
-      actText: '학습 중',
-      status: myXP > 0 ? '이번 주 학습 진행 중' : '',
-      badge: '⭐',
-      color: '#6B5BEF'
-    });
     rows.sort(function(a, b){
       if(b.xp !== a.xp) return b.xp - a.xp;
       if(a.me !== b.me) return a.me ? -1 : 1;
@@ -389,7 +380,7 @@
       (isMyTier ? '<span class="kgl-subpill">현재 내 리그 · 이번 주 ' + st.weekXP.toLocaleString('ko-KR') + ' PT</span>' : '<span class="kgl-subpill">' + esc(t.name) + ' 미리보기</span>') +
       '</div>';
 
-    if(isMyTier && st.weekXP <= 0){
+    if(board.length === 0){
       h += '<div class="kgl-empty">' + renderCastleSVG() +
         '<h3>아직 리그에 참여하지 않았습니다.</h3>' +
         '<p>학습하셔서 이번 주 리그에 참여하세요.</p>' +
@@ -400,10 +391,10 @@
       for(var r = 0; r < board.length; r++){
         var row = board[r];
         var rk = r + 1;
-        if(zb.hasDemote && rk === zb.demoteStart){
+        if(board.length >= 2 && zb.hasDemote && rk === zb.demoteStart){
           h += '<div class="kgl-zone demote" data-kgl-zone="demote">↓ 강등존 ↓ <button type="button" class="kgl-qbtn" data-kgl="demote-help" aria-label="강등 규칙 안내">?</button></div>';
         }
-        var rankCell = rk <= 3 ? renderTrophySVG(rk) : String(rk);
+        var rankCell = (board.length >= 2 && rk <= 3) ? renderTrophySVG(rk) : String(rk);
         h += '<div class="kgl-row' + (row.me ? ' me' : '') + '" role="listitem">' +
           '<div class="kgl-rank">' + rankCell + '</div>' +
           '<div class="kgl-av" style="background:' + esc(row.color) + '">' + esc(row.nick.charAt(0)) + '</div>' +
@@ -415,11 +406,14 @@
           (row.status ? '<span class="kgl-status">' + esc(row.status) + '</span>' : '') +
           '</div>' +
           '<div class="kgl-score"><span class="kgl-pt">' + row.xp.toLocaleString('ko-KR') + ' PT</span>' +
-          '<span class="kgl-act' + (row.live ? ' live' : '') + '">' + esc(row.actText) + ' <i class="kgl-dot ' + (row.live ? 'live' : 'idle') + '" aria-hidden="true"></i></span>' +
+          (row.actText ? '<span class="kgl-act">' + esc(row.actText) + '</span>' : '') +
           '</div></div>';
-        if(zb.hasPromo && rk === zb.promoEnd){
+        if(board.length >= 2 && zb.hasPromo && rk === zb.promoEnd){
           h += '<div class="kgl-zone promo" data-kgl-zone="promo">↑ 승급존 ↑</div>';
         }
+      }
+      if(board.length <= 1){
+        h += '<p class="kgl-offline-note" style="margin:12px 14px 4px;padding:12px 14px;border-radius:14px;background:#F4F5F9;color:#5B5F73;font-size:13px;line-height:1.5;text-align:center">현재 온라인 순위표에 연결된 다른 실제 참가자가 없어요.<br>내 실제 주간 기록만 표시됩니다.</p>';
       }
       h += '</div>';
     }
@@ -456,7 +450,7 @@
     if(!car) return;
     var act = car.querySelector('.kgl-tier-item.active');
     if(act && act.scrollIntoView){
-      try{ act.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }catch(e){}
+      try{ (function(el){ var par = el.parentElement; if(!par) return; var tx = el.offsetLeft - (par.clientWidth - el.offsetWidth) / 2; if(par.scrollTo) par.scrollTo({ left: Math.max(0, tx), behavior: 'smooth' }); else par.scrollLeft = Math.max(0, tx); })(act); }catch(e){}
     }
   }
 

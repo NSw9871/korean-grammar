@@ -1,16 +1,28 @@
 /* 학습 지도 비주얼·게임화 업그레이드 (분할 링 · 전기 애니 · 잠든 캐릭터 · 무박스 슬롯) */
-.kgm-ring-wrap{position:absolute;pointer-events:none;z-index:2;transform-origin:50% 50%;animation:kgm-breathe 2.6s ease-in-out infinite}
-@keyframes kgm-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* M109: 바깥 분절 링을 버튼 뒤쪽(z-index:1)에 배치하고 안으로 깊숙이 들어갔다가 펼쳐지는 호흡/신축 */
+.kgm-ring-wrap{position:absolute;pointer-events:none;z-index:1;transform-origin:50% 50%;animation:kgm-breathe 2.6s cubic-bezier(.42,0,.22,1) infinite;will-change:transform,opacity}
+@keyframes kgm-breathe{
+  0%,100%{transform:scale(.66);opacity:.28}
+  38%,64%{transform:scale(1.08);opacity:1}
+}
 
-.kgm-zap-wrap{position:absolute;pointer-events:none;z-index:4;overflow:visible}
-.kgm-zap-path{fill:none;stroke:#38BDF8;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18 52;stroke-dashoffset:0;opacity:0;filter:drop-shadow(0 0 4px rgba(56,189,248,.85));animation:kgm-zap 2.4s linear infinite}
-.kgm-zap-path.z2{stroke:#7DD3FC;stroke-width:2;animation-delay:1.1s}
+/* M109: 버튼 앞쪽(z-index:5, pointer-events:none)에서 중앙을 좌하→우상 대각선으로 가로지르는 전기 번개 */
+.kgm-zap-wrap{position:absolute;pointer-events:none;z-index:5;overflow:visible}
+.kgm-zap-path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:54 176;stroke-dashoffset:0;opacity:0;animation:kgm-zap 2.3s cubic-bezier(.35,.05,.35,1) infinite;will-change:stroke-dashoffset,opacity}
+.kgm-zap-path.z1{stroke:#38E8FF;stroke-width:4.4;filter:drop-shadow(0 0 6px rgba(56,232,255,.95))}
+.kgm-zap-path.z2{stroke:#E0FDFF;stroke-width:1.9;filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}
 @keyframes kgm-zap{
-  0%{stroke-dashoffset:70;opacity:0}
-  12%{opacity:.95}
-  38%{stroke-dashoffset:0;opacity:.9}
-  52%{opacity:0}
-  100%{stroke-dashoffset:0;opacity:0}
+  0%{stroke-dashoffset:230;opacity:0}
+  8%{opacity:1}
+  44%{stroke-dashoffset:-10;opacity:.96}
+  58%{stroke-dashoffset:-26;opacity:0}
+  100%{stroke-dashoffset:-26;opacity:0}
+}
+.kgm-zap-spark{fill:#7CF7FF;opacity:0;filter:drop-shadow(0 0 4px rgba(56,232,255,.9));animation:kgm-spark 2.3s ease-in-out infinite}
+.kgm-zap-spark.s2{animation-delay:.38s;fill:#CCFBF1}
+@keyframes kgm-spark{
+  0%,18%,56%,100%{opacity:0;transform:scale(.5)}
+  34%{opacity:.95;transform:scale(1.25)}
 }
 
 .kgm-mg-mascot{display:block;width:62px;height:62px;object-fit:contain;margin:0 auto;user-select:none;-webkit-user-drag:none}
@@ -20,9 +32,15 @@
 body.dark .kgm-empty-stars,html.kg-dark .kgm-empty-stars,[data-theme="dark"] .kgm-empty-stars{color:#6F7694}
 
 @media (prefers-reduced-motion: reduce){
-  .kgm-ring-wrap,.kgm-zap-path{animation:none !important}
-  .kgm-zap-path{opacity:.5;stroke-dashoffset:0;stroke-dasharray:none}
+  .kgm-ring-wrap,.kgm-zap-path,.kgm-zap-spark{animation:none !important}
+  .kgm-ring-wrap{transform:scale(1);opacity:.9}
+  .kgm-zap-path{opacity:.55;stroke-dashoffset:0;stroke-dasharray:none}
+  .kgm-zap-spark{opacity:0}
 }
+#sk[data-noanim] .kgm-ring-wrap,#sk[data-noanim] .kgm-zap-path,#sk[data-noanim] .kgm-zap-spark,
+body.calm .kgm-ring-wrap,body.calm .kgm-zap-path,body.calm .kgm-zap-spark{animation:none !important}
+#sk[data-noanim] .kgm-ring-wrap,body.calm .kgm-ring-wrap{transform:scale(1);opacity:.9}
+#sk[data-noanim] .kgm-zap-path,body.calm .kgm-zap-path{opacity:.45;stroke-dashoffset:0;stroke-dasharray:none}
 
 /* 2026-12-28 동물 누끼·박스 제거·팝오버 우선 z-index */
 .kgm-mg-slot{background:transparent !important;border:none !important;box-shadow:none !important;border-radius:0 !important;padding:4px 2px 2px !important}

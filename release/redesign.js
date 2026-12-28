@@ -84,7 +84,7 @@
     if(!panel) return;
     panel.remove(); panel = null;
     document.removeEventListener('keydown', onKey);
-    if(opener && opener.focus) try{ opener.focus(); }catch(e){}
+    if(opener && opener.focus) try{ opener.focus({preventScroll:true}); }catch(e){}
   }
   function onKey(e){ if(e.key === 'Escape') closePanel(); }
   function openPanel(html, label){
@@ -95,7 +95,7 @@
     panel.innerHTML = '<section class="rd-panel" role="dialog" aria-modal="true" aria-label="' + label + '">' + html + '</section>';
     document.body.appendChild(panel);
     document.addEventListener('keydown', onKey);
-    var x = panel.querySelector('.rd-x'); if(x) x.focus();
+    var x = panel.querySelector('.rd-x'); if(x) x.focus({preventScroll:true});
   }
   function tog(key, on, label){
     return '<button type="button" class="rd-tog" role="switch" aria-label="' + label + '" aria-checked="' + (on ? 'true' : 'false') + '" data-rdset="' + key + '"><i></i></button>';
