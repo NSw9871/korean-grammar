@@ -1,6 +1,6 @@
-/* 학습 지도 비주얼·게임화 업그레이드 (분할 링 · 전기 애니 · 잠든 캐릭터 · 보물 상자) */
+/* 학습 지도 비주얼·게임화 업그레이드 (분할 링 · 전기 애니 · 잠든 캐릭터 · 무박스 슬롯) */
 .kgm-ring-wrap{position:absolute;pointer-events:none;z-index:2;transform-origin:50% 50%;animation:kgm-breathe 2.6s ease-in-out infinite}
-@keyframes kgm-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes kgm-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
 .kgm-zap-wrap{position:absolute;pointer-events:none;z-index:4;overflow:visible}
 .kgm-zap-path{fill:none;stroke:#38BDF8;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18 52;stroke-dashoffset:0;opacity:0;filter:drop-shadow(0 0 4px rgba(56,189,248,.85));animation:kgm-zap 2.4s linear infinite}
@@ -17,33 +17,14 @@
 .kgm-mg-mascot.sleep{filter:grayscale(1) contrast(.95);opacity:.82}
 .kgm-empty-stars{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:1px;line-height:1;font-size:10px;color:#B8BCCB}
 
-.kgm-chest{position:absolute;width:62px;height:64px;border:0;background:transparent;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;font:inherit}
-.kgm-chest svg{display:block;width:50px;height:44px;filter:drop-shadow(0 4px 8px rgba(30,32,48,.16))}
-.kgm-chest.ready svg{animation:kgm-chest-pulse 1.8s ease-in-out infinite}
-.kgm-chest.locked{opacity:.72}
-.kgm-chest.claimed{opacity:.68}
-.kgm-chest-lbl{font-size:10.5px;font-weight:900;line-height:1.15;margin-top:1px;padding:1px 6px;border-radius:99px;white-space:nowrap;background:#fff;color:#5F6375;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.kgm-chest.ready .kgm-chest-lbl{background:#FFF3C4;color:#8A5600}
-.kgm-chest.claimed .kgm-chest-lbl{background:#E7F8F0;color:#0B7A51}
-@keyframes kgm-chest-pulse{
-  0%,100%{transform:scale(1) rotate(0deg)}
-  20%{transform:scale(1.09) rotate(-3deg)}
-  40%{transform:scale(1.09) rotate(3deg)}
-  60%{transform:scale(1) rotate(0deg)}
-}
-
-/* 다크 모드 대응 */
-body.dark .kgm-chest-lbl,html.kg-dark .kgm-chest-lbl,[data-theme="dark"] .kgm-chest-lbl{background:#262B42;color:#CBD0E6}
-body.dark .kgm-chest.ready .kgm-chest-lbl,html.kg-dark .kgm-chest.ready .kgm-chest-lbl,[data-theme="dark"] .kgm-chest.ready .kgm-chest-lbl{background:#473812;color:#FFD970}
-body.dark .kgm-chest.claimed .kgm-chest-lbl,html.kg-dark .kgm-chest.claimed .kgm-chest-lbl,[data-theme="dark"] .kgm-chest.claimed .kgm-chest-lbl{background:#163329;color:#6CE0A8}
 body.dark .kgm-empty-stars,html.kg-dark .kgm-empty-stars,[data-theme="dark"] .kgm-empty-stars{color:#6F7694}
 
 @media (prefers-reduced-motion: reduce){
-  .kgm-ring-wrap,.kgm-zap-path,.kgm-chest.ready svg{animation:none !important}
+  .kgm-ring-wrap,.kgm-zap-path{animation:none !important}
   .kgm-zap-path{opacity:.5;stroke-dashoffset:0;stroke-dasharray:none}
 }
 
-/* 2026-12-28 동물 누끼·박스 제거·상자 겹침 수정 */
+/* 2026-12-28 동물 누끼·박스 제거·팝오버 우선 z-index */
 .kgm-mg-slot{background:transparent !important;border:none !important;box-shadow:none !important;border-radius:0 !important;padding:4px 2px 2px !important}
 .kgm-mg-slot b{text-shadow:0 1px 2px rgba(255,255,255,.9)}
 body.dark .kgm-mg-slot b,html.kg-dark .kgm-mg-slot b,[data-theme="dark"] .kgm-mg-slot b{text-shadow:0 1px 2px rgba(0,0,0,.6)}

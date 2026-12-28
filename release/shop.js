@@ -20,7 +20,8 @@ function calm(){ return document.documentElement.hasAttribute('data-calm'); }
 var LOOKS = ['기본', '밤색 · 호박빛 눈', '차콜 · 잿빛 눈', '애쉬 · 올리브빛 눈'];
 var OUTFITS = ['기본색', '네이비', '세이지', '따뜻한 베이지'];
 var EXTRAS = ['둥근 안경', '사각 안경', '둥근 반투명 선글라스', '사각 반투명 선글라스', '둥근 검정 선글라스', '사각 검정 선글라스', '반짝이 안경', '별가루'];
-var PRICE = { look: [0, 40, 60, 80], outfit: [0, 60, 80, 100], extra: [80, 80, 100, 100, 120, 120, 150, 150], theme: { light: 0, mint: 80, dark: 120 }, item: { streak: 90, heart: 50 } };
+var CHAR_NAMES = { student: '서윤', hajun: '하준', minji: '민지', doyun: '도윤', sora: '소라', jihu: '지후', yeona: '연아', taemin: '태민' };
+var PRICE = { char: { student: 0, hajun: 0, minji: 150, doyun: 150, sora: 180, jihu: 180, yeona: 220, taemin: 220 }, look: [0, 40, 60, 80], outfit: [0, 60, 80, 100], extra: [80, 80, 100, 100, 120, 120, 150, 150], theme: { light: 0, mint: 80, dark: 120 }, item: { streak: 90, heart: 50 } };
 var THEMES = [
   { id: 'light', name: '기본 라이트', mode: 'light', c: ['#F5F6FB', '#FFFFFF', '#5B5AE6', '#1E2030', '#E5E8F1'] },
   { id: 'mint', name: '민트', mode: 'light', c: ['#EAF7F2', '#FFFFFF', '#0B7F70', '#1E2030', '#D3EBE3'] },
@@ -90,6 +91,7 @@ function mine(s){
 }
 function worn(){
   var a = avatar(), out = []; if(!a) return out;
+  if(a.gender) out.push('char:' + a.gender);
   if(a.look) out.push('look:' + a.gender + ':' + a.look);
   if(a.outfit) out.push('outfit:' + a.outfit);
   (a.extra || []).slice(0, 1).forEach(function(n){ out.push('extra:' + (a.version === 1 ? n - 1 : n)); });
@@ -111,9 +113,9 @@ function sync(){
   if(ch) save(s);
   s.got = got; s.fresh = fresh; return s;
 }
-function isFree(k){ return /^(look:\w+:0|outfit:0|theme:light)$/.test(k); }
+function isFree(k){ return /^(char:(student|hajun)|look:\w+:0|outfit:0|theme:light)$/.test(k); }
 function owns(k, s){ return isFree(k) || (s || sync()).owned.indexOf(k) >= 0; }
-function priceOf(k){ var p = k.split(':'); return p[0] === 'look' ? PRICE.look[+p[2]] : p[0] === 'theme' ? PRICE.theme[p[1]] : p[0] === 'item' ? PRICE.item[p[1]] : PRICE[p[0]][+p[1]]; }
+function priceOf(k){ var p = k.split(':'); return p[0] === 'char' ? (PRICE.char[p[1]] || 0) : p[0] === 'look' ? PRICE.look[+p[2]] : p[0] === 'theme' ? PRICE.theme[p[1]] : p[0] === 'item' ? PRICE.item[p[1]] : PRICE[p[0]][+p[1]]; }
 /* 여러 개를 한 번에 산다. 모자라면 아무것도 바꾸지 않는다 */
 function buy(keys){
   var s = sync(), need = keys.filter(function(k){ return k.indexOf('item:') === 0 || !owns(k, s); });
@@ -190,10 +192,17 @@ function wearing(k, g){
   return p[0] === 'look' ? (a.look || 0) === +p[2] : p[0] === 'outfit' ? (a.outfit || 0) === +p[1] : (a.extra || [])[0] === +p[1];
 }
 function shown(k, g){ var p = k.split(':'), a = { version: 2, gender: g, look: 0, outfit: 0, extra: [] }; if(p[0] === 'look') a.look = +p[2]; else if(p[0] === 'outfit') a.outfit = +p[1]; else a.extra = [+p[1]]; return a; }
-function nameOf(k){ var p = k.split(':'); return p[0] === 'look' ? LOOKS[+p[2]] : p[0] === 'outfit' ? OUTFITS[+p[1]] : p[0] === 'extra' ? EXTRAS[+p[1]] : p[0] === 'theme' ? THEMES.filter(function(t){ return t.id === p[1]; })[0].name : ITEMS.filter(function(t){ return t.id === p[1]; })[0].name; }
+function nameOf(k){ var p = k.split(':'); return p[0] === 'char' ? (CHAR_NAMES[p[1]] || p[1]) : p[0] === 'look' ? LOOKS[+p[2]] : p[0] === 'outfit' ? OUTFITS[+p[1]] : p[0] === 'extra' ? EXTRAS[+p[1]] : p[0] === 'theme' ? THEMES.filter(function(t){ return t.id === p[1]; })[0].name : ITEMS.filter(function(t){ return t.id === p[1]; })[0].name; }
 function charTab(s){
-  var g = U.who, nm = g === 'hajun' ? '하준' : '서윤', ks = keysOf(g), have = ks.filter(function(k){ return owns(k, s); }).length;
-  var h = '<div class="kgs-chips" role="group" aria-label="컬렉션">' + [['student', '서윤 컬렉션'], ['hajun', '하준 컬렉션']].map(function(x){ return '<button type="button" data-kgs="who" data-v="' + x[0] + '" aria-pressed="' + (g === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  var g = U.who, nm = CHAR_NAMES[g] || '서윤', ks = keysOf(g), have = ks.filter(function(k){ return owns(k, s); }).length;
+  var allChars = Object.keys(CHAR_NAMES);
+  var h = '<p class="kgs-sec">캐릭터 (8종 · 다이아 해금)</p><div class="kgs-g3" style="margin-bottom:10px">' + allChars.map(function(cid){
+    var ck = 'char:' + cid, ow = owns(ck, s), sel = U.sel === ck, isCur = (avatar() && avatar().gender === cid);
+    return '<button type="button" class="kgs-card' + (ow ? ' own' : ' lock') + (sel ? ' sel' : '') + '" data-kgs="sel" data-v="' + ck + '" aria-pressed="' + sel + '" aria-label="' + E(CHAR_NAMES[cid]) + ', ' + (isCur ? '선택 중' : ow ? '보유중' : '다이아 ' + priceOf(ck) + '개') + '">' +
+      (isCur ? '<span class="kgs-chk" aria-hidden="true">✓</span>' : '') +
+      '<span class="kgs-pic">' + V2Avatar.thumbHTML(0, 'glad', { version: 2, gender: cid, look: 0, outfit: 0, extra: [] }) + '</span><span class="kgs-nm">' + E(CHAR_NAMES[cid]) + '</span><span class="kgs-st">' + (isCur ? '착용 중' : ow ? HANG + ' 보유중' : dia(priceOf(ck))) + '</span></button>';
+  }).join('') + '</div>';
+  h += '<div class="kgs-chips" role="group" aria-label="컬렉션">' + allChars.slice(0, 2).map(function(cid){ return '<button type="button" data-kgs="who" data-v="' + cid + '" aria-pressed="' + (g === cid) + '">' + CHAR_NAMES[cid] + ' 컬렉션</button>'; }).join('') + '</div>';
   h += '<div class="kgs-chead"><span class="kgs-cface">' + V2Avatar.thumbHTML(44, 'glad', base(g)) + '</span><b>' + nm + '</b><i aria-hidden="true"></i><span>' + have + ' / ' + ks.length + '</span></div>';
   h += onlyRow();
   [['외모', 'look'], ['옷', 'outfit'], ['안경 · 소품', 'extra']].forEach(function(sec){
@@ -228,7 +237,7 @@ function itemTab(s){
 /* 고른 외모·옷·소품을 지금 모습에 입혀 크게 보여 준다(사지 않아도 볼 수 있고, 저장하지 않는다) */
 function stage(s){
   var k = U.sel; if(U.tab !== 'char' || !k) return '';
-  var w = base(U.who), p = k.split(':'), ow = owns(k, s), need = priceOf(k) - s.dia; if(p[0] === 'look') w.look = +p[2]; else if(p[0] === 'outfit') w.outfit = +p[1]; else w.extra = [+p[1]];
+  var w = base(U.who), p = k.split(':'), ow = owns(k, s), need = priceOf(k) - s.dia; if(p[0] === 'char') w.gender = p[1]; else if(p[0] === 'look') w.look = +p[2]; else if(p[0] === 'outfit') w.outfit = +p[1]; else w.extra = [+p[1]];
   return '<div class="kgs-stage"><span class="kgs-big">' + V2Avatar.thumbHTML(120, 'glad', w) + '</span><p role="status"><b>' + E(nameOf(k)) + '</b><br>' + (wearing(k, U.who) ? '지금 하고 있어요.' : ow ? '가지고 있어요. 바로 적용할 수 있어요.' : need > 0 ? '미리 보기예요. 다이아 ' + need + '개 더 필요해요.' : '미리 보기예요. 지금 살 수 있어요.') + '</p></div>';
 }
 function cta(s){
@@ -297,7 +306,7 @@ function click(ev){
   }
   else if(a === 'wear'){
     if(U.sel.indexOf('theme:') === 0){ setTheme(U.sel.slice(6)); }
-    else { var w = base(U.who), p = U.sel.split(':'); if(p[0] === 'look') w.look = +p[2]; else if(p[0] === 'outfit') w.outfit = +p[1]; else w.extra = [+p[1]]; V2Avatar.wear(w); }
+    else { var w = base(U.who), p = U.sel.split(':'); if(p[0] === 'char') w.gender = p[1]; else if(p[0] === 'look') w.look = +p[2]; else if(p[0] === 'outfit') w.outfit = +p[1]; else w.extra = [+p[1]]; V2Avatar.wear(w); }
     sfxS('place'); draw(back); say('적용했어요.'); return;
   }
   else if(a === 'use'){ var er = useItem(v); draw(back); say(er || (v === 'streak' ? '연속 학습을 이어 붙였어요. ' + streakDays() + '일 연속!' : '하트를 채웠어요.')); return; }

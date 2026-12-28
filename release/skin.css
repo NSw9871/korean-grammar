@@ -33,7 +33,7 @@ html[data-sk] body{margin:0}
 @media (prefers-reduced-motion:reduce){#sk *{animation:none!important;transition:none!important}
 }
 html[data-sk],html[data-sk] body{background:#E9EAF1}
-html[data-sk] body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+html[data-sk] body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:auto;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #sk button{cursor:pointer;-webkit-appearance:none;appearance:none}
 #sk a,#sk button{touch-action:manipulation}
 #sk .sk-fxb{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:480px;bottom:0;z-index:25}
@@ -372,3 +372,48 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 #sk .sk-mypos{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:19;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 18px;border:0;border-radius:999px;background:#6B5BEF;color:#fff;font:inherit;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(75,59,201,.35);cursor:pointer}
 #sk .sk-mypos[hidden]{display:none}
 #sk .sk-mypos-a{font-size:16px;line-height:1}
+
+/* === UX Patch 2026-12-28 (M102): 스크롤·고정바·회차 카드·품사 태그 === */
+#sk .sk-ph{min-height:100vh;min-height:100dvh;padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+#sk .sk-ph.sk-result{overflow-x:clip!important;overflow-y:visible!important;padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))!important}
+#sk .sk-sheet{max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}
+.skx-tmr{position:fixed;z-index:26;transform:none;padding:8px 18px 4px;pointer-events:none;font-family:inherit;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#sk .sk-round-card{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:2px solid #ECEDF3;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .12s ease,border-color .15s ease,background-color .15s ease}
+#sk .sk-round-card:not(.is-locked):hover{border-color:#C6BFFF;background:#FAF9FF}
+#sk .sk-round-card:not(.is-locked):active{transform:scale(.985);border-color:#6B5BEF;background:#F4F2FF}
+#sk .sk-round-card:focus-visible{outline:3px solid #6B5BEF;outline-offset:2px}
+#sk .sk-round-card.is-locked{cursor:not-allowed;opacity:.72}
+#sk .sk-rc-orb{width:40px;height:40px;border-radius:50%;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+#sk .sk-rc-txt{flex:1;min-width:0}
+#sk .sk-rc-cta{height:40px;font-size:14px;padding:0 14px;flex:none;display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
+.vp-pos-tag{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:7px;background:#EEEBFF;color:#4B3BC9;font-size:.82em;font-weight:900;vertical-align:baseline}
+[data-theme="dark"] #sk .sk-round-card{background:#20232F;border-color:#343848}
+[data-theme="dark"] #sk .sk-round-card:not(.is-locked):hover{background:#272B3B;border-color:#6B5BEF}
+[data-theme="dark"] .vp-pos-tag{background:#2E2B57;color:#C9C1FF}
+
+/* M103: UX 22-item polish */
+.skx-row .skx-tx{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;height:auto!important;line-height:1.55!important}
+.sk-fast{display:none!important}
+.sk-dia-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.sk-dia-box{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:14px;background:#EBF6FF;color:#115B8C;font-size:14.5px;font-weight:900;border:1.5px solid #BCE0FA}
+.sk-gotdia.sk-gotdia-btn{margin:0!important;padding:9px 16px!important;border-radius:14px!important;background:#6B5BEF!important;color:#fff!important;border:0!important;font-size:14.5px!important;font-weight:900!important;box-shadow:0 3px 0 #4F3FD0!important;cursor:pointer}
+.sk-gotdia.sk-gotdia-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #4F3FD0!important}
+.sk-dlg-box{background:#F3F1FC;border:1px solid #E4DFF8;border-radius:20px}
+.sk-dlq{animation:none!important}
+.sk-prevq-btn{flex:none;height:28px;padding:0 10px;border-radius:99px;border:1.5px solid #DCD6FF;background:#F4F2FF;color:#4B3BC9;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.sk-chest-btn{filter:drop-shadow(0 3px 4px rgba(185,119,14,.25));transition:transform .15s ease}
+.sk-chest-btn:not(.is-claimed):active{transform:scale(.92)}
+.sk-chest-btn.is-claimed{filter:none;opacity:.75}
+
+/* M103: 하단 7탭(리그 탭 포함) 모바일 360px/390px 무줄바꿈·무잘림 최적화 */
+.sk-tabs.sk-tabs-7{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px))!important}
+.sk-tabs.sk-tabs-7 a{padding:4px 1px!important;min-width:0!important;gap:2px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+.sk-tabs.sk-tabs-7 a svg{width:20px!important;height:20px!important;flex:none!important}
+.sk-tabs.sk-tabs-7 a span{font-size:10.5px!important;letter-spacing:-.03em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;line-height:1.15!important}
+@media(min-width:420px){.sk-tabs.sk-tabs-7 a span{font-size:11px!important;letter-spacing:-.02em!important}}
+
+/* M104 fix1: prev-q modal centered scope + locked chest */
+#skPrevQOv, #sk #skPrevQOv, body > .sk-sheetbg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,22,40,.44);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);z-index:80;animation:none}
+#skPrevQOv .sk-sheet, #sk #skPrevQOv .sk-sheet, body > .sk-sheetbg .sk-sheet{position:relative;left:auto;bottom:auto;transform:none;width:100%;max-width:360px;max-height:82dvh;overflow:auto;border-radius:24px;padding:20px!important;background:#fff;box-shadow:0 16px 48px rgba(24,28,48,.24);animation:none}
+.sk-chest-btn.is-locked{filter:none;opacity:.82}
+.sk-chest-btn.is-locked:active{transform:scale(.95)}

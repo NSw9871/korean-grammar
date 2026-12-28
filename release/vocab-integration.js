@@ -88,8 +88,16 @@ let vpRenderedRun=null,vpRenderedIndex=-1;
 function vpFocus(){const i=vpEl('vpInput');if(i&&document.activeElement!==i)i.focus({preventScroll:true});}
 function vpAct(action){
   if(!isVocabPilot()||state.view!=='quiz')return;
-  if(last){if(action!=='hint'){advance();if(state.view==='quiz')vpFocus();}return;}
-  const input=vpEl('vpInput'),it=currentItem(),d=run.draft,out=VocabPilot.decide(it,d,input.value,action);
+  if(last){if(action!=='hint'){if(run&&run.i+1>=run.len){finishRun('done');}else{advance();if(state.view==='quiz')vpFocus();}}return;}
+  const input=vpEl('vpInput'),it=currentItem(),d=run.draft;
+  if(!input||!it)return;
+  if(action==='confirm'&&!VocabPilot.norm(input.value)){
+    const notice=vpEl('vpEnding');
+    if(notice){notice.hidden=false;notice.textContent='답을 입력하거나 첫 글자 힌트(1)를 눌러 보세요.';}
+    vpFocus();
+    return;
+  }
+  const out=VocabPilot.decide(it,d,input.value,action);
   d.text=out.given;
   if(out.kind==='hint'){d.hintUsed=true;var cur=input.value.replace(/\s+/g,'');if(cur.indexOf(out.letter)!==0){input.value=out.letter;}d.text=input.value;vpEl('vpHint').setAttribute('aria-expanded','true');vpEl('vpHint').disabled=true;input.classList.add('vp-hinted');vpFocus();try{var L=input.value.length;input.setSelectionRange(L,L);}catch(_){}return;} /* 첫 글자는 정답 칸 안에 넣고, 이어서 다음 글자를 쓸 수 있게(남님 12-23) */
   if(out.kind==='ending'||out.kind==='typo'){
@@ -144,13 +152,15 @@ function vpQuiz(){
     vpRenderedIndex=run.i;
     const len=[...VocabPilot.norm(i.answer[0])].length;
     vpEl('vpCard').style.setProperty('--vp-count',String(len));
-    vpEl('vpPrompt').innerHTML=rich(i.q)+' <span class="vp-kind">('+esc(i.vocabKind)+')</span>';
+    var _posMap={'명사':'명','동사':'동','형용사':'형','부사':'부','관형사':'관','대명사':'대','수사':'수','조사':'조','감탄사':'감','의존명사':'의존명','보조용언':'보조','접사':'접','어미':'어미'};
+    var _vk=String(i.vocabKind||'').trim(),_pTag=_vk?(_posMap[_vk]||_vk):'';
+    vpEl('vpPrompt').innerHTML=(_pTag?'<span class="vp-pos-tag" aria-label="'+esc(_vk)+'">['+esc(_pTag)+']</span> ':'')+rich(i.q)+(_vk?' <span class="vp-kind">('+esc(_vk)+')</span>':'');
     vpEl('vpExample').innerHTML=vpExampleHTML(i.example);vpEl('vpExample').hidden=!i.example;
     vpEl('vpTags').innerHTML='<span class="tag num">✍️ 어휘</span><span class="tag plain vp-tag">'+esc(vpLevelName())+'</span>'+vpWidthButton('vpWidthButton');
     const opt=vpEl('vpWidthButton'),holdFocus=e=>{if(document.activeElement===vpEl('vpInput'))e.preventDefault();};
     opt.onpointerdown=holdFocus;opt.onmousedown=holdFocus;
     vpApplyWidth();
-    vpEl('vpInput').value=run.draft.text||'';vpEl('vpInput').removeAttribute('aria-invalid');vpEl('vpInput').classList.remove('vp-ending-retry');vpEl('vpEnding').hidden=true;vpEl('vpEnding').textContent='';
+    vpEl('vpInput').disabled=false;vpEl('vpInput').readOnly=false;vpEl('vpInput').value=run.draft.text||'';vpEl('vpInput').removeAttribute('aria-invalid');vpEl('vpInput').classList.remove('vp-ending-retry');vpEl('vpEnding').hidden=true;vpEl('vpEnding').textContent='';
     vpEl('vpFirst').textContent='';vpEl('vpHint').setAttribute('aria-expanded','false');vpEl('vpHint').disabled=false;vpEl('vpInput').classList.remove('vp-hinted');
     vpEl('vpCorrect').hidden=true;vpEl('vpCorrect').textContent='';vpEl('vpFeedback').textContent='';
     vpEl('vpHelp').hidden=false;vpEl('vpCheck').className='btn primary';vpEl('vpCheck').textContent='확인';

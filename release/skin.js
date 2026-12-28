@@ -75,11 +75,15 @@ function bestOf(id){ var b = 0; for(var r = 1; r <= 3; r++) b = Math.max(b, num(
 
 /* ---------- 공통 조각 ---------- */
 var TAB_ICON = [6, 53, 8, 9, 41];
+var TROPHY_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
 function tabs(on){
-  /* Nam 12-25 13:01: 위쪽 톱니바퀴 대신 아래 탭 끝에 '설정' */
-  var names = ['홈', '학습', '게임', '기록', '나', '설정'], to = ['home', 'map', 'games', 'record', 'me', 'settings'];
-  return '<nav class="sk-tabs" aria-label="아래 탭">' + names.map(function(n, i){
-    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (i === on ? ' class="sk-on" aria-current="page"' : '') + (i === 5 ? ' data-kgo-tab' : '') + '>' + (i === 5 ? GEAR : IC(TAB_ICON[i])) + '<span>' + n + '</span></a>';
+  /* M103: 하단 탭 바에 '리그' 탭(트로피 아이콘) 추가 — 모바일 360/390px 한 줄 맞춤 */
+  var isLg = false; try{ isLg = !!(window.KGLeague && KGLeague.isOpen && KGLeague.isOpen() && SK.page === 'record'); }catch(e){}
+  var names = ['홈', '학습', '게임', '기록', '리그', '나', '설정'], to = ['home', 'map', 'games', 'record', 'league', 'me', 'settings'];
+  return '<nav class="sk-tabs sk-tabs-7" aria-label="아래 탭">' + names.map(function(n, i){
+    var active = isLg ? (to[i] === 'league') : (to[i] !== 'league' && ((i < 4 && i === on) || (i > 4 && (i - 1) === on)));
+    var icon = to[i] === 'league' ? TROPHY_IC : to[i] === 'settings' ? GEAR : IC(TAB_ICON[i > 4 ? i - 1 : i]);
+    return '<a data-sk="tab" data-to="' + to[i] + '" role="button" tabindex="0"' + (active ? ' class="sk-on" aria-current="page"' : '') + (to[i] === 'settings' ? ' data-kgo-tab' : '') + '>' + icon + '<span>' + n + '</span></a>';
   }).join('') + '</nav>';
 }
 function chip(icon, txt){ return '<span class="sk-card" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px">' + icon + txt + '</span>'; }
@@ -202,6 +206,70 @@ function mapView(){
   for(var i = 1; i < road.length; i++){ var a = road[i - 1], b = road[i], my = (a.y + b.y) / 2; d += ' C ' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y; }
   d += ' C ' + road[road.length - 1].x + ' ' + (road[road.length - 1].y + 60) + ' ' + Math.round(70 * KX) + ' ' + (H - 20) + ' ' + Math.round(50 * KX) + ' ' + (H + 40);
   var nodes = '<svg width="' + MW + '" height="' + H + '" viewBox="0 0 ' + MW + ' ' + H + '" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="' + d + '" fill="none" stroke="#E6E3FA" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>';
+  /* M104 fix1: 보물 상자 — 잠금 조건, z-index:2, 수준 전환 제외 및 라벨/노드/게임/아바타 겹침 0 오프셋 배치 */
+  (function(){
+    var _cl = {}; try{ _cl = JSON.parse(localStorage.getItem('kgrel_v1.claimedChests') || '{}') || {}; }catch(e){}
+    function _hit(a, b){ return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1; }
+    var _obs = [];
+    for(var _oi = 0; _oi < pts.length; _oi++){
+      var _op = pts[_oi];
+      if(_op.g){
+        _obs.push({ x1: _op.x - 56, y1: _op.y - 46, x2: _op.x + 56, y2: _op.y + 48 });
+      } else if(_op.s){
+        var _os = _op.s, _od = isDone(_os.id);
+        _obs.push({ x1: _op.x - 42, y1: _op.y - 40, x2: _op.x + 42, y2: _op.y + 40 });
+        if(_os.sp){
+          var _lw = _od ? 64 : 52;
+          _obs.push({ x1: _op.x - _lw, y1: _op.y + 39, x2: _op.x + _lw, y2: _op.y + 69 });
+        } else if(_od){
+          _obs.push({ x1: _op.x - 30, y1: _op.y + 38, x2: _op.x + 30, y2: _op.y + 60 });
+        }
+        if(cur && _os.id === cur.id){
+          var _fx = _op.x < MW / 2 ? Math.min(_op.x + 76, MW - 110) : Math.max(_op.x - 162, 20);
+          _obs.push({ x1: _fx - 4, y1: _op.y - 34, x2: _fx + 90, y2: _op.y + 76 });
+          _obs.push({ x1: 20, y1: _op.y + 64, x2: MW - 20, y2: _op.y + 188 });
+        }
+      }
+    }
+    if(typeof marks !== 'undefined' && marks && marks.length){ for(var _mi = 0; _mi < marks.length; _mi++){ var _mk = marks[_mi]; _obs.push({ x1: 0, y1: _mk.y - 6, x2: MW, y2: _mk.y + 52 }); } }
+    var _placed = [];
+    for(var _ri = 0; _ri < road.length - 1; _ri++){
+      if(_ri % 3 !== 1) continue;
+      var _a = road[_ri], _b = road[_ri + 1];
+      if(_a.s && _b.s && _a.s.level !== _b.s.level) continue;
+      if(_a.s && cur && _a.s.id === cur.id) continue; /* 현재 활성 팝오버와 겹침 방지 */
+      var _mx0 = Math.round((_a.x + _b.x) / 2), _my0 = Math.round((_a.y + _b.y) / 2);
+      var _pref = _mx0 >= MW / 2 ? -1 : 1;
+      var _offs = [_pref * 102, -_pref * 102, _pref * 124, -_pref * 124, _pref * 82, -_pref * 82, _pref * 144, -_pref * 144];
+      var _dys = [0, -10, 10, -20, 20];
+      var _cx = -1, _cy = -1;
+      for(var _di = 0; _di < _dys.length && _cx < 0; _di++){
+        for(var _fi = 0; _fi < _offs.length; _fi++){
+          var _tx = Math.max(24, Math.min(MW - 24, _mx0 + _offs[_fi]));
+          var _ty = _my0 + _dys[_di];
+          var _bx = { x1: _tx - 24, y1: _ty - 22, x2: _tx + 24, y2: _ty + 22 };
+          var _ok = true;
+          for(var _oj = 0; _oj < _obs.length; _oj++){ if(_hit(_bx, _obs[_oj])){ _ok = false; break; } }
+          if(_ok){ for(var _pj = 0; _pj < _placed.length; _pj++){ if(_hit(_bx, _placed[_pj])){ _ok = false; break; } } }
+          if(_ok){ _cx = _tx; _cy = _ty; _placed.push(_bx); break; }
+        }
+      }
+      if(_cx < 0) continue;
+      var _sid = _a.s ? _a.s.id : '';
+      var _ck = (_a.s && (_a.s.level || _a.s.lv) ? (_a.s.level || _a.s.lv) : lv) + ':' + c + ':' + (_sid || _ri);
+      var _got = !!_cl[_ck];
+      var _unlocked = _sid ? isDone(_sid) : false;
+      var _locked = !_got && !_unlocked;
+      var _svg = _got
+        ? '<svg width="34" height="30" viewBox="0 0 36 32" aria-hidden="true"><rect x="4" y="13" width="28" height="15" rx="4" fill="#D7DCE8" stroke="#9AA1B2" stroke-width="2"/><path d="M4 13l4-8h20l4 8" fill="#E8ECF5" stroke="#9AA1B2" stroke-width="2"/><circle cx="18" cy="20" r="2.5" fill="#9AA1B2"/></svg>'
+        : _locked
+          ? '<svg width="34" height="30" viewBox="0 0 36 32" aria-hidden="true"><rect x="4" y="12" width="28" height="16" rx="4" fill="#D9DCE6" stroke="#8C93A6" stroke-width="2"/><rect x="4" y="8" width="28" height="7" rx="3" fill="#E8EBF2" stroke="#8C93A6" stroke-width="2"/><rect x="4" y="14" width="28" height="3" fill="#B8BFCE"/><circle cx="18" cy="19" r="3" fill="#fff" stroke="#8C93A6" stroke-width="1.5"/></svg>'
+          : '<svg width="34" height="30" viewBox="0 0 36 32" aria-hidden="true"><rect x="4" y="12" width="28" height="16" rx="4" fill="#FFC531" stroke="#B9770E" stroke-width="2"/><rect x="4" y="8" width="28" height="7" rx="3" fill="#FFD966" stroke="#B9770E" stroke-width="2"/><rect x="4" y="14" width="28" height="3" fill="#E0A100"/><circle cx="18" cy="19" r="3" fill="#fff" stroke="#B9770E" stroke-width="1.5"/></svg>';
+      var _cls = 'sk-chest-btn' + (_got ? ' is-claimed' : (_locked ? ' is-locked' : ''));
+      var _aria = _got ? '이미 연 보물 상자' : (_locked ? '잠긴 보물 상자 (앞 단계를 완료하면 열려요)' : '보물 상자 열기 (+15 XP, +5 다이아)');
+      nodes += '<button type="button" class="' + _cls + '" data-sk="claim-chest" data-chest="' + E(_ck) + '" data-stage-id="' + E(_sid) + '"' + (_locked ? ' data-locked="1" aria-disabled="true"' : '') + (_got ? ' disabled' : '') + ' aria-label="' + _aria + '" style="position:absolute;left:' + (_cx - 22) + 'px;top:' + (_cy - 20) + 'px;width:44px;height:40px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:' + (_got ? 'default' : 'pointer') + ';z-index:2">' + _svg + '</button>';
+    }
+  })();
   var gtp = c === 'special' ? 'pos' : c;
   pts.forEach(function(p){
     if(p.g){
@@ -218,7 +286,7 @@ function mapView(){
       /* 2차 베타처럼 끝낸 스페셜도 일반 단계와 같은 회차 색(구리·은·금)과 체크로 표시 */
       var tS = tierOf(s.id), rS = [1, 2, 3].filter(function(r){ return roundCount(s, r) > 0; }).length || 1, TS = tS >= 3 ? ['#FFC531', '#E0A100'] : tS === 2 ? ['#C3CAD6', '#959DAE'] : ['#E59A5C', '#B96F33'];
       nodes += '<a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" aria-label="' + lbl + ' 완료 · ' + tS + '/' + rS + '회차" style="position:absolute;left:' + (p.x - 38) + 'px;top:' + (p.y - 35) + 'px;width:76px;height:70px;border-radius:24px;background:' + TS[0] + ';box-shadow:0 7px 0 ' + TS[1] + ';display:flex;align-items:center;justify-content:center;cursor:pointer">' + IC(49) + '</a>';
-      nodes += '<span aria-hidden="true" style="position:absolute;left:' + (p.x - 60) + 'px;width:120px;text-align:center;top:' + (p.y + 43) + 'px"><span style="font-size:12px;font-weight:700;color:#7A5A00;background:#FFF1C7;border-radius:99px;padding:3px 9px;white-space:nowrap">' + E(spLabel(s.sp)) + ' 스페셜 · ' + tS + '/' + rS + '회차</span></span>';
+      nodes += '<span aria-hidden="true" style="position:absolute;left:' + (p.x - 60) + 'px;width:120px;text-align:center;top:' + (p.y + 43) + 'px"><span style="font-size:12px;font-weight:700;color:#7A5A00;background:#FFF1C7;border-radius:99px;padding:3px 9px;white-space:nowrap">' + E(spLabel(s.sp)) + ' · ' + tS + '/' + rS + '회차</span></span>';
     } else if(s.sp){
       var col = done ? '#E0A100' : (open ? '#6B5BEF' : '#9C8FF5');
       nodes += '<a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" aria-label="' + lbl + '" style="position:absolute;left:' + (p.x - 38) + 'px;top:' + (p.y - 35) + 'px;width:76px;height:70px;border-radius:24px;background:' + (done ? '#FFF6DB' : '#fff') + ';border:2.5px dashed ' + (done ? '#F0B323' : '#9C8FF5') + ';display:flex;align-items:center;justify-content:center;color:' + col + ';cursor:pointer' + (open ? '' : ';opacity:.6') + (now ? ';box-shadow:0 0 0 8px rgba(107,91,239,.14)' : '') + '">' + spIc(s.sp) + '</a>';
@@ -245,16 +313,9 @@ function mapView(){
       if(myAv) nodes += '<span class="sk-mapme" style="left:' + fx + 'px;top:' + (p.y - 30) + 'px">' + myAv + '</span>';
       else nodes += '<img src="' + P(meWho(), 'talk', 'full') + '" alt="" style="position:absolute;left:' + fx + 'px;top:' + (p.y - 30) + 'px;width:86px;height:102px;object-fit:cover;object-position:50% 0;border-radius:28px;box-shadow:0 6px 16px rgba(30,32,48,.10);background:#fff">';
       var round = Math.min(3, tierOf(s.id) + 1), best = bestOf(s.id);
-      nodes += '<div class="sk-card sk-map-pop" style="position:absolute;z-index:12;left:24px;right:24px;top:' + (p.y + (s.sp ? 70 : 72)) + 'px;padding:16px 16px 16px 18px;border:2px solid #DCD6FF;display:flex;align-items:center;gap:12px;animation:sk-pop .3s"><span style="position:absolute;left:' + Math.max(20, Math.min(MW - 84, p.x - 34)) + 'px;top:-11px;width:20px;height:20px;background:#fff;border-left:2px solid #DCD6FF;border-top:2px solid #DCD6FF;transform:rotate(45deg)"></span><div style="flex:1;min-width:0"><span class="sk-tag" style="height:24px;font-size:12px">' + E(s.sp ? spLabel(s.sp) + ' 스페셜' : s.order + '단계') + '</span><p style="font-size:17px;font-weight:900;margin-top:6px">' + lbl + '</p><p class="sk-sub" style="margin-top:2px">' + round + '회차 · ' + roundCount(s, round) + '문항 · ' + (best ? '최고 ' + best + '점' : '최고 점수 없음') + '</p></div><a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" class="sk-btn sk-b-pri" style="height:48px;font-size:15px;padding:0 16px;flex:none">시작</a></div>';
+      nodes += '<div class="sk-card sk-map-pop" style="position:absolute;z-index:12;left:24px;right:24px;top:' + (p.y + (s.sp ? 70 : 72)) + 'px;padding:16px 16px 16px 18px;border:2px solid #DCD6FF;display:flex;align-items:center;gap:12px;animation:sk-pop .3s"><span style="position:absolute;left:' + Math.max(20, Math.min(MW - 84, p.x - 34)) + 'px;top:-11px;width:20px;height:20px;background:#fff;border-left:2px solid #DCD6FF;border-top:2px solid #DCD6FF;transform:rotate(45deg)"></span><div style="flex:1;min-width:0"><span class="sk-tag" style="height:24px;font-size:12px">' + E(s.sp ? spLabel(s.sp) : s.order + '단계') + '</span><p style="font-size:17px;font-weight:900;margin-top:6px">' + lbl + '</p><p class="sk-sub" style="margin-top:2px">' + round + '회차 · ' + roundCount(s, round) + '문항 · ' + (best ? '최고 ' + best + '점' : '최고 점수 없음') + '</p></div><a data-act="open-stage" data-id="' + s.id + '" role="button" tabindex="0" class="sk-btn sk-b-pri" style="height:48px;font-size:15px;padding:0 16px;flex:none">시작</a></div>';
     }
   });
-  if(window.KGMapFx && KGMapFx.chestNodeHTML){
-    var _cs = KGMapFx.CHEST_STEP || 4;
-    for(var _ri = _cs - 1; _ri < road.length; _ri += _cs){
-      var _rp = road[_ri], _prevDone = isDone(_rp.s.id);
-      nodes += KGMapFx.chestNodeHTML('c_' + c + '_' + _rp.s.id, _prevDone, _rp.x, _rp.y, MW);
-    }
-  }
   var LVCOL = { 1: '#6B5BEF', 2: '#0E9F8E', 3: '#E8772A', 4: '#9B4DE5' };
   var signs = marks.map(function(mk){
     return '<div class="sk-lvsign' + (mk.locked ? ' sk-lock' : '') + '" id="skLv' + mk.lv + '" data-lv-sign="' + mk.lv + '" style="top:' + mk.y + 'px;background:' + (mk.locked ? '#C9CCD8' : (LVCOL[mk.lv] || '#6B5BEF')) + '"><i aria-hidden="true"></i><b>' + E(levelInfo(mk.lv).name) + '</b>' + (mk.locked ? '<span class="sk-lvs-lock" aria-hidden="true">🔒</span>' : '') + '</div>';
@@ -277,12 +338,29 @@ function topicSheet(){
 
 /* ---------- 단계 창 (시안 03) ---------- */
 function conceptOf(st){
-  var c = st.concept || {};
+  if(!st) return { head: '핵심 개념 안내', blocks: [{ b: '학습 안내', p: '문제의 발문과 보기를 꼼꼼히 읽고 알맞은 답을 골라 보세요.' }] };
+  var full = (typeof STAGE_FULL !== 'undefined' && STAGE_FULL && STAGE_FULL[st.id]) ? STAGE_FULL[st.id] : null;
+  var meta = (typeof STAGE_BY_ID !== 'undefined' && STAGE_BY_ID && STAGE_BY_ID[st.id]) ? STAGE_BY_ID[st.id] : null;
+  var c = st.concept || (full && full.concept) || (meta && meta.concept) || {};
   if(window.VP_STAGES && VP_STAGES[st.id]) c = { head: '뜻을 보고 알맞은 낱말 쓰기', blocks: [
     { b: '뜻풀이와 예문', p: '위에 나온 뜻풀이를 읽고, 아래 예문의 빈칸에 들어갈 낱말을 직접 써요.' },
     { b: '첫 글자 힌트', p: '숫자 1을 누르거나 빈칸에서 엔터를 누르면 첫 글자가 들어가요. 힌트를 쓰면 그 문항은 0점이에요.' },
     { b: '한 번 더 기회', p: "자음·모음 하나를 틀렸거나 끝 글자 '다'를 틀리면 한 번 다시 쓸 수 있어요." },
     { b: '회차', p: '회차가 올라갈수록 어려운 낱말이 나오고, 15개 중 10개씩 무작위로 나와요. 80점 이상이면 다음 회차가 열려요.' }] };
+  if(!c || (!c.head && !(c.blocks || []).length) || !(c.blocks || []).length){
+    var blocks = (c && c.blocks && c.blocks.length) ? c.blocks.slice() : [];
+    var tpName = ''; try{ tpName = cName(stTopicOf(st)); }catch(e){}
+    var tTitle = st.title || (meta && meta.title) || '';
+    var tSub = st.sub || (meta && meta.sub) || '';
+    if(tSub) blocks.push({ b: '핵심 내용', p: tSub });
+    if(tpName && tTitle) blocks.push({ b: '학습 주제', p: tpName + ' · ' + tTitle });
+    try{
+      var ci = curIt();
+      if(ci && ci.base) blocks.push({ b: '기준 개념', p: String(ci.base) });
+    }catch(e){}
+    if(!blocks.length) blocks.push({ b: '풀이 팁', p: '문항의 밑줄·조건·예문을 함께 확인하며 알맞은 답을 골라 보세요.' });
+    c = { head: (c && c.head) || tTitle || '이 단계의 개념', blocks: blocks, foot: (c && c.foot) || '' };
+  }
   return c;
 }
 var ROUND_SUB = ['', '기본 문제', '응용·함정', '고난도'];
@@ -307,8 +385,11 @@ function stageSheet(st){
     var o = cleared || rOpen ? (r === 2 && !cleared ? ['#6B5BEF', '#4F3FD0'] : orb[r - 1]) : ['#9AA3B5', '#7A8397'];
     var best = num(K.best(st.id, r));
     var sub = ROUND_SUB[r] + ' ' + n + '문항 · ' + (n === 0 ? '준비 중' : cleared ? '완료' + (best ? ' · 최고 ' + best + '점' : '') : rOpen ? '도전할 수 있어요' : (r === 1 ? '앞 단계를 끝내면 열림' : (r - 1) + '회차를 80점 이상으로 끝내면 열림'));
-    h += '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:2px solid #ECEDF3;background:#fff"><span style="width:40px;height:40px;border-radius:50%;background:' + o[0] + ';box-shadow:0 3px 0 ' + o[1] + ';color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none">' + r + '</span><span style="flex:1;min-width:0"><b style="font-size:15px">' + E(rd ? rd.name + ' · ' + rd.medal : r + '회차') + '</b><span class="sk-sub" style="display:block;font-size:12.5px">' + E(sub) + '</span></span>' +
-      (rOpen ? '<button type="button" data-act="start-round" data-id="' + st.id + '" data-round="' + r + '" class="sk-btn ' + (cleared ? 'sk-b-gho' : 'sk-b-pri') + '" style="height:42px;font-size:14px;padding:0 14px;flex:none">' + (cleared ? '다시 풀기' : '시작') + '</button>' : '<span style="color:#A3A6B6">' + IC(81) + '</span>') + '</div>';
+    if(rOpen){
+      h += '<button type="button" data-act="start-round" data-id="' + st.id + '" data-round="' + r + '" class="sk-round-card" aria-label="' + E((rd ? rd.name + ' · ' + rd.medal : r + '회차') + ' ' + (cleared ? '다시 풀기' : '시작')) + '"><span class="sk-rc-orb" style="background:' + o[0] + ';box-shadow:0 3px 0 ' + o[1] + '">' + r + '</span><span class="sk-rc-txt"><b style="font-size:15px">' + E(rd ? rd.name + ' · ' + rd.medal : r + '회차') + '</b><span class="sk-sub" style="display:block;font-size:12.5px">' + E(sub) + '</span></span><span class="sk-btn ' + (cleared ? 'sk-b-gho' : 'sk-b-pri') + ' sk-rc-cta">' + (cleared ? '다시 풀기' : '시작') + '</span></button>';
+    } else {
+      h += '<div class="sk-round-card is-locked" aria-disabled="true"><span class="sk-rc-orb" style="background:' + o[0] + ';box-shadow:0 3px 0 ' + o[1] + '">' + r + '</span><span class="sk-rc-txt"><b style="font-size:15px">' + E(rd ? rd.name + ' · ' + rd.medal : r + '회차') + '</b><span class="sk-sub" style="display:block;font-size:12.5px">' + E(sub) + '</span></span><span style="color:#A3A6B6;flex:none">' + IC(81) + '</span></div>';
+    }
   });
   h += '</div></section>';
   return h;
@@ -330,7 +411,8 @@ function qmeta(){
   var hits = run.hits || [], dots = '';
   if(run.len <= 20) for(var k = 0; k < run.len; k++){ var hv = hits[k], col = hv === true ? '#18B47B' : hv === false ? '#F08A24' : (k === run.i ? '#6B5BEF' : '#DCDDE6'); dots += '<i style="display:inline-block;width:' + (k === run.i ? 14 : 7) + 'px;height:7px;border-radius:4px;background:' + col + '"></i>'; }
   var stk = run.streak >= 2 ? '<span class="sk-stk" style="flex:none;font-size:12px;font-weight:900;color:#B5530A;background:#FFF1E0;border-radius:10px;padding:2px 8px">' + run.streak + '연속 정답</span>' : '';
-  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 20px 0"><span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습 합산 90% 이상이면 통과해요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : run.redo ? '<p class="sk-revnote" role="note">이미 통과한 회차라 보너스는 없어요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : '');
+  var prevBtn = (run && run.i > 0 && !last && run.hits[run.i] === undefined) ? '<button type="button" data-sk="prev-q" class="sk-prevq-btn" aria-label="이전 문제 보기">‹ 이전</button>' : '';
+  return '<div class="sk-qmeta" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 20px 0">' + prevBtn + '<span class="sk-lbl" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">' + E(left) + '</span>' + stk + '<span class="sk-lbl" style="flex:none">' + (run.i + 1) + ' / ' + run.len + '</span></div>' + (dots ? '<div class="sk-dots" aria-hidden="true" style="display:flex;gap:4px;align-items:center;padding:8px 20px 0">' + dots + '</div>' : '') + (run.review ? '<p class="sk-revnote" role="note">복습 합산 90% 이상이면 통과해요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : run.redo ? '<p class="sk-revnote" role="note">이미 통과한 회차라 보너스는 없어요<br><small>맞힌 문항 XP의 20%를 받아요</small></p>' : '');
 }
 function bubble(text, isHtml){
   var mood = last ? (last.correct ? 'joy' : 'sad') : 'talk';
@@ -489,26 +571,17 @@ function quizView(){
     }
   }
   else if(tp === 'dialog'){
-    var dk = itemKey(), dqGone = !!last && SK.dqGone === dk;
-    /* Nam 12-26 2차: 답을 고르면 바로 채점하고, 1.1초 뒤 문제 카드를 걷은 다음 남은 대화를 이어서 보여 줌 */
-    if(last && !dqGone && !SK.dqT){ SK.dqT = setTimeout(function(){ SK.dqT = null; if(itemKey() === dk && window.last && state.view === 'quiz'){ SK.dqGone = dk; skDraw(); } }, 1100); }
-    var lines = it.lines || [], ready = dialogReady(it), step = dqGone ? Math.max(0, lines.length - 1) : Math.min(dialogCursor(it), Math.max(0, lines.length - 1)), cast = it.cast || null;
+    /* M103: 대화형 전면 개편 — 은은한 배경의 독립 대화 박스, 한 번에 대사 1개, 항상 대화→문제, 튀어나오는 연출/강제 스크롤 제거 */
+    var dk = itemKey(), lines = it.lines || [], ready = dialogReady(it), step = Math.min(dialogCursor(it), Math.max(0, lines.length - 1)), cast = it.cast || null;
     h += '<div style="display:flex;justify-content:center;padding:10px 0 0"><span class="sk-tag" style="background:#E3F4FA;color:#0E6A8C">' + IC(56) + '장면 · ' + E(it.scene || '대화') + (last || ready ? ' · 문제' : ' · 대사 ' + (step + 1) + '/' + lines.length) + '</span></div>';
-    h += '<div style="display:flex;flex-direction:column;gap:12px;padding:14px 18px 0">';
-    var hist = [];
-    for(var q = 0; q < run.i; q++){ var pv = run.items[run.ids[q]] || ITEM_BY_ID[run.ids[q]]; if(pv && pv.type === 'dialog') (pv.lines || []).forEach(function(l){ hist.push({ ln: l, cast: pv.cast || null }); }); }
-    if(hist.length) h += '<div style="display:flex;flex-direction:column;gap:10px;opacity:.62">' + hist.map(function(x){ return dlgLine(x.ln, x.cast, '', true); }).join('') + '</div><p class="sk-lbl" style="text-align:center;margin:2px 0">· 이어서 ·</p>';
-    lines.slice(0, step + 1).forEach(function(ln, k){
-      h += '<div class="sk-dl" data-k="' + k + '">' + dlgLine(ln, cast, '', false) + '</div>';
-    });
-    if(!last && !ready){
-      var nx = lines[step + 1], meNext = nx && nx.who === 'me', nsrc = nx ? dlgArt(cast, nx.who) : dlgArt(cast, 'other');
-      h += '<div aria-hidden="true" style="display:flex;align-items:center;gap:8px;' + (meNext ? 'justify-content:flex-end' : '') + '">' + (meNext ? '' : face(nsrc, 40)) + '<div class="sk-bub sk-typing" style="padding:14px 16px;display:flex;gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:#B6B9C8;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#C9CBD6;display:block"></i><i style="width:8px;height:8px;border-radius:50%;background:#DCDDE6;display:block"></i></div>' + (meNext ? face(nsrc, 40) : '') + '</div>';
+    h += '<div class="sk-dlg-box" style="margin:12px 18px 0;padding:14px 12px;border-radius:20px;background:#F3F1FC;border:1px solid #E4DFF8;display:flex;flex-direction:column;gap:10px">';
+    if(lines[step]){
+      h += '<div class="sk-dl-one" data-k="' + step + '">' + dlgLine(lines[step], cast, '', false) + '</div>';
     }
     h += '</div>';
-    if(!last && !ready) h += '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button type="button" class="sk-btn sk-b-pri" data-sk="dnext" style="flex:1">다음 대사</button></div>';
-    if(ready && !dqGone){
-      h += '<div class="sk-card sk-dlq" style="margin:16px 18px 0;padding:14px 16px;border-radius:20px;' + (last ? '' : 'animation:sk-pop .3s') + '"><p style="font-size:16px;font-weight:700">' + Rt(it.q) + '</p></div>' + optsHTML(it, it.options.every(function(o){ return plain(o).length <= 8; })) + (last ? '' : '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;align-items:center;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button class="sk-btn sk-b-gho" type="button" data-sk="hint" aria-label="개념 다시 보기" style="width:56px;padding:0;flex:none">' + IC(54) + '</button><p class="sk-lbl" style="flex:1;text-align:center">보기를 누르면 바로 채점돼요</p></div>');
+    if(!last && !ready) h += '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button type="button" class="sk-btn sk-b-pri" data-sk="dnext" style="flex:1">다음</button></div>';
+    if(ready){
+      h += '<div class="sk-card sk-dlq" style="margin:16px 18px 0;padding:14px 16px;border-radius:20px;animation:none"><p style="font-size:16px;font-weight:700">' + Rt(it.q) + '</p></div>' + optsHTML(it, it.options.every(function(o){ return plain(o).length <= 8; })) + (last ? '' : '<div class="sk-fxb" style="padding:14px 18px 26px;display:flex;gap:10px;align-items:center;background:linear-gradient(rgba(244,245,249,0),#F4F5F9 30%)"><button class="sk-btn sk-b-gho" type="button" data-sk="hint" aria-label="개념 다시 보기" style="width:56px;padding:0;flex:none">' + IC(54) + '</button><p class="sk-lbl" style="flex:1;text-align:center">보기를 누르면 바로 채점돼요</p></div>');
     }
   }
   else if(tp === 'book'){
@@ -634,9 +707,9 @@ function expBox(it, col, wexp){
   return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p>' + pickedLine + ordLine + (it.exp ? '<p class="sk-expb" style="font-size:14.5px;line-height:1.65;margin-top:6px">' + Rt(it.exp) + '</p>' : '') + '</div>';
 }
 function hintSheet(){
-  var st = run ? (STAGE_FULL[run.stageId] || stageNow()) : null, c = st ? conceptOf(st) : {};
+  var st = run ? (STAGE_FULL[run.stageId] || stageNow()) : null, c = conceptOf(st);
   var h = '<div class="sk-sheetbg" data-sk="close"></div><section class="sk-sheet" role="dialog" aria-modal="true" aria-label="개념 다시 보기">' + grip() + '<h1 style="font-size:20px;font-weight:900;margin-top:14px;display:flex;gap:8px;align-items:center">' + IC(54) + '개념 다시 보기</h1>';
-  h += '<div style="margin-top:12px;background:#F4F2FF;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px"><p style="font-size:15px;font-weight:900;color:#3B2DB8">' + E(c.head || '이 단계의 개념') + '</p>' + (c.blocks || []).map(function(b){ return '<div style="background:#fff;border-radius:14px;padding:11px 13px"><p style="font-size:13px;font-weight:900;color:#4B3BC9">' + E(b.b) + '</p><p style="font-size:14px;line-height:1.5;margin-top:2px">' + E(b.p) + '</p></div>'; }).join('') + '</div>';
+  h += '<div style="margin-top:12px;background:#F4F2FF;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px"><p style="font-size:15px;font-weight:900;color:#3B2DB8">' + E(c.head || '이 단계의 개념') + '</p>' + (c.blocks || []).map(function(b){ return '<div style="background:#fff;border-radius:14px;padding:11px 13px"><p style="font-size:13px;font-weight:900;color:#4B3BC9">' + E(b.b) + '</p><p style="font-size:14px;line-height:1.55;margin-top:2px">' + E(b.p) + '</p></div>'; }).join('') + (c.foot ? '<p style="font-size:13px;color:#4B3BC9;line-height:1.5">' + E(c.foot) + '</p>' : '') + '</div>';
   h += '<button type="button" class="sk-btn sk-b-pri" data-sk="close" style="width:100%;margin-top:16px">문제로 돌아가기</button></section>';
   return h;
 }
@@ -655,7 +728,7 @@ function resultView(){
   var avHTML = ''; try{ if(saved && !stopped) avHTML = V2Avatar.renderResult(pct); }catch(e){}
   var mood = stopped ? (run.reason === 'hearts' ? 'sad' : 'talk') : pct === 100 ? 'cheer' : pct >= 80 ? 'joy' : pct < 50 ? 'sad' : 'talk';
   var conf = [[40, 70, 10, '#FFC531'], [330, 90, 12, '#6B5BEF'], [70, 200, 8, '#F0565B'], [318, 220, 10, '#18B47B'], [190, 50, 8, '#2D9CDB'], [110, 120, 14, '#C9C1FF'], [285, 150, 7, '#FFC531']];
-  var h = '<div class="sk-ph sk-scr sk-result" style="align-items:center;overflow:hidden;padding-bottom:40px">' + (!stopped && pct >= 70 ? conf.map(function(q, i){ return '<i aria-hidden="true" style="position:absolute;left:' + (q[0] / 390 * 100) + '%;top:' + q[1] + 'px;width:' + q[2] + 'px;height:' + q[2] + 'px;border-radius:3px;background:' + q[3] + ';transform:rotate(25deg);animation:sk-pop .5s ' + (i * 0.06).toFixed(2) + 's both"></i>'; }).join('') : '');
+  var h = '<div class="sk-ph sk-scr sk-result" style="align-items:center;overflow-x:clip;overflow-y:visible;padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))">' + (!stopped && pct >= 70 ? conf.map(function(q, i){ return '<i aria-hidden="true" style="position:absolute;left:' + (q[0] / 390 * 100) + '%;top:' + q[1] + 'px;width:' + q[2] + 'px;height:' + q[2] + 'px;border-radius:3px;background:' + q[3] + ';transform:rotate(25deg);animation:sk-pop .5s ' + (i * 0.06).toFixed(2) + 's both"></i>'; }).join('') : '');
   h += '<div class="sk-rhero" style="position:relative;margin-top:60px;width:170px;height:170px;border-radius:50%;background:#EEEBFF;display:flex;align-items:center;justify-content:center;animation:sk-pop .45s">' + (avHTML ? '<div class="sk-av" style="width:146px;height:146px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #fff;display:flex;align-items:flex-end;justify-content:center">' + avHTML + '</div>' : face(P(who, mood, 'full'), 146, 'object-position:50% 8%')) + '<span style="position:absolute;right:-6px;bottom:6px;background:#FFC531;color:#5A3A00;font-weight:900;border-radius:14px;padding:6px 10px;font-size:15px;box-shadow:0 3px 0 #E0A100">' + pct + '점</span></div>';
   h += '<div' + (!stopped && pct === 100 ? ' class="sk-stars3"' : '') + ' role="img" style="display:flex;gap:6px;margin-top:20px" aria-label="별 ' + stars + '개">' + [0, 1, 2].map(function(i){ var s = IC(i === 1 ? 73 : 72); if(i >= stars) s = IC(74).replace(i === 1 ? 'width="40" height="40"' : 'x', i === 1 ? 'width="46" height="46"' : 'x'); return '<span style="animation:sk-pop .4s ' + (0.3 + i * 0.15) + 's both">' + s + '</span>'; }).join('') + '</div>';
   h += '<h1 style="font-size:28px;font-weight:900;margin-top:10px">' + E(title) + '</h1><p class="sk-sub" style="margin-top:4px;font-size:14px;text-align:center;padding:0 20px">' + E(cName(tp)) + ' · ' + E(stLabel(m)) + ' · ' + run.round + '회차 · 정답 ' + run.correct + '/' + answeredN + '</p>';
@@ -666,8 +739,8 @@ function resultView(){
   }).join('') + '</div>';
   if(run.bonus || run.questExtra) h += '<p class="sk-sub" style="margin-top:10px;font-size:13px">' + [(run.gain ? '문항 +' + run.gain : ''), (run.bonus ? '완료 +' + run.bonus : ''), (run.questExtra ? '퀘스트 보너스 +' + run.questExtra : '')].filter(Boolean).join(' · ') + ' XP</p>';
   var spent = Math.max(0, ((run.endedAt || Date.now()) - (run.startedAt || Date.now())) / 1000);
-  if(!stopped && !rev && run.len >= 5 && pct >= 80 && (spent <= 120 || spent / run.len <= 3)) h += '<p class="sk-fast">⚡ 빠름</p>';
-  if(run.dia) h += '<button type="button" class="sk-gotdia" data-sk="shop-char" aria-label="다이아 ' + run.dia + '개를 받았어요. 상점 열기">💎 다이아 +' + run.dia + ' · 상점 가기 ›</button>';
+  /* M103: 속도 배지 제거 */
+  if(run.dia) h += '<div class="sk-dia-row"><span class="sk-dia-box" aria-label="다이아 ' + run.dia + '개 획득">💎 다이아 +' + run.dia + '</span><button type="button" class="sk-gotdia sk-gotdia-btn" data-sk="shop-char" aria-label="상점 열기">상점 가기 ›</button></div>';
   if(!stopped) h += '<p class="sk-sub" style="margin-top:12px">' + (rev ? (function(){ var rb = run.revBase || { correct: 0, len: run.len }; var origLen = Math.max(1, rb.len); var combined = typeof run.revCombined === 'number' ? run.revCombined : Math.min(origLen, rb.correct + run.correct); var combinedPct = typeof run.revPct === 'number' ? run.revPct : Math.round(combined / origLen * 100); return '기존 ' + rb.correct + ' + 복습 ' + run.correct + ' = ' + combined + '/' + origLen + ' (' + combinedPct + '%) · ' + (run.passed ? '90% 이상이라 통과했어요!' : '90% 이상이면 통과해요.'); })() : run.redo ? '통과한 회차를 다시 풀어 XP는 20%만 받았어요.' : run.passed ? '80점을 넘어서 통과했어요.' : '80점 이상이면 통과해서 다음 칸이 열려요.') + '</p>';
   var nx = null; try{ nx = nextInCourse(run.stageId); }catch(e){}
   var nxOpen = nx && isStageOpen(STAGE_BY_ID[nx.id] || nx);
@@ -933,6 +1006,40 @@ function topicGo(c){
 function skAct(a, el){
   var it = curIt();
   switch(a){
+    case 'prev-q':
+      if(run && run.i > 0 && !last && run.hits[run.i] === undefined){
+        var _pi = run.i - 1;
+        var _pit = run.items[run.ids[_pi]] || (window.ITEM_BY_ID && ITEM_BY_ID[run.ids[_pi]]);
+        if(_pit && run.hits[_pi] !== undefined){
+          var _wasOk = !!run.hits[_pi];
+          var _pickTxt = run.picks && run.picks[_pi] !== undefined ? String(run.picks[_pi]) : '';
+          var _oldOv = document.getElementById('skPrevQOv'); if(_oldOv) _oldOv.remove();
+          var _ov = document.createElement('div'); _ov.id = 'skPrevQOv'; _ov.className = 'sk-sheetbg';
+          _ov.innerHTML = '<section class="sk-sheet" role="dialog" aria-modal="true" aria-label="이전 문제 확인"><h2 style="font-size:18px;font-weight:900;margin-bottom:8px">이전 문제 (' + (_pi + 1) + ' / ' + run.len + ') · ' + (_wasOk ? '정답' : '오답') + '</h2><p style="font-size:15px;font-weight:700;line-height:1.5;margin-bottom:8px">' + E(plain(_pit.q || '')) + '</p>' + (_pickTxt ? '<p class="sk-sub" style="margin-bottom:6px">내 답: ' + E(_pickTxt) + '</p>' : '') + (_pit.exp ? '<div style="background:#F4F2FF;border-radius:14px;padding:12px;font-size:14px;line-height:1.6;margin-bottom:12px">' + Rt(_pit.exp) + '</div>' : '') + '<p class="sk-sub" style="font-size:12px;margin-bottom:12px">이미 푼 문제는 읽기 전용으로만 확인할 수 있어요.</p><button type="button" class="sk-btn sk-b-pri" id="skPrevQClose" style="width:100%">현재 문제로 돌아가기</button></section>';
+          (document.getElementById('sk') || document.body).appendChild(_ov);
+          _ov.addEventListener('click', function(ev){ if(ev.target === _ov || ev.target.id === 'skPrevQClose') _ov.remove(); });
+        }
+      }
+      return;
+    case 'claim-chest':
+      try{
+        var _ck = el.getAttribute('data-chest');
+        var _sid = el.getAttribute('data-stage-id') || '';
+        if(el.getAttribute('data-locked') === '1' || (_sid && typeof isDone === 'function' && !isDone(_sid))){
+          if(typeof toast === 'function') toast('앞 단계를 완료하면 열려요!');
+          return;
+        }
+        var _cl = {}; try{ _cl = JSON.parse(localStorage.getItem('kgrel_v1.claimedChests') || '{}') || {}; }catch(e){}
+        if(_ck && !_cl[_ck]){
+          _cl[_ck] = Date.now();
+          localStorage.setItem('kgrel_v1.claimedChests', JSON.stringify(_cl));
+          if(typeof addXP === 'function') addXP(15);
+          if(window.KGShop && typeof KGShop.grant === 'function') KGShop.grant(5);
+          if(typeof toast === 'function') toast('보물 상자! +15 XP · +5 다이아');
+          skDraw();
+        }
+      }catch(e){}
+      return;
     case 'tab':
       var to = el.getAttribute('data-to');
       SK.sheet = null; SK.backPage = null; SK.back = null;
@@ -940,7 +1047,8 @@ function skAct(a, el){
       if(to === 'me'){ SK.page = null; act('avatar-open'); return; }
       if(to === 'settings'){ SK.page = 'settings'; SK.fromTab = true; skDraw(); return; }
       if(to === 'games'){ SK.page = 'games'; SK.gctx = null; skDraw(); return; }
-      if(to === 'record'){ SK.page = 'record'; skDraw(); return; }
+      if(to === 'league'){ SK.page = 'record'; try{ if(window.KGLeague && KGLeague.setOpen) KGLeague.setOpen(true); }catch(e){} skDraw(); return; }
+      if(to === 'record'){ SK.page = 'record'; try{ if(window.KGLeague && KGLeague.setOpen) KGLeague.setOpen(false); }catch(e){} skDraw(); return; }
       SK.page = null; state.sheet = null;
       if(to === 'map'){ state.view = 'map'; state.resultCtx = null; }
       else state.view = 'home';
@@ -1182,11 +1290,11 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
       var gx = (tr.left + tr.width / 2) - (f.rect.left + f.rect.width / 2), gy = (tr.top + tr.height / 2) - (f.rect.top + f.rect.height / 2);
       target.style.visibility = 'hidden';
       var an = anim(g, [
-        { transform: 'translate(0,0) scale(1)', opacity: 1 },
-        { transform: 'translate(' + (gx * .5) + 'px,' + (gy * .5 - 28) + 'px) scale(1.08)', opacity: 1, offset: .55 },
-        { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(' + Math.min(1, tr.width / f.rect.width) + ',' + Math.min(1, tr.height / f.rect.height) + ')', opacity: .7 }
+        { transform: 'translate3d(0,0,0)', opacity: 1 },
+        { transform: 'translate3d(' + (gx * .55).toFixed(1) + 'px,' + (gy * .55 - 16).toFixed(1) + 'px,0)', opacity: 1, offset: .55 },
+        { transform: 'translate3d(' + gx.toFixed(1) + 'px,' + gy.toFixed(1) + 'px,0)', opacity: .95 }
       ], { duration: 380, easing: 'cubic-bezier(.3,.9,.4,1)' });
-      var done = function(){ if(g.parentNode) g.remove(); target.style.visibility = ''; anim(target, [{ transform: 'scale(.85)' }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); };
+      var done = function(){ if(g.parentNode) g.remove(); target.style.visibility = ''; }; /* M103: 착지 움찔(scale 리바운드) 제거 */
       if(an) an.onfinish = done; setTimeout(function(){ if(g.parentNode || target.style.visibility === 'hidden') done(); }, 700);
       return;
     }
@@ -1515,7 +1623,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     try{ t = (it.type === 'stack' || it.type === 'match' || it.type === 'ox') ? plain(it.q) : answerText(it); }catch(e){}
     if(!t) try{ t = plain(it.q); }catch(e){}
     t = String(t).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    return t.length > 30 ? t.slice(0, 29) + '…' : t;
+    return t;
   }
   /* Nam 12-26: 5문항 정리에는 문제 글 대신 그 문항에서 알아야 할 것 한 줄 — 핵심 문장(base)이 문장꼴이면 그것, 아니면 해설 첫 문장 */
   /* Nam 12-26 2차: 정리 한 줄은 주어가 있는 온전한 문장으로, 어절·단어·형태소 문항은 나눈 모습(꽃/이/피/었/다)이 보이게 */
@@ -1525,7 +1633,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var sents = x.match(/[^.?!]*?(?:다|요)\.(?=\s|$)|[^.?!]+[.?!]?$/g) || []; sents = sents.map(function(s){ return s.trim(); }).filter(Boolean);
     var SUBJ = /[가-힣A-Za-z0-9’”)\]]+(?:은|는|이|가|만|도|께서)\s/, SEG = /[가-힣]+-?\s?[\/+]\s?-?[가-힣]+/g;
     var nseg = function(s){ return (s.match(/[가-힣]-?\s?[\/+]\s?-?[가-힣]/g) || []).length; };
-    var cut = function(s, n){ return s.length > n ? s.slice(0, n - 2).replace(/\s+\S*$/, '') + '…' : s; };
+    var cut = function(s, n){ return String(s || ''); }; /* M103: 말줄임(…) 제거 — 전문 표시 */
     var qq = ''; try{ var qm = /‘([^’]{2,40})’/.exec(cl(it.q) + ' ' + cl((it.sent || []).join(' '))); if(qm) qq = qm[1]; }catch(e){}
     var pp = function(w){ var c = w.replace(/[^가-힣]+$/, ''); c = c.charCodeAt(c.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0 ? '은' : '는'; };
     var withQ = function(s, seg){ return qq && s.indexOf(qq) < 0 && (seg ? (s.charAt(0) !== '‘' || !SUBJ.test(s + ' ')) : !SUBJ.test(s + ' ')) ? '‘' + qq + '’' + (/\s/.test(qq) ? '에서 ' : pp(qq) + ' ') + s : s; };
@@ -1609,7 +1717,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
       var m = STAGE_BY_ID[run.stageId], tp = (typeof stTopicOf === 'function') ? stTopicOf(m) : m.topic;
       var list = stagesOf(m.level, tp).filter(function(x){ return x && x.status === 'ready'; });
       all = list.length; done = list.filter(function(x){ return tierOf(x.id) >= 1; }).length;
-      name = (typeof topicInfo === 'function' && typeof levelInfo === 'function') ? String((topicInfo(m.topic) || {}).name || '').replace('·바른 문장', '') + ' · ' + ((levelInfo(m.level) || {}).name || '') : '';
+      name = (typeof topicInfo === 'function' && typeof levelInfo === 'function') ? String((topicInfo(tp) || topicInfo(m.topic) || {}).name || '').replace('·바른 문장', '').replace('스페셜', '통합') + ' · ' + ((levelInfo(m.level) || {}).name || '') : '';
     }catch(e){}
     return { all: all, done: done, name: name };
   }
@@ -1656,7 +1764,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var hero = $('#sk .sk-rhero'), art = hero ? hero.cloneNode(true) : null;
     var secs = Math.max(0, Math.floor(((r.endedAt || Date.now()) - (r.startedAt || Date.now())) / 1000));
     var pct = Math.round(r.correct / Math.max(1, r.len) * 100);
-    var line = r.review ? (r.passed ? '복습 합산 ' + r.revPct + '%로 통과했어요!' : '복습 합산 ' + r.revPct + '% · 90% 이상이면 통과예요.') : pct < 80 ? r.len + '문항을 끝까지 풀었어요. 80점이 넘으면 통과예요.' : secs < 120 ? '2분 안에 다 풀었어요. 아주 빨라요!' : r.len + '문항을 끝까지 풀었어요.';
+    var line = r.review ? (r.passed ? '복습 합산 ' + r.revPct + '%로 통과했어요!' : '복습 합산 ' + r.revPct + '% · 90% 이상이면 통과예요.') : pct < 80 ? r.len + '문항을 끝까지 풀었어요. 80점이 넘으면 통과예요.' : r.len + '문항을 끝까지 풀었어요.';
     var rc = recapList(r); /* Nam 12-27: 회차 전체(6·10문항) 핵심 정리 — 중간에 끼어들지 않고 마지막 문제 뒤에 한 번에 */
     var o = ovOpen('<div class="skx-hero sm"></div><p class="skx-kick">' + rc.n + '문항 핵심 정리</p><h2 class="skx-h big">' + (r.review ? '복습 끝!' : pct === 100 ? '한 판 완벽!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + ' · ' + rc.ok + '개 맞힘</p>' + rc.html, function(){ resWait = false; try{ doResult(); }catch(e){} }, rc.n + '문항 핵심 정리');
     if(o){ resWait = true; var gb = o.querySelector('.skx-go'); if(gb) gb.textContent = '결과 보기'; } /* 11회차 [2]: 덮개를 연 뒤에 기다림 표시 */
@@ -1787,9 +1895,9 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     bar = tmBar(); if(!bar) return;
     var el = TM.t0 === null ? 0 : (Date.now() - TM.t0) / 1000, left = Math.max(0, lim - el), late = el > lim;
     var fr = fx.getBoundingClientRect();
-    bar.style.left = fr.left + 'px'; bar.style.width = fr.width + 'px'; bar.style.top = (fr.top - 4) + 'px';
+    bar.style.left = fr.left + 'px'; bar.style.width = fr.width + 'px'; bar.style.top = 'auto'; bar.style.bottom = Math.max(0, Math.round(window.innerHeight - fr.top + 4)) + 'px'; bar.style.transform = 'none';
     /* Nam 12-26: 시간 막대가 보기 카드 위에 겹치지 않게 — 막대 뒤를 바탕색으로 덮고, 문제 화면 아래 여백을 막대만큼 늘려 끝까지 올려 볼 수 있게 */
-    try{ var ph = fx.closest('.sk-ph') || document.querySelector('#sk .sk-ph'), need = Math.ceil(fr.height + bar.offsetHeight + 18); if(ph && ph.__tmPad !== need){ ph.__tmPad = need; ph.style.paddingBottom = 'calc(' + need + 'px + env(safe-area-inset-bottom))'; } var bgc = getComputedStyle(ph || document.body).backgroundColor; if(/^rgba\(.*,\s*0(\.0+)?\)$/.test(bgc) || bgc === 'transparent') bgc = getComputedStyle(document.body).backgroundColor; var bgk = (root.getAttribute('data-theme') || '') + '|' + bgc; if(bar.__bg !== bgk){ bar.style.background = 'linear-gradient(' + tmFade(bgc) + ',' + bgc + ' 40%)'; bar.style.paddingTop = '10px'; bar.__bg = bgk; } }catch(x){}
+    try{ var ph = fx.closest('.sk-ph') || document.querySelector('#sk .sk-ph'), need = Math.ceil(fr.height + bar.offsetHeight + 48); if(ph && ph.__tmPad !== need){ ph.__tmPad = need; ph.style.paddingBottom = 'calc(' + need + 'px + env(safe-area-inset-bottom))'; } var bgc = getComputedStyle(ph || document.body).backgroundColor; if(/^rgba\(.*,\s*0(\.0+)?\)$/.test(bgc) || bgc === 'transparent') bgc = getComputedStyle(document.body).backgroundColor; var bgk = (root.getAttribute('data-theme') || '') + '|' + bgc; if(bar.__bg !== bgk){ bar.style.background = 'linear-gradient(' + tmFade(bgc) + ',' + bgc + ' 40%)'; bar.style.paddingTop = '10px'; bar.__bg = bgk; } }catch(x){}
     bar.classList.toggle('late', late); bar.classList.toggle('low', !late && left <= 5); bar.classList.toggle('wait', TM.t0 === null);
     bar.querySelector('.skx-tmr-bar i').style.width = (late ? 0 : left / lim * 100) + '%';
     bar.querySelector('.a').textContent = TM.t0 === null ? (it && it.type === 'dialog' ? '대사를 다 보면 시작해요' : '곧 시작해요') : late ? '시간이 지났어요 · 계속 풀어도 돼요' : Math.ceil(left) + '초 남음';
