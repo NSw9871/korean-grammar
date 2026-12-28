@@ -358,11 +358,11 @@
 
     h += '<button type="button" class="kgl-friends" data-kgl="friends">' +
       '<span class="kgl-friends-l"><span class="kgl-fstack">' +
-      '<i style="background:#6B5BEF;color:#fff">' + esc(board[0].nick.charAt(0)) + '</i>' +
-      '<i style="background:#18B47B;color:#fff">' + esc(board[1].nick.charAt(0)) + '</i>' +
-      '<i style="background:#F08A24;color:#fff">' + esc(board[2].nick.charAt(0)) + '</i>' +
+      '<i style="background:#6B5BEF;color:#fff">' + esc(String((board[0] && board[0].nick) || '·').charAt(0)) + '</i>' +
+      '<i style="background:#18B47B;color:#fff">' + esc(String((board[1] && board[1].nick) || '·').charAt(0)) + '</i>' +
+      '<i style="background:#F08A24;color:#fff">' + esc(String((board[2] && board[2].nick) || '·').charAt(0)) + '</i>' +
       '</span><span class="kgl-friends-t">친구 리그 보기</span></span>' +
-      '<span class="kgl-friends-r">+' + (board.length - 3) + '명 ›</span></button>';
+      '<span class="kgl-friends-r">+' + Math.max(0, board.length - 3) + '명 ›</span></button>';
 
     h += '<div class="kgl-carousel-wrap"><div class="kgl-carousel" id="kgl-carousel" role="tablist" aria-label="리그 단계">';
     for(var i = 0; i < TIERS.length; i++){
