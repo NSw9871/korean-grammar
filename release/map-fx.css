@@ -13,11 +13,11 @@
   100%{stroke-dashoffset:0;opacity:0}
 }
 
-.kgm-mg-mascot{display:block;width:54px;height:54px;object-fit:contain;margin:0 auto;user-select:none;-webkit-user-drag:none}
+.kgm-mg-mascot{display:block;width:62px;height:62px;object-fit:contain;margin:0 auto;user-select:none;-webkit-user-drag:none}
 .kgm-mg-mascot.sleep{filter:grayscale(1) contrast(.95);opacity:.82}
 .kgm-empty-stars{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:1px;line-height:1;font-size:10px;color:#B8BCCB}
 
-.kgm-chest{position:absolute;width:62px;height:64px;border:0;background:transparent;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;font:inherit}
+.kgm-chest{position:absolute;width:62px;height:64px;border:0;background:transparent;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;font:inherit}
 .kgm-chest svg{display:block;width:50px;height:44px;filter:drop-shadow(0 4px 8px rgba(30,32,48,.16))}
 .kgm-chest.ready svg{animation:kgm-chest-pulse 1.8s ease-in-out infinite}
 .kgm-chest.locked{opacity:.72}
@@ -42,3 +42,9 @@ body.dark .kgm-empty-stars,html.kg-dark .kgm-empty-stars,[data-theme="dark"] .kg
   .kgm-ring-wrap,.kgm-zap-path,.kgm-chest.ready svg{animation:none !important}
   .kgm-zap-path{opacity:.5;stroke-dashoffset:0;stroke-dasharray:none}
 }
+
+/* 2026-12-28 동물 누끼·박스 제거·상자 겹침 수정 */
+.kgm-mg-slot{background:transparent !important;border:none !important;box-shadow:none !important;border-radius:0 !important;padding:4px 2px 2px !important}
+.kgm-mg-slot b{text-shadow:0 1px 2px rgba(255,255,255,.9)}
+body.dark .kgm-mg-slot b,html.kg-dark .kgm-mg-slot b,[data-theme="dark"] .kgm-mg-slot b{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.sk-map-pop{z-index:12 !important}

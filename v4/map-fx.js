@@ -92,10 +92,20 @@
       '</svg></div>';
   }
 
-  /* 3. 잠든 / 깨어난 미니게임 마스코트 */
-  function mascotImgHTML(isOpen){
-    var src = isOpen ? 'img/map/mascot-awake.webp' : 'img/map/mascot-sleep.webp';
-    return '<img class="kgm-mg-mascot' + (isOpen ? '' : ' sleep') + '" src="' + src + '" alt="" width="54" height="54" loading="lazy" decoding="async">';
+  /* 3. 잠든 / 깨어난 미니게임 5종 고유 동물 마스코트 */
+  var GAME_MASCOTS = { mole: 'mole', mem: 'mem', relay: 'relay', pet: 'pet', claw: 'claw' };
+  function mascotSrc(isOpen, gameId){
+    var st = isOpen ? 'awake' : 'sleep';
+    var gid = gameId && GAME_MASCOTS[gameId];
+    return gid ? ('img/map/' + gid + '_' + st + '.webp') : ('img/map/mascot-' + st + '.webp');
+  }
+  function mascotImgHTML(isOpen, gameId){
+    var st = isOpen ? 'awake' : 'sleep';
+    var src = mascotSrc(isOpen, gameId);
+    var fb = 'img/map/mascot-' + st + '.webp';
+    var onerr = gameId && GAME_MASCOTS[gameId] ? (' onerror="this.onerror=null;this.src=\'' + fb + '\';"') : '';
+    var gattr = gameId ? (' data-game="' + String(gameId) + '"') : '';
+    return '<img class="kgm-mg-mascot' + (isOpen ? '' : ' sleep') + '"' + gattr + ' src="' + src + '" alt="" width="62" height="62" loading="lazy" decoding="async"' + onerr + '>';
   }
 
   function emptyStarsHTML(){
@@ -163,6 +173,8 @@
     ringHTML: ringHTML,
     lightningHTML: lightningHTML,
     mascotImgHTML: mascotImgHTML,
+    mascotSrc: mascotSrc,
+    GAME_MASCOTS: GAME_MASCOTS,
     emptyStarsHTML: emptyStarsHTML,
     chestNodeHTML: chestNodeHTML
   };
