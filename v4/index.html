@@ -207,7 +207,7 @@ var store = {
 };
 function num(k){ var v = parseInt(store.get(k, "0"), 10); return isNaN(v) ? 0 : v; }
 function xp(){ return num(K.xp); }
-function addXP(n){ store.set(K.xp, xp() + n); }
+function addXP(n){ store.set(K.xp, xp() + n); try{ if(window.KGLeague) window.KGLeague.addXP(n); }catch(e){} }
 
 /* ---------- 겨울 베타: 오늘의 퀘스트 (공용 순위표 XP와 별도) ---------- */
 var KQ_KEY = "kgchk_v4.v1.winter.dailyQuest", KQ_MS = 10 * 60 * 1000;
@@ -1720,9 +1720,16 @@ function checkItem(it, resp){
     return true;
   }
   if(it.type === "order"){
-    if(!resp || !it.answer || resp.length !== it.answer.length) return false;
-    for(var j = 0; j < it.answer.length; j++){ if(resp[j] !== it.answer[j]) return false; }
-    return true;
+    var orderEq = function(a, b){
+      if(!a || !b || a.length !== b.length) return false;
+      for(var j = 0; j < a.length; j++){ if(a[j] !== b[j]) return false; }
+      return true;
+    };
+    if(orderEq(resp, it.answer)) return true;
+    if(Array.isArray(it.altAnswers)){
+      for(var ai = 0; ai < it.altAnswers.length; ai++){ if(orderEq(resp, it.altAnswers[ai])) return true; }
+    }
+    return false;
   }
   if(it.type === "match"){
     if(!resp || resp.length !== it.pairs.length) return false;
@@ -1735,7 +1742,7 @@ function answerText(it){
   if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return quizChoiceLabel(it, it.a) + " " + plain(it.options[it.a]);
   if(it.type === "ox") return it.a ? "O (맞다)" : "X (아니다)";
   if(it.type === "blank") return it.a.join(" · ");
-  if(it.type === "order") return it.answer.map(function(i){ return plain(it.cards[i]); }).join(" → ");
+  if(it.type === "order") return it.answer.map(function(i){ return plain(it.cards[i]); }).join(" ");
   if(it.type === "match") return it.pairs.map(function(p){ return plain(p[0]) + " – " + p[1]; }).join(" / ");
   if(it.type === "stack") return it.cards.length + "장 카드";
   if(it.type === "write") return (it.answer || [it.sample || ""]).join(" / ");
@@ -1746,7 +1753,7 @@ function givenTextOf(it){
   if(it.type === "mc" || it.type === "dialog" || it.type === "radio" || it.type === "book") return (typeof last.picked === "number" && it.options[last.picked] !== undefined) ? quizChoiceLabel(it, last.picked) + " " + plain(it.options[last.picked]) : "";
   if(it.type === "ox") return last.picked ? "O" : "X";
   if(it.type === "blank") return (run.draft && run.draft.slots || []).map(function(ci){ return ci >= 0 ? it.chips[ci] : ""; }).join(" · ");
-  if(it.type === "order") return (run.draft && run.draft.placed || []).map(function(ci){ return it.cards[ci]; }).join(" → ");
+  if(it.type === "order") return (run.draft && run.draft.placed || []).map(function(ci){ return it.cards[ci]; }).join(" ");
   if(it.type === "match") return it.pairs.map(function(_, i){ var j = run.draft.map[i]; return j === undefined ? "?" : it.pairs[j][1]; }).join(" / ");
   if(it.type === "write") return last.given || "";
   return "";
@@ -2994,17 +3001,23 @@ window.__kg2 = {
 <script src="test.js?v=1225a"></script>
 <link rel="stylesheet" href="skin.css?v=1226v411g">
 <script src="sian/icons.js?v=1"></script>
-<script src="skin.js?v=1228b"></script>
+<script src="skin.js?v=1228c"></script>
 <script src="check.js?v=1228a"></script>
 <script src="back.js?v=1227b"></script>
 <script src="shop.js?v=1226v46"></script>
-<script src="changelog-view.js?v=1228b"></script>
+<script src="changelog-view.js?v=1228c"></script>
 <link rel="stylesheet" href="changelog.css?v=1226v44">
 <link rel="stylesheet" href="theme-dark.css?v=1227b">
 <link rel="stylesheet" href="online.css?v=1225r">
 <script src="firebase-config.js?v=1226v4a"></script>
 <script src="online.js?v=1226v46"></script>
 <script src="duel.js?v=1226v46"></script>
+<link rel="stylesheet" href="league.css?v=1228c">
+<script>window.KGLeagueConfig = { ns: '_v4', storageKey: 'kgchk_v4.league.v1', rankKey: 'kgchk_v4.rank.v1', appLabel: '국어 문법 v4' };</script>
+<script src="league.js?v=1228c"></script>
+<link rel="stylesheet" href="map-fx.css?v=1228mf2">
+<script>window.KGMapFxConfig = { claimedKey: 'kgchk_v4.claimedChests', chestReward: 25, chestStep: 4 };</script>
+<script src="map-fx.js?v=1228mf2"></script>
 <script>kgInit();</script>
 </body>
 </html>

@@ -81,6 +81,7 @@ function read(){ return parse(get(KEY)); }
 function sorted(o){ var r = {}; Object.keys(o).sort().forEach(function(k){ r[k] = o[k]; }); return r; }
 function ser(s){ calc(s); return JSON.stringify({ v: 2, dia: s.dia, claimedXp: s.claimedXp, owned: s.owned.slice().sort(), items: s.items, adj: s.adj, s7: s.s7, paid: sorted(s.paid), it: sorted(Object.keys(s.it).reduce(function(r, k){ r[k] = sorted(s.it[k]); return r; }, {})) }); }
 function save(s){ put(KEY, ser(s)); }
+function grant(n){ var s = sync(); s.adj += int(n); save(s); return s.dia; }
 /* 아이템을 기기마다 따로 세기 위한 이름표(무작위 글자). 계정에는 올리지 않는다 */
 var devId = '';
 function mine(s){
@@ -306,5 +307,5 @@ function click(ev){
 function josaEul(w){ var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'; }
 
 paint(); hook(); try{ sync(); }catch(e){}
-window.KGShop = { open: open, sync: sync, owns: owns, price: priceOf, buy: buy, name: nameOf, ask: askHTML, say: say, theme: theme, setTheme: setTheme, use: useItem, broken: broken, merge: merge, put: put, get: get, hanger: HANG };
+window.KGShop = { open: open, sync: sync, owns: owns, price: priceOf, buy: buy, name: nameOf, ask: askHTML, say: say, theme: theme, setTheme: setTheme, use: useItem, broken: broken, merge: merge, grant: grant, put: put, get: get, hanger: HANG };
 }());
