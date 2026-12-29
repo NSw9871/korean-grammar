@@ -21,15 +21,23 @@
     var N = Math.max(1, Math.floor(Number(totalRounds) || 1));
     var done = Math.max(0, Math.min(N, Math.floor(Number(completedRounds) || 0)));
     var size = 114, cx = 57, cy = 57, rx = 47.75, ry = 48.25, yOffset = 3.5;
-    var gap = N === 1 ? 0 : 12;
-    var seg = (360 - gap * N) / N;
     var paths = '';
-    for(var i = 0; i < N; i++){
-      var st = i * (seg + gap) + gap / 2;
-      var en = st + seg;
-      var col = i < done ? '#18B47B' : (i === done ? '#6B5BEF' : '#DCDDE6');
-      var op = i < done ? '1' : (i === done ? '0.95' : '0.85');
-      paths += '<path d="' + arcPath(cx, cy, rx, ry, st, en) + '" fill="none" stroke="' + col + '" stroke-width="5.5" stroke-linecap="round" opacity="' + op + '" data-seg="' + i + '" data-done="' + (i < done) + '"/>';
+    if(N === 1){
+      /* M117f: 단일 단계(N=1)는 끊기지 않는 하나의 온전한 타원 테두리 (<ellipse>) */
+      var c1 = done >= 1 ? '#18B47B' : '#6B5BEF';
+      var o1 = done >= 1 ? '1' : '0.95';
+      paths = '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="' + c1 + '" stroke-width="5.5" opacity="' + o1 + '" data-seg="0" data-done="' + (done >= 1) + '"/>';
+    } else {
+      /* M117f: 복수 차수(N>=2)는 정확히 N개의 호로 분할 */
+      var gap = 12;
+      var seg = (360 - gap * N) / N;
+      for(var i = 0; i < N; i++){
+        var st = i * (seg + gap) + gap / 2;
+        var en = st + seg;
+        var col = i < done ? '#18B47B' : (i === done ? '#6B5BEF' : '#DCDDE6');
+        var op = i < done ? '1' : (i === done ? '0.95' : '0.85');
+        paths += '<path d="' + arcPath(cx, cy, rx, ry, st, en) + '" fill="none" stroke="' + col + '" stroke-width="5.5" stroke-linecap="round" opacity="' + op + '" data-seg="' + i + '" data-done="' + (i < done) + '"/>';
+      }
     }
     return '<div class="kgm-ring-wrap" data-kgm-ring="' + N + '" data-kgm-done="' + done + '" style="left:' + (px - size / 2) + 'px;top:' + (py - size / 2 + yOffset) + 'px;width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' +
       '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '">' + paths + '</svg></div>';
