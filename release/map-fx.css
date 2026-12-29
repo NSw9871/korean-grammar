@@ -6,17 +6,17 @@
   38%,64%{transform:scale(1.08);opacity:1}
 }
 
-/* M109: 버튼 앞쪽(z-index:5, pointer-events:none)에서 중앙을 좌하→우상 대각선으로 가로지르는 전기 번개 */
-.kgm-zap-wrap{position:absolute;pointer-events:none;z-index:5;overflow:visible}
-.kgm-zap-path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:54 176;stroke-dashoffset:0;opacity:0;animation:kgm-zap 2.3s cubic-bezier(.35,.05,.35,1) infinite;will-change:stroke-dashoffset,opacity}
-.kgm-zap-path.z1{stroke:#38E8FF;stroke-width:4.4;filter:drop-shadow(0 0 6px rgba(56,232,255,.95))}
-.kgm-zap-path.z2{stroke:#E0FDFF;stroke-width:1.9;filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}
+/* M117e: 버튼 표면(72x66, rotateX(18deg)) 끝에서 끝까지만 클리핑된 전기 번개 */
+.kgm-zap-wrap{position:absolute;pointer-events:none;z-index:5;overflow:hidden;border-radius:50%;clip-path:ellipse(50% 50% at 50% 50%);transform:perspective(360px) rotateX(18deg);transform-origin:50% 50%}
+.kgm-zap-path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:38 124;stroke-dashoffset:0;opacity:0;animation:kgm-zap 2.3s cubic-bezier(.35,.05,.35,1) infinite;will-change:stroke-dashoffset,opacity}
+.kgm-zap-path.z1{stroke:#38E8FF;stroke-width:3.8;filter:drop-shadow(0 0 4px rgba(56,232,255,.95))}
+.kgm-zap-path.z2{stroke:#E0FDFF;stroke-width:1.6;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
 @keyframes kgm-zap{
-  0%{stroke-dashoffset:230;opacity:0}
+  0%{stroke-dashoffset:162;opacity:0}
   8%{opacity:1}
-  44%{stroke-dashoffset:-10;opacity:.96}
-  58%{stroke-dashoffset:-26;opacity:0}
-  100%{stroke-dashoffset:-26;opacity:0}
+  44%{stroke-dashoffset:-6;opacity:.96}
+  58%{stroke-dashoffset:-18;opacity:0}
+  100%{stroke-dashoffset:-18;opacity:0}
 }
 .kgm-zap-spark{fill:#7CF7FF;opacity:0;filter:drop-shadow(0 0 4px rgba(56,232,255,.9));animation:kgm-spark 2.3s ease-in-out infinite}
 .kgm-zap-spark.s2{animation-delay:.38s;fill:#CCFBF1}
