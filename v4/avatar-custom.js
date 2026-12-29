@@ -5,6 +5,7 @@
   var CHAR_LIST = [
     { id: 'student', name: '서윤', ic: '🙋‍♀️', free: true,  price: 0 },
     { id: 'hajun',   name: '하준', ic: '🙋‍♂️', free: true,  price: 0 },
+    { id: 'panda',   name: '팬더', ic: '🐼',   free: true,  price: 0 },
     { id: 'minji',   name: '민지', ic: '👱‍♀️', free: false, price: 150 },
     { id: 'doyun',   name: '도윤', ic: '🧑',   free: false, price: 150 },
     { id: 'sora',    name: '소라', ic: '🎀',   free: false, price: 180 },
@@ -64,7 +65,8 @@
     sora:   { w:240, h:300, cx:120, lx:92,  rx:148, ey:140, lensW:19, lensH:15, hatX:120, svg:true, style:'twintail' },
     jihu:   { w:240, h:300, cx:120, lx:88,  rx:152, ey:133, lensW:21, lensH:16, hatX:120, svg:true, style:'dandy' },
     yeona:  { w:240, h:300, cx:120, lx:91,  rx:149, ey:138, lensW:20, lensH:16, hatX:120, svg:true, style:'long' },
-    taemin: { w:240, h:300, cx:120, lx:87,  rx:153, ey:132, lensW:21, lensH:16, hatX:120, svg:true, style:'sporty' }
+    taemin: { w:240, h:300, cx:120, lx:87,  rx:153, ey:132, lensW:21, lensH:16, hatX:120, svg:true, style:'sporty' },
+    panda:  { w:240, h:300, cx:120, lx:88,  rx:152, ey:138, lensW:22, lensH:17, hatX:120, svg:true, style:'panda' }
   };
 
   var draft = null, session = null, host = null, opener = null, onSave = null, serial = 0;
@@ -239,8 +241,87 @@
       (glint?'<g class="kgav-gl" fill="none" stroke="#fff" stroke-width="4"><path d="M'+(l-7)+' '+(y+8)+'l12-17M'+(r-7)+' '+(y+8)+'l12-17"/></g><path fill="#FFC53D" class="kgav-st" d="'+star(r+w-1,y-h+1,9)+'"/>':'')+
       (tint?'<path class="kgav-right-glint" d="M'+(l+7)+' '+(y-10)+'q5 1 8 5 M'+(r+7)+' '+(y-10)+'q5 1 8 5" fill="none" stroke="#e3e1ee" opacity="'+(tint===2?'.55':'.37')+'" stroke-width="2.3"/>':'')+'</g>';
   }
+
+  /* M118: 팬더 캐릭터 전용 SVG — 팬더 비율(귀·눈 패치·통통한 몸·스카프/대나무 소품) */
+  function drawPandaChar(a, g, id, mood) {
+    var PANDA_LOOK = [
+      { ear: '#2A2D34', patch: '#2D3138', body: '#FFFFFF', shade: '#E7EBF0', cheek: '#F9A8B8', line: '#262930' },
+      { ear: '#5C3B28', patch: '#6B442D', body: '#FFF9F2', shade: '#EFE2D3', cheek: '#F6A69A', line: '#3F271B' },
+      { ear: '#5A4154', patch: '#6A4C63', body: '#FFF8FB', shade: '#F2E0E8', cheek: '#F48FB1', line: '#422E3D' },
+      { ear: '#2F4F44', patch: '#385E51', body: '#F7FFFB', shade: '#DDEEE6', cheek: '#F7B2B7', line: '#213830' }
+    ];
+    var PANDA_OUTFIT = ['#34D399', '#EF4444', '#3B82F6', '#FBBF24'];
+    var pk = PANDA_LOOK[a.look] || PANDA_LOOK[0];
+    var sc = PANDA_OUTFIT[a.outfit] || PANDA_OUTFIT[0];
+    var eyes = '';
+    if (mood === 'joy') {
+      eyes = '<path d="M' + (g.lx - 10) + ' ' + g.ey + ' Q' + g.lx + ' ' + (g.ey - 10) + ' ' + (g.lx + 10) + ' ' + g.ey + '" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<path d="M' + (g.rx - 10) + ' ' + g.ey + ' Q' + g.rx + ' ' + (g.ey - 10) + ' ' + (g.rx + 10) + ' ' + g.ey + '" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>';
+    } else if (mood === 'sad') {
+      eyes = '<circle cx="' + g.lx + '" cy="' + g.ey + '" r="7.5" fill="#181A20"/><circle cx="' + g.rx + '" cy="' + g.ey + '" r="7.5" fill="#181A20"/>' +
+        '<circle cx="' + (g.lx - 2.5) + '" cy="' + (g.ey - 2.5) + '" r="2.8" fill="#FFFFFF"/><circle cx="' + (g.rx - 2.5) + '" cy="' + (g.ey - 2.5) + '" r="2.8" fill="#FFFFFF"/>' +
+        '<path d="M' + (g.lx - 5) + ' ' + (g.ey + 11) + ' Q' + (g.lx - 7) + ' ' + (g.ey + 22) + ' ' + (g.lx - 3) + ' ' + (g.ey + 26) + '" fill="none" stroke="#72BDEA" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<path d="M' + (g.rx + 5) + ' ' + (g.ey + 11) + ' Q' + (g.rx + 7) + ' ' + (g.ey + 22) + ' ' + (g.rx + 3) + ' ' + (g.ey + 26) + '" fill="none" stroke="#72BDEA" stroke-width="3.2" stroke-linecap="round"/>';
+    } else {
+      eyes = '<circle cx="' + g.lx + '" cy="' + g.ey + '" r="7.5" fill="#14161B"/><circle cx="' + g.rx + '" cy="' + g.ey + '" r="7.5" fill="#14161B"/>' +
+        '<circle cx="' + (g.lx - 2.8) + '" cy="' + (g.ey - 3) + '" r="3" fill="#FFFFFF"/><circle cx="' + (g.rx - 2.8) + '" cy="' + (g.ey - 3) + '" r="3" fill="#FFFFFF"/>' +
+        '<circle cx="' + (g.lx + 2.2) + '" cy="' + (g.ey + 2.6) + '" r="1.4" fill="#FFFFFF" opacity=".85"/><circle cx="' + (g.rx + 2.2) + '" cy="' + (g.ey + 2.6) + '" r="1.4" fill="#FFFFFF" opacity=".85"/>';
+    }
+    var mouth = mood === 'joy'
+      ? '<path d="M107 166 Q120 184 133 166 Z" fill="#F07A8B" stroke="' + pk.line + '" stroke-width="2.2" stroke-linejoin="round"/>'
+      : mood === 'sad'
+      ? '<path d="M110 176 Q120 166 130 176" fill="none" stroke="' + pk.line + '" stroke-width="2.6" stroke-linecap="round"/>'
+      : '<path d="M109 167 Q115 174 120 167 Q125 174 131 167" fill="none" stroke="' + pk.line + '" stroke-width="2.6" stroke-linecap="round"/>';
+    var prop = '';
+    if (a.outfit === 0) {
+      /* 대나무 잎 목걸이/소품 */
+      prop = '<path d="M74 236 L120 222 L166 236" fill="none" stroke="' + pk.line + '" stroke-width="2" opacity=".45"/>' +
+        '<path d="M168 242 Q192 212 206 184" fill="none" stroke="#16A34A" stroke-width="5" stroke-linecap="round"/>' +
+        '<ellipse cx="192" cy="196" rx="14" ry="6" transform="rotate(-30 192 196)" fill="#4ADE80" stroke="#15803D" stroke-width="1.6"/>' +
+        '<ellipse cx="204" cy="182" rx="12" ry="5" transform="rotate(18 204 182)" fill="#86EFAC" stroke="#15803D" stroke-width="1.6"/>';
+    } else if (a.outfit === 1) {
+      /* 빨간 스카프 */
+      prop = '<path d="M70 214 Q120 238 170 214 L176 234 Q120 258 64 234 Z" fill="' + sc + '" stroke="' + pk.line + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M144 236 L158 278 L138 274 L132 238 Z" fill="' + sc + '" stroke="' + pk.line + '" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else if (a.outfit === 2) {
+      /* 파란 리본 */
+      prop = '<path d="M120 228 L94 214 Q86 228 94 242 Z M120 228 L146 214 Q154 228 146 242 Z" fill="' + sc + '" stroke="' + pk.line + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<circle cx="120" cy="228" r="8" fill="#60A5FA" stroke="' + pk.line + '" stroke-width="2.2"/>';
+    } else {
+      /* 노란 우비 */
+      prop = '<path d="M52 296 Q58 228 120 220 Q182 228 188 296 Z" fill="' + sc + '" stroke="' + pk.line + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M120 220 V296" stroke="#D97706" stroke-width="2.4"/><circle cx="120" cy="244" r="3.5" fill="#FFF"/><circle cx="120" cy="264" r="3.5" fill="#FFF"/>';
+    }
+    var sweat = (mood === 'plain' || mood === 'down')
+      ? '<g transform="translate(174 128)"><g class="score-drop score-sweat"><path d="M0 1c2 5 5 8 5 12a5 5 0 0 1-10 0c0-4 3-7 5-12Z" fill="#72bdea" stroke="#4e91c7" stroke-width="1"/></g></g>'
+      : '';
+    return '<svg class="pose-art kg-panda-char" viewBox="0 0 ' + g.w + ' ' + g.h + '" width="' + g.w + '" height="' + g.h + '" aria-hidden="true">' +
+      '<g class="kg-panda-ears">' +
+        '<circle cx="64" cy="92" r="26" fill="' + pk.ear + '" stroke="' + pk.line + '" stroke-width="2.6"/>' +
+        '<circle cx="64" cy="92" r="12" fill="#4B4F5A" opacity=".35"/>' +
+        '<circle cx="176" cy="92" r="26" fill="' + pk.ear + '" stroke="' + pk.line + '" stroke-width="2.6"/>' +
+        '<circle cx="176" cy="92" r="12" fill="#4B4F5A" opacity=".35"/>' +
+      '</g>' +
+      '<path d="M46 296 Q50 218 120 210 Q190 218 194 296 Z" fill="' + pk.ear + '" stroke="' + pk.line + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<ellipse cx="120" cy="262" rx="46" ry="36" fill="' + pk.body + '"/>' +
+      '<ellipse cx="120" cy="144" rx="76" ry="66" fill="' + pk.body + '" stroke="' + pk.line + '" stroke-width="2.6"/>' +
+      '<ellipse cx="120" cy="186" rx="56" ry="18" fill="' + pk.shade + '" opacity=".45"/>' +
+      '<ellipse cx="' + g.lx + '" cy="' + (g.ey + 2) + '" rx="23" ry="19" transform="rotate(-14 ' + g.lx + ' ' + (g.ey + 2) + ')" fill="' + pk.patch + '"/>' +
+      '<ellipse cx="' + g.rx + '" cy="' + (g.ey + 2) + '" rx="23" ry="19" transform="rotate(14 ' + g.rx + ' ' + (g.ey + 2) + ')" fill="' + pk.patch + '"/>' +
+      eyes +
+      '<ellipse cx="70" cy="160" rx="11" ry="6" fill="' + pk.cheek + '" opacity=".62"/>' +
+      '<ellipse cx="170" cy="160" rx="11" ry="6" fill="' + pk.cheek + '" opacity=".62"/>' +
+      '<ellipse cx="120" cy="158" rx="9" ry="6.5" fill="' + pk.line + '"/>' +
+      mouth +
+      prop +
+      eyewear(a, g, id) +
+      sweat +
+      '</svg>';
+  }
+
   function art(a,p) {
     var g=geom[a.gender] || geom.student, id='kgav'+(++serial);
+    if (g.style === 'panda') return drawPandaChar(a, g, id, p || 'glad');
     if (g.svg) return drawSvgChar(a, g, id, p || 'glad');
     if (typeof poseSVG !== 'function') return '';
     return poseSVG(a.gender,p,id).replace(/<image\b[^>]*\/>/,function(base){return artLayer(a,g,id,base);})

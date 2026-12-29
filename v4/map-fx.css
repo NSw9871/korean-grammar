@@ -1,22 +1,23 @@
-/* 학습 지도 비주얼·게임화 업그레이드 (분할 링 · 전기 애니 · 잠든 캐릭터 · 무박스 슬롯) */
-/* M109: 바깥 분절 링을 버튼 뒤쪽(z-index:1)에 배치하고 안으로 깊숙이 들어갔다가 펼쳐지는 호흡/신축 */
+/* 학습 지도 비주얼·게임화 업그레이드 (M118: 파스텔 연두 링·호흡 복원·M109 번개 원복·팬더 대기 애니) */
 .kgm-ring-wrap{position:absolute;pointer-events:none;z-index:1;transform-origin:50% 50%;animation:kgm-breathe 2.6s cubic-bezier(.42,0,.22,1) infinite;will-change:transform,opacity}
+.kgm-ring-wrap svg{display:block;overflow:visible;filter:drop-shadow(0 0 3px rgba(134,239,172,.55))}
+body.dark .kgm-ring-wrap svg,html.kg-dark .kgm-ring-wrap svg,[data-theme="dark"] .kgm-ring-wrap svg{filter:drop-shadow(0 0 5px rgba(134,239,172,.65))}
 @keyframes kgm-breathe{
-  0%,100%{transform:scale(.84);opacity:.48}
-  38%,64%{transform:scale(1.08);opacity:1}
+  0%,100%{transform:scale(.85);opacity:.55}
+  38%,64%{transform:scale(1.09);opacity:1}
 }
 
-/* M117e: 버튼 표면(72x66, rotateX(18deg)) 끝에서 끝까지만 클리핑된 전기 번개 */
-.kgm-zap-wrap{position:absolute;pointer-events:none;z-index:5;overflow:hidden;border-radius:50%;clip-path:ellipse(50% 50% at 50% 50%);transform:perspective(360px) rotateX(18deg);transform-origin:50% 50%}
-.kgm-zap-path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:38 124;stroke-dashoffset:0;opacity:0;animation:kgm-zap 2.3s cubic-bezier(.35,.05,.35,1) infinite;will-change:stroke-dashoffset,opacity}
-.kgm-zap-path.z1{stroke:#38E8FF;stroke-width:3.8;filter:drop-shadow(0 0 4px rgba(56,232,255,.95))}
-.kgm-zap-path.z2{stroke:#E0FDFF;stroke-width:1.6;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
+/* M118: M109 직전 대각선 번개 형식으로 원복 */
+.kgm-zap-wrap{position:absolute;pointer-events:none;z-index:5;overflow:visible}
+.kgm-zap-path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:54 176;stroke-dashoffset:0;opacity:0;animation:kgm-zap 2.3s cubic-bezier(.35,.05,.35,1) infinite;will-change:stroke-dashoffset,opacity}
+.kgm-zap-path.z1{stroke:#38E8FF;stroke-width:4.4;filter:drop-shadow(0 0 4px rgba(56,232,255,.95))}
+.kgm-zap-path.z2{stroke:#E0FDFF;stroke-width:1.9;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
 @keyframes kgm-zap{
-  0%{stroke-dashoffset:162;opacity:0}
+  0%{stroke-dashoffset:230;opacity:0}
   8%{opacity:1}
-  44%{stroke-dashoffset:-6;opacity:.96}
-  58%{stroke-dashoffset:-18;opacity:0}
-  100%{stroke-dashoffset:-18;opacity:0}
+  44%{stroke-dashoffset:-10;opacity:.96}
+  58%{stroke-dashoffset:-26;opacity:0}
+  100%{stroke-dashoffset:-26;opacity:0}
 }
 .kgm-zap-spark{fill:#7CF7FF;opacity:0;filter:drop-shadow(0 0 4px rgba(56,232,255,.9));animation:kgm-spark 2.3s ease-in-out infinite}
 .kgm-zap-spark.s2{animation-delay:.38s;fill:#CCFBF1}
@@ -25,20 +26,33 @@
   34%{opacity:.95;transform:scale(1.25)}
 }
 
-.kgm-mg-mascot{display:block;width:62px;height:62px;object-fit:contain;margin:0 auto;user-select:none;-webkit-user-drag:none}
-.kgm-mg-mascot.sleep{filter:grayscale(1) contrast(.95);opacity:.82}
-.kgm-empty-stars{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:1px;line-height:1;font-size:10px;color:#B8BCCB}
+/* M118: 기본 팬더/동물 캐릭터 대기 호흡 + 갸웃거림 + 탭 반응 애니메이션 */
+.kgm-mg-mascot{display:block;width:62px;height:62px;object-fit:contain;margin:0 auto;user-select:none;-webkit-user-drag:none;transform-origin:50% 88%;animation:kg-panda-idle 3.2s ease-in-out infinite;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.kgm-mg-mascot:active{transform:scale(.92) translateY(2px)}
+.kgm-mg-mascot.sleep{filter:grayscale(1) contrast(.95);opacity:.82;animation:kg-panda-sleep 4.2s ease-in-out infinite}
+img[src*="panda.webp"]{transform-origin:50% 88%;animation:kg-panda-idle 3.2s ease-in-out infinite}
+@keyframes kg-panda-idle{
+  0%,100%{transform:translateY(0) rotate(0deg) scale(1,1)}
+  25%{transform:translateY(-2.5px) rotate(-2.2deg) scale(1.02,.99)}
+  50%{transform:translateY(0) rotate(0deg) scale(1.01,1.02)}
+  75%{transform:translateY(-2px) rotate(2deg) scale(.99,1.01)}
+}
+@keyframes kg-panda-sleep{
+  0%,100%{transform:scale(1,1)}
+  50%{transform:scale(1.03,.97) translateY(1px)}
+}
 
+.kgm-empty-stars{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:1px;line-height:1;font-size:10px;color:#B8BCCB}
 body.dark .kgm-empty-stars,html.kg-dark .kgm-empty-stars,[data-theme="dark"] .kgm-empty-stars{color:#6F7694}
 
 @media (prefers-reduced-motion: reduce){
-  .kgm-ring-wrap,.kgm-zap-path,.kgm-zap-spark{animation:none !important}
+  .kgm-ring-wrap,.kgm-zap-path,.kgm-zap-spark,.kgm-mg-mascot,img[src*="panda.webp"]{animation:none !important}
   .kgm-ring-wrap{transform:scale(1);opacity:.9}
   .kgm-zap-path{opacity:.55;stroke-dashoffset:0;stroke-dasharray:none}
   .kgm-zap-spark{opacity:0}
 }
-#sk[data-noanim] .kgm-ring-wrap,#sk[data-noanim] .kgm-zap-path,#sk[data-noanim] .kgm-zap-spark,
-body.calm .kgm-ring-wrap,body.calm .kgm-zap-path,body.calm .kgm-zap-spark{animation:none !important}
+#sk[data-noanim] .kgm-ring-wrap,#sk[data-noanim] .kgm-zap-path,#sk[data-noanim] .kgm-zap-spark,#sk[data-noanim] .kgm-mg-mascot,#sk[data-noanim] img[src*="panda.webp"],
+body.calm .kgm-ring-wrap,body.calm .kgm-zap-path,body.calm .kgm-zap-spark,body.calm .kgm-mg-mascot,body.calm img[src*="panda.webp"]{animation:none !important}
 #sk[data-noanim] .kgm-ring-wrap,body.calm .kgm-ring-wrap{transform:scale(1);opacity:.9}
 #sk[data-noanim] .kgm-zap-path,body.calm .kgm-zap-path{opacity:.45;stroke-dashoffset:0;stroke-dasharray:none}
 

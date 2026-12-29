@@ -855,6 +855,15 @@ function settingsView(){
   h += sgroup('소리와 진동', [srow('효과음', '정답·오답, 연속 정답, 판 끝, 새 단계가 열릴 때 소리가 나요', tog('sound', sound, '효과음')), srow('소리 크기', '1단계 아래로 줄이면 진동만, 한 번 더 줄이면 소리와 진동이 모두 꺼져요', sseg), srow('진동', '맞히거나 틀릴 때, 카드를 놓거나 버튼을 누를 때 짧게 울려요 (안드로이드)', tog('vib', rdGet('vib', '1') === '1', '진동')), srow('진동 길이', '짧게↔길게, 고르면 한 번 울려요', vseg)]);
   h += sgroup('화면', [srow('글자 크기', '', seg), srow('움직임 줄이기', '날아가기·튀어 오르기 효과를 꺼요', tog('calm', rdGet('calm', '0') === '1', '움직임 줄이기')), (window.KGShop ? srow('테마', '상점에서 고르고 살 수 있어요', link('열기', 'data-sk="shop-theme"')) : '')]);
   h += xsec(false);
+    var _lvResetBtns = [1, 2, 3, 4].map(function(lv){
+    var nm = ''; try{ nm = levelInfo(lv).name; }catch(e){ nm = lv + '급'; }
+    return '<button type="button" data-sk="reset-lv" data-lv="' + lv + '" style="flex:1 1 auto;min-width:64px;height:36px;padding:0 10px;border:1.5px solid #E5E7F0;border-radius:10px;background:#fff;color:#4B3BC9;font:inherit;font-size:13px;font-weight:700;cursor:pointer">' + E(nm) + '</button>';
+  }).join('');
+  var _rstAllBtn = '<button type="button" data-sk="reset-all" style="height:34px;padding:0 12px;border:0;border-radius:10px;background:#FEE2E2;color:#B91C1C;font:inherit;font-size:13px;font-weight:800;cursor:pointer">전체 초기화</button>';
+  h += sgroup('학습 기록 초기화', [
+    srow('급수별 개별 초기화', '원하는 급수의 완료·최고 점수만 지워요', '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:190px">' + _lvResetBtns + '</div>'),
+    srow('전체 기록 초기화', '이 앱의 모든 학습 기록·XP·다이아·꾸미기·설정을 지워요', _rstAllBtn)
+  ]);
   h += sgroup('기타', [(window.KGOnline ? '' : srow('순위표', '', link('열기', 'data-x="rank"'))), srow('의견 보내기', '', link('열기', 'data-x="fb"'))]);
   h += '<p class="sk-sub" style="text-align:center;padding:18px 20px 0;font-size:12px">로그인하면 기록이 계정에도 저장돼요</p>';
   h += (SK.back === 'quiz' ? '' : tabs(5)) + '</div>';
@@ -1176,6 +1185,39 @@ function skAct(a, el){
     case 'g-lv': var g1 = gctx(), v1 = +el.getAttribute('data-v'); g1.level = v1 || (g1.level % 4 + 1); skDraw(); return;
     case 'g-tp': var g2 = gctx(), ks = Object.keys(GT), v2 = el.getAttribute('data-v'); g2.topic = ks.indexOf(v2) >= 0 ? v2 : ks[(ks.indexOf(g2.topic) + 1) % ks.length]; skDraw(); return;
     case 'review-wrong': try{ if(typeof startReview === 'function') startReview(); }catch(e){} return;
+    case 'reset-lv':
+      var _rlv = +el.getAttribute('data-lv');
+      var _rnm = ''; try{ _rnm = levelInfo(_rlv).name; }catch(e){ _rnm = _rlv + '급'; }
+      if(!window.confirm(_rnm + ' 학습 기록(단계 완료·최고 점수)을 모두 초기화할까요?\n다른 급수 기록과 설정은 그대로 유지돼요.')) return;
+      try{
+        var _cnt = 0;
+        (levelStages(_rlv) || []).forEach(function(st){
+          if(st){
+            store.del(K.tier(st.id));
+            [1,2,3].forEach(function(rr){ store.del(K.best(st.id, rr)); });
+            _cnt++;
+          }
+        });
+        SK.popClosedId = null;
+        sktoast(_rnm + ' 기록(' + _cnt + '단계)을 초기화했어요');
+        skDraw();
+      }catch(e){ sktoast('초기화 중 오류가 발생했어요'); }
+      return;
+    case 'reset-all':
+      if(!window.confirm('정말 이 앱의 모든 학습 기록, XP, 다이아, 꾸미기, 설정을 초기화할까요?\n이 작업은 되돌릴 수 없어요.')) return;
+      try{
+        var _pfx = 'kgrel_v1.';
+        var _rmKeys = [];
+        for(var _ki = 0; _ki < localStorage.length; _ki++){
+          var _k = localStorage.key(_ki);
+          if(_k && _k.indexOf(_pfx) === 0) _rmKeys.push(_k);
+        }
+        _rmKeys.forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+        SK.popClosedId = null;
+        sktoast('전체 기록을 초기화했어요. 새로고침합니다');
+        setTimeout(function(){ location.reload(); }, 350);
+      }catch(e){ sktoast('초기화 중 오류가 발생했어요'); }
+      return;
     case 'mg-lock': try{ window.KGSfx && KGSfx.play && KGSfx.play('wrong'); }catch(e){} sktoast('길에서 이 게임 앞의 버튼 3개를 깨면 열려요'); return;
     case 'mg': openMG(el.getAttribute('data-g')); return;
   }
