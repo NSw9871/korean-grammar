@@ -55,13 +55,13 @@ function show(html){
   root.setAttribute("data-topic", (app && app.getAttribute("data-topic")) || "pos");
   root.hidden = false;
   document.documentElement.classList.add("kgx-lock");
-  var c = root.querySelector(".kgx-close"); if(c && c.focus) try{ c.focus(); }catch(e){}
+  var c = root.querySelector(".kgx-close"); if(c && c.focus) try{ c.focus({preventScroll:true}); }catch(e){}
 }
 function close(){
   if(!root || root.hidden) return;
   root.hidden = true; root.innerHTML = "";
   document.documentElement.classList.remove("kgx-lock");
-  if(lastFocus && lastFocus.focus) try{ lastFocus.focus(); }catch(e){}
+  if(lastFocus && lastFocus.focus) try{ lastFocus.focus({preventScroll:true}); }catch(e){}
 }
 
 /* ---------- 의견 남기기 ---------- */

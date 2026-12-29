@@ -152,7 +152,14 @@
       busy = true;
       card.classList.add('lk-out');
       var fb = document.querySelector('.fb.fx-sheet'); if(fb) fb.classList.add('lk-down');
-      setTimeout(function(){ busy = false; orig.apply(self, args); }, 270);
+      setTimeout(function(){
+        busy = false;
+        try{ orig.apply(self, args); }
+        finally{
+          try{ if(card && card.isConnected !== false) card.classList.remove('lk-out'); }catch(_){}
+          try{ if(fb && fb.isConnected !== false) fb.classList.remove('lk-down'); }catch(_){}
+        }
+      }, 270);
     };
     w.__lkOut = true; w.__rdMotion = true; window.advance = w;
   }

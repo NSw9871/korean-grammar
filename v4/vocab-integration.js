@@ -84,11 +84,20 @@ function vpResizeFit(){
 window.addEventListener('resize',vpResizeFit,{passive:true});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',vpResizeFit,{passive:true});
 window.addEventListener('touchstart',()=>{clearTimeout(vpFitTimer);++vpFitToken;},{passive:true});
-let vpRenderedRun=null,vpRenderedIndex=-1;
+let vpRenderedRun=null,vpRenderedIndex=-1,vpAdvLock=0,vpComposing=false;
 function vpFocus(){const i=vpEl('vpInput');if(i&&document.activeElement!==i)i.focus({preventScroll:true});}
 function vpAct(action){
   if(!isVocabPilot()||state.view!=='quiz')return;
-  if(last){if(action!=='hint'){if(run&&run.i+1>=run.len){finishRun('done');}else{advance();if(state.view==='quiz')vpFocus();}}return;}
+  if(last){
+    if(action==='hint')return;
+    const now=Date.now();
+    if(now-vpAdvLock<220)return;
+    vpAdvLock=now;
+    vpComposing=false;
+    if(run&&run.i+1>=run.len){finishRun('done');}
+    else{advance();if(state.view==='quiz')vpFocus();}
+    return;
+  }
   const input=vpEl('vpInput'),it=currentItem(),d=run.draft;
   if(!input||!it)return;
   if(action==='confirm'&&!VocabPilot.norm(input.value)){
@@ -131,30 +140,40 @@ function vpQuiz(){
   const app=vpEl('app'),vm=STAGE_BY_ID[run.stageId]||{};app.setAttribute('data-level',String(vm.level||1));app.setAttribute('data-topic','special');
   if(newRun){
     screen.innerHTML='<div class="wrap" id="quizScreen" data-stage="'+run.stageId+'"><div class="qhead" id="vpHead"></div><div class="bar" id="vpBar"></div><div class="qcard vp-card" id="vpCard" data-itype="write"><div class="qtop" id="vpTags"></div><p class="qtext" id="vpPrompt"></p><p class="vp-example" id="vpExample"></p><div class="vp-hint"><button type="button" class="btn ghost" id="vpHint" aria-controls="vpFirst" aria-expanded="false">첫 글자 힌트(1) - 오답 처리</button><strong id="vpFirst" class="vp-first" aria-live="polite"></strong></div><form class="vp-form" id="vpForm"><label class="vp-field">내 답<input id="vpInput" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-describedby="vpPrompt vpExample vpHelp vpCorrect" placeholder="정답을 쓰세요"></label><button type="submit" class="btn primary" id="vpCheck">확인</button></form><p id="vpEnding" class="vp-ending" role="status" hidden></p><p class="vp-canonical" id="vpCorrect" aria-live="polite" aria-atomic="true" hidden></p><p class="vp-help" id="vpHelp">1 / 빈칸 엔터: 첫 글자 힌트 · 확인: 정답 보기</p><div id="vpFeedback" class="vp-feedback" aria-live="polite" aria-atomic="true"></div></div></div>';
-    let input=vpEl('vpInput'),composing=false;
+    let input=vpEl('vpInput');vpComposing=false;
     input.addEventListener('focus',vpScheduleFit);
-    input.oncompositionstart=()=>{composing=true;};input.oncompositionend=()=>{composing=false;};
+    input.addEventListener('blur',()=>{vpComposing=false;});
+    input.oncompositionstart=()=>{vpComposing=true;};input.oncompositionend=()=>{vpComposing=false;};
     input.oninput=()=>{if(last){input.value=run.draft.text;return;}if(/[1１]/.test(input.value)){input.value=input.value.replace(/[1１]/g,'');run.draft.text=input.value;vpAct('hint');return;}run.draft.text=input.value;}; /* 휴대폰 키보드처럼 키 이름이 안 오는 경우에도 1을 힌트로 */
     input.onbeforeinput=e=>{if(last)e.preventDefault();};
     input.onkeydown=e=>{
-      if(composing||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      if(last){
+        if(e.key==='Enter'){e.preventDefault();e.stopPropagation();vpComposing=false;if(!e.repeat)vpAct('confirm');}
+        return;
+      }
+      if(vpComposing||e.isComposing||e.keyCode===229)return;
       if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)vpAct('enter');}
-      else if(!last&&e.key==='1'){e.preventDefault();e.stopPropagation();if(!e.repeat)vpAct('hint');}
+      else if(e.key==='1'){e.preventDefault();e.stopPropagation();if(!e.repeat)vpAct('hint');}
     };
-    vpEl('vpForm').onsubmit=e=>{e.preventDefault();if(!composing)vpAct('confirm');};
-    vpEl('vpHint').onclick=()=>vpAct('hint');
-    [vpEl('vpCheck'),vpEl('vpHint')].forEach(b=>{const hold=e=>{if(document.activeElement===input)e.preventDefault();};b.onpointerdown=hold;b.onmousedown=hold;});
+    vpEl('vpForm').onsubmit=e=>{e.preventDefault();vpComposing=false;vpAct('confirm');};
+    vpEl('vpCheck').onclick=e=>{vpComposing=false;if(last){e.preventDefault();vpAct('confirm');}};
+    vpEl('vpHint').onclick=()=>{vpComposing=false;vpAct('hint');};
+    vpEl('vpHint').onpointerdown=e=>{if(document.activeElement===input)e.preventDefault();};
+    vpEl('vpHint').onmousedown=e=>{if(document.activeElement===input)e.preventDefault();};
     vpRenderedRun=run;vpRenderedIndex=-1;vpTall=window.innerHeight;vpViewportW=window.innerWidth;
     vpEl('sheetroot').innerHTML='';
     if(prev!=='quiz')window.scrollTo(0,0);
   }
   if(vpRenderedIndex!==run.i){
+    if(!i||!i.answer||!i.answer.length)return;
     vpRenderedIndex=run.i;
+    const _card=vpEl('vpCard');if(_card){_card.classList.remove('lk-out','lk-down');_card.style.opacity='';_card.style.transform='';}
     const len=[...VocabPilot.norm(i.answer[0])].length;
     vpEl('vpCard').style.setProperty('--vp-count',String(len));
     var _posMap={'명사':'명','동사':'동','형용사':'형','부사':'부','관형사':'관','대명사':'대','수사':'수','조사':'조','감탄사':'감','의존명사':'의존명','보조용언':'보조','접사':'접','어미':'어미'};
     var _vk=String(i.vocabKind||'').trim(),_pTag=_vk?(_posMap[_vk]||_vk):'';
-    vpEl('vpPrompt').innerHTML=(_pTag?'<span class="vp-pos-tag" aria-label="'+esc(_vk)+'">['+esc(_pTag)+']</span> ':'')+rich(i.q)+(_vk?' <span class="vp-kind">('+esc(_vk)+')</span>':'');
+    vpEl('vpPrompt').innerHTML=(_pTag?'<span class="vp-pos-tag" aria-label="'+esc(_vk)+'">['+esc(_pTag)+']</span> ':'')+rich(i.q);
     vpEl('vpExample').innerHTML=vpExampleHTML(i.example);vpEl('vpExample').hidden=!i.example;
     vpEl('vpTags').innerHTML='<span class="tag num">✍️ 어휘</span><span class="tag plain vp-tag">'+esc(vpLevelName())+'</span>'+vpWidthButton('vpWidthButton');
     const opt=vpEl('vpWidthButton'),holdFocus=e=>{if(document.activeElement===vpEl('vpInput'))e.preventDefault();};
@@ -163,7 +182,7 @@ function vpQuiz(){
     vpEl('vpInput').disabled=false;vpEl('vpInput').readOnly=false;vpEl('vpInput').value=run.draft.text||'';vpEl('vpInput').removeAttribute('aria-invalid');vpEl('vpInput').classList.remove('vp-ending-retry');vpEl('vpEnding').hidden=true;vpEl('vpEnding').textContent='';
     vpEl('vpFirst').textContent='';vpEl('vpHint').setAttribute('aria-expanded','false');vpEl('vpHint').disabled=false;vpEl('vpInput').classList.remove('vp-hinted');
     vpEl('vpCorrect').hidden=true;vpEl('vpCorrect').textContent='';vpEl('vpFeedback').textContent='';
-    vpEl('vpHelp').hidden=false;vpEl('vpCheck').className='btn primary';vpEl('vpCheck').textContent='확인';
+    vpComposing=false;vpEl('vpHelp').hidden=false;vpEl('vpCheck').type='submit';vpEl('vpCheck').className='btn primary';vpEl('vpCheck').textContent='확인';
   }
   vpEl('vpHead').innerHTML='<button class="iconbtn" data-act="quit" aria-label="그만두기">←</button><div class="meta"><b>어휘 · '+esc(vpLevelName())+'</b><span>'+ (run.i+1)+' / '+run.len+' 문항</span></div><span class="chip plain">🔥 '+run.streak+'</span>'+heartsChipHTML();
   vpEl('vpBar').innerHTML=run.ids.map((_,x)=>'<i class="'+(x<=run.i&&run.hits[x]!==undefined?(run.hits[x]?'on':'bad'):x===run.i?'cur':'')+'"></i>').join('');
@@ -178,7 +197,7 @@ function vpQuiz(){
     if(i.example)vpEl('vpExample').innerHTML=String(i.example).split('___').map(rich).join('<b class="vp-example-fill">'+esc(answer)+'</b>');
     vpEl('vpHelp').hidden=true;
     const label=run.i+1>=run.len||heartsSync().hearts<=0?'결과 보기':'다음';
-    vpEl('vpCheck').textContent=label;vpEl('vpCheck').className='btn '+(j.correct?'vp-good':'vp-bad');
+    vpComposing=false;vpEl('vpCheck').type='button';vpEl('vpCheck').textContent=label;vpEl('vpCheck').className='btn '+(j.correct?'vp-good':'vp-bad');
     vpEl('vpFeedback').innerHTML='<p>'+(j.correct?(j.similar?'유사 정답 인정 · 표준 답: '+esc(answer):'정답이에요.'):j.hintUsed?'힌트 사용 · 오답(0점)':'오답(0점)')+' · 엔터 또는 ‘'+label+'’</p><p><a href="https://ko.dict.naver.com/#/search?query='+encodeURIComponent(answer)+'" target="_blank" rel="noopener noreferrer">네이버 국어사전</a> · <a href="https://stdict.korean.go.kr/search/searchResult.do?pageSize=10&amp;searchKeyword='+encodeURIComponent(answer)+'" target="_blank" rel="noopener noreferrer">표준국어대사전</a></p>';
   }
   keepScroll=false;vpScheduleFit();
@@ -190,7 +209,9 @@ doAction=function(act,t){
   return vpOriginalAction(act,t);
 };
 document.addEventListener('keydown',function(e){
-  if(!isVocabPilot()||state.view!=='quiz'||last||e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.key!=='1')return;
+  if(!isVocabPilot()||state.view!=='quiz'||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(last&&e.key==='Enter'&&!e.defaultPrevented){e.preventDefault();vpComposing=false;vpAct('confirm');return;}
+  if(last||e.defaultPrevented||e.isComposing||e.keyCode===229||e.key!=='1')return;
   if(e.target&&/^(TEXTAREA|INPUT)$/.test(e.target.tagName))return;
   e.preventDefault();vpAct('hint');
 });
