@@ -436,26 +436,51 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 
 /* M107: map stage popover expand/collapse from button center */
 #sk .sk-map-pop {
+  z-index: 40 !important;
   opacity: 1;
   transform: scale(1) translateY(0);
-  transition: transform 0.28s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.22s ease;
+  transition: transform 0.30s cubic-bezier(0.20, 1.18, 0.32, 1), opacity 0.22s ease;
   will-change: transform, opacity;
 }
 #sk .sk-map-pop.is-closing {
   opacity: 0;
-  transform: scale(0.18) translateY(-10px);
+  transform: scale(0.10) translateY(-6px);
   pointer-events: none;
-  transition: transform 0.24s cubic-bezier(0.4, 0, 0.7, 0.2), opacity 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.45, 0, 0.78, 0.18), opacity 0.20s ease;
 }
 #sk .sk-map-pop.is-closed {
   opacity: 0;
-  transform: scale(0.18) translateY(-10px);
+  transform: scale(0.10) translateY(-6px);
   pointer-events: none;
   visibility: hidden;
 }
+/* M115: transparent chest.webp styling with clear ready / locked / claimed states */
+.sk-chest-btn{position:relative;overflow:visible;filter:drop-shadow(0 4px 6px rgba(185,119,14,.28));transition:transform .16s ease,filter .16s ease}
+.sk-chest-btn .sk-chest-img{width:56px;height:56px;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.sk-chest-btn.is-ready:active{transform:scale(.91)}
+.sk-chest-btn.is-locked{filter:grayscale(1) opacity(.68)}
+.sk-chest-btn.is-claimed{filter:drop-shadow(0 3px 6px rgba(56,189,248,.30)) opacity(.96)}
+.sk-chest-badge{position:absolute;right:0;bottom:2px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;box-shadow:0 2px 4px rgba(0,0,0,.18);pointer-events:none}
+.sk-chest-badge.is-claimed{background:#22C55E;color:#fff;border:2px solid #fff}
+.sk-chest-badge.is-locked{background:#EEF0F5;color:#5B5F73;border:1.5px solid #C5CAD6;font-size:10px}
 @media (prefers-reduced-motion: reduce) {
   #sk .sk-map-pop,
   #sk .sk-map-pop.is-closing {
     transition: none !important;
   }
 }
+
+/* M115+: full-width popover start button & Duolingo-style tilted 3D coin nodes */
+#sk .sk-map-pop .sk-pop-start{width:100%;height:50px;min-height:50px;border-radius:16px;font-size:16px;font-weight:900;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;padding:0 20px;border:2px solid #4F3FD0;box-shadow:0 5px 0 #4F3FD0;flex:none;text-decoration:none}
+#sk .sk-map-pop .sk-pop-start:active{transform:translateY(3px);box-shadow:0 2px 0 #4F3FD0}
+#sk .sk-mapwrap .sk-node-coin{transform:perspective(360px) rotateX(18deg);transform-origin:50% 60%;transition:transform .12s cubic-bezier(.3,1.3,.5,1),filter .15s ease,box-shadow .12s ease}
+#sk .sk-mapwrap .sk-node-coin:active{transform:perspective(360px) rotateX(18deg) translateY(5px) scale(.97) !important}
+#sk .sk-mapwrap .sk-node-coin > svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.14))}
+
+/* M115: stage sheet scrollable so 1..n rounds never clip */
+#sk .sk-sheet{max-height:85dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+/* M115: summary explanation font-size/line-height & blue O / red X badges */
+.skx-row .skx-tx{font-size:15.5px;line-height:1.65;font-weight:700}
+.skx-ox-o{color:#2563EB;font-weight:900}
+.skx-ox-x{color:#DC2626;font-weight:900}

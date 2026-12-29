@@ -566,7 +566,7 @@ html[data-theme="dark"] .kgs-ask>div{background:#20232F;color:#E6E7F0}
 html[data-theme="dark"] .kgs-ask button{background:#2C3040;color:#C4C6D4}
 html[data-theme="dark"] .kgav-shop{background:#203646;color:#A7D5F1}
 html[data-theme="dark"] .kgav-card .kgav-own{color:#C7C9D1}
-html[data-theme="dark"] .sk-mapme{background:#20232F}
+html[data-theme="dark"] .sk-mapme{background:transparent}
 html[data-theme="dark"] .sk-recme,html[data-theme="dark"] .kgd-face{background:#252046}
 html[data-theme="dark"] .sk-fast{background:#5F522B;color:#FAF0DB}
 html[data-theme="dark"] .sk-gotdia{background:#203646;color:#A7D5F1}
@@ -1151,3 +1151,7 @@ html[data-theme="dark"] #mg2 .m2-mission em{color:#FF9A91}
 html[data-theme="dark"] #mg2 .m2-card .m2-b:not(.m2-lab),html[data-theme="dark"] #mg2 .m2-doll span,html[data-theme="dark"] #mg2 .m2-sign{color:#22303c}html[data-theme="dark"] #mg2 .m2-card.m2-done .m2-b{background:#1F7F38;color:#fff}
 html[data-theme="dark"] #mg2 .m2-card .m2-b,html[data-theme="dark"] #mg2 .m2-doll span{background-color:#DfE2EA}
 html[data-theme="dark"] #mg2 .m2-big:not(.m2-ghost),html[data-theme="dark"] #mg2 .m2-grab{background-image:linear-gradient(rgba(0,0,0,.36),rgba(0,0,0,.36))}
+
+/* M115: dark theme blue O / red X contrast */
+html[data-theme="dark"] .skx-ox-o{color:#60A5FA}
+html[data-theme="dark"] .skx-ox-x{color:#F87171}

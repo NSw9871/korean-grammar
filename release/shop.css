@@ -78,7 +78,7 @@
 /* 어디서나 쓰는 내 캐릭터 그림(V2Avatar.thumbHTML) */
 .kgav-mini{display:inline-flex;align-items:flex-end;justify-content:center;overflow:hidden;vertical-align:middle;width:100%;height:100%;flex:none}
 .kgav-mini svg{display:block;width:100%;height:100%}
-.sk-mapme{position:absolute;width:86px;height:102px;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(30,32,48,.10);padding:4px 4px 0}
+.sk-mapme{position:absolute;width:86px;height:102px;border-radius:0;overflow:visible;background:transparent;box-shadow:none;padding:0;pointer-events:none;z-index:2}
 .sk-recme,.kgd-face{display:inline-flex;border-radius:50%;background:#EEEBFF;overflow:hidden;flex:none}
 .kgo-r .kgd-face{margin-right:6px;vertical-align:middle}
 /* 움직이는 소품 */
