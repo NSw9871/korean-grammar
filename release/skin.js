@@ -183,12 +183,12 @@ function mapView(){
     seg.list.forEach(function(s, i){
       var x = Math.round(XS[pxi % XS.length] * KX); pxi++;
       pts.push({ x: x, y: y + 33, s: s });
-      if(cur && s.id === cur.id) y += 104 + 140; else y += s.sp ? 120 : 98;
+      if(cur && s.id === cur.id) y += 104 + 140; else y += s.sp ? 104 : 84;
       (spots[i] || []).forEach(function(g){ pts.push({ g: g, y: y + 29, at: i, lv: seg.lv, llist: seg.list }); y += 90; });
       if(i % 3 === 1 && i < seg.list.length - 1){
         var _cx = Math.round(XS[pxi % XS.length] * KX); pxi++;
         pts.push({ x: _cx, y: y + 33, chest: true, prevStage: s, lv: seg.lv, idx: i });
-        y += 98;
+        y += 84;
       }
     });
   });

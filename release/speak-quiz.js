@@ -7,7 +7,8 @@
 (function(global){
   'use strict';
 
-  var CFG = global.KGSpeakQuizConfig || { ns: '', storageKey: '' };
+  var CFG = global.KGSpeakQuizConfig || { ns: '', storageKey: '', enabled: false };
+  var ENABLED = CFG.enabled === true;
 
   var QUESTIONS = [
     { id: 'sq1', tag: '품사 핵심', prompt: '사람이나 사물의 이름을 나타내는 품사는 무엇인가요?', answer: '명사', accepts: ['명사', '명사입니다', '명사요'], choices: ['명사', '동사', '형용사', '부사'] },
@@ -333,6 +334,7 @@
   }
 
   function open(){
+    if(!ENABLED) return;
     if(typeof document === 'undefined') return;
     close();
     S.open = true; S.idx = 0; S.attempt = 0; S.xp = 0; S.transcript = []; S.phase = 'question'; S.locked = false;
@@ -387,6 +389,7 @@
   }
 
   function mountFab(){
+    if(!ENABLED) return;
     if(typeof document === 'undefined' || document.getElementById('kgsq-fab')) return;
     var b = document.createElement('button');
     b.type = 'button';

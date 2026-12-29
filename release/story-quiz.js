@@ -5,7 +5,8 @@
 (function(global){
   'use strict';
 
-  var CFG = global.KGStoryConfig || { ns: '', storageKey: '' };
+  var CFG = global.KGStoryConfig || { ns: '', storageKey: '', enabled: false };
+  var ENABLED = CFG.enabled === true;
 
   var GLOSSARY = {
     '한적하다': { tag: '형용사', def: '사람의 왕래가 적고 조용하며 쓸쓸하다.' },
@@ -593,6 +594,7 @@
   }
 
   function open(){
+    if(!ENABLED) return;
     if(S.open) return;
     S.open = true;
     var ov = document.createElement('div');
@@ -605,6 +607,7 @@
   }
 
   function mountFab(){
+    if(!ENABLED) return;
     if(document.getElementById('kgstFab')) return;
     var b = document.createElement('button');
     b.id = 'kgstFab';
