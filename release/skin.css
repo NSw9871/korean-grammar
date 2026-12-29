@@ -456,7 +456,7 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 }
 /* M115: transparent chest.webp styling with clear ready / locked / claimed states */
 .sk-chest-btn{position:relative;overflow:visible;filter:drop-shadow(0 4px 6px rgba(185,119,14,.28));transition:transform .16s ease,filter .16s ease}
-.sk-chest-btn .sk-chest-img{width:56px;height:56px;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.sk-chest-btn .sk-chest-img{width:58px;height:58px;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .sk-chest-btn.is-ready:active{transform:scale(.91)}
 .sk-chest-btn.is-locked{filter:grayscale(1) opacity(.68)}
 .sk-chest-btn.is-claimed{filter:drop-shadow(0 3px 6px rgba(56,189,248,.30)) opacity(.96)}
@@ -471,7 +471,7 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 }
 
 /* M115+: full-width popover start button & Duolingo-style tilted 3D coin nodes */
-#sk .sk-map-pop .sk-pop-start{width:100%;height:50px;min-height:50px;border-radius:16px;font-size:16px;font-weight:900;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;padding:0 20px;border:2px solid #4F3FD0;box-shadow:0 5px 0 #4F3FD0;flex:none;text-decoration:none}
+#sk .sk-map-pop .sk-pop-start{width:100%;height:50px;min-height:50px;border-radius:16px;font-size:16px;font-weight:900;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;padding:0 20px;border:2px solid #4F3FD0;box-shadow:0 5px 0 #4F3FD0;flex:none;text-decoration:none;transform:none}
 #sk .sk-map-pop .sk-pop-start:active{transform:translateY(3px);box-shadow:0 2px 0 #4F3FD0}
 #sk .sk-mapwrap .sk-node-coin{transform:perspective(360px) rotateX(18deg);transform-origin:50% 60%;transition:transform .12s cubic-bezier(.3,1.3,.5,1),filter .15s ease,box-shadow .12s ease}
 #sk .sk-mapwrap .sk-node-coin:active{transform:perspective(360px) rotateX(18deg) translateY(5px) scale(.97) !important}
@@ -484,3 +484,18 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 .skx-row .skx-tx{font-size:15.5px;line-height:1.65;font-weight:700}
 .skx-ox-o{color:#2563EB;font-weight:900}
 .skx-ox-x{color:#DC2626;font-weight:900}
+
+/* M117: modal sheet z-index well above map popover, pure scale popover anim, fixed-height order chips & bottom clearance */
+#sk .sk-sheetbg { z-index: 200 !important; }
+#sk .sk-sheet { z-index: 201 !important; }
+#sk .sk-map-pop { transform: scale(1) !important; }
+#sk .sk-map-pop.is-closing,
+#sk .sk-map-pop.is-closed { transform: scale(0.10) !important; }
+#sk .sk-tray { align-items: flex-start !important; align-content: flex-start !important; box-sizing: border-box !important; }
+#sk .sk-tray > button,
+#sk .sk-tray > span { box-sizing: border-box !important; min-height: 48px !important; height: 48px !important; line-height: 1.15 !important; flex: 0 0 auto !important; }
+#sk .sk-chips { align-items: flex-start !important; align-content: flex-start !important; }
+#sk .sk-chips > button { box-sizing: border-box !important; min-height: 48px !important; height: 48px !important; line-height: 1.15 !important; flex: 0 0 auto !important; }
+#sk .sk-ph.sk-scr { scroll-padding-top: 0; }
+#sk .sk-ph.sk-scr:has(.sk-tray) { padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px)) !important; }
+html, body { scroll-padding-top: 0; }

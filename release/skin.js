@@ -187,8 +187,8 @@ function mapView(){
       (spots[i] || []).forEach(function(g){ pts.push({ g: g, y: y + 29, at: i, lv: seg.lv, llist: seg.list }); y += 90; });
       if(i % 3 === 1 && i < seg.list.length - 1){
         var _cx = Math.round(XS[pxi % XS.length] * KX); pxi++;
-        pts.push({ x: _cx, y: y + 33, chest: true, prevStage: s, lv: seg.lv, idx: i });
-        y += 76;
+        pts.push({ x: _cx, y: y + 29, chest: true, prevStage: s, lv: seg.lv, idx: i });
+        y += 68; /* M117: 버튼(h=66)-상자(h=58)-버튼 엣지 간격 10px 동일화 */
       }
     });
   });
@@ -211,8 +211,26 @@ function mapView(){
   for(var i = 1; i < road.length; i++){ var a = road[i - 1], b = road[i], my = (a.y + b.y) / 2; d += ' C ' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y; }
   d += ' C ' + road[road.length - 1].x + ' ' + (road[road.length - 1].y + 60) + ' ' + Math.round(70 * KX) + ' ' + (H - 20) + ' ' + Math.round(50 * KX) + ' ' + (H + 40);
   var nodes = '<svg width="' + MW + '" height="' + H + '" viewBox="0 0 ' + MW + ' ' + H + '" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="' + d + '" fill="none" stroke="#E6E3FA" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>';
-  /* M105/M115: 보물 상자를 경로 위 전용 슬롯(모든 단계와 동일한 76px 균일 간격)으로 배치 */
+  /* M105/M115/M117: 보물 상자를 경로 위 전용 슬롯(버튼-상자-버튼 엣지 간격 10px 균일)으로 배치 */
   var _cl = {}; try{ _cl = JSON.parse(localStorage.getItem('kgrel_v1.claimedChests') || '{}') || {}; }catch(e){}
+  /* M117: 보물상자 개봉 전 다음 단계 잠금 맵(기존 진행자 호환: 뒤 단계 기록이 있으면 유지) */
+  var _chestBlocked = {};
+  pts.forEach(function(p, k){
+    if(!p.chest) return;
+    var _ps = p.prevStage, _sid = _ps ? _ps.id : '';
+    var _ck = (p.lv || lv) + ':' + c + ':' + (_sid || p.idx);
+    if(_cl[_ck]) return;
+    for(var nk = k + 1; nk < pts.length; nk++){
+      if(pts[nk].s){
+        var ns = pts[nk].s;
+        var hasProg = false;
+        try{ hasProg = isDone(ns.id) || (typeof tierOf === 'function' && tierOf(ns.id) > 0) || (typeof bestOf === 'function' && bestOf(ns.id) > 0); }catch(e){}
+        if(!hasProg && _sid && isDone(_sid)) _chestBlocked[ns.id] = _ck;
+        break;
+      }
+    }
+  });
+  if(cur && _chestBlocked[cur.id]) cur = null;
   var gtp = c === 'special' ? 'pos' : c;
   pts.forEach(function(p){
     if(p.g){
@@ -233,13 +251,13 @@ function mapView(){
         ? '<span class="sk-chest-badge is-claimed" aria-hidden="true">✓</span>'
         : (_locked ? '<span class="sk-chest-badge is-locked" aria-hidden="true">🔒</span>' : '');
       var _csrc = _got ? 'img/map/chest_open.webp' : 'img/map/chest.webp';
-      var _svg = '<img class="sk-chest-img" src="' + _csrc + (window.MG_VER || '?v=1229m115') + '" alt="" draggable="false">' + _badge;
+      var _svg = '<img class="sk-chest-img" src="' + _csrc + (window.MG_VER || '?v=1229m117') + '" alt="" draggable="false">' + _badge;
       var _cls = 'sk-chest-btn' + (_got ? ' is-claimed' : (_locked ? ' is-locked' : ' is-ready'));
       var _aria = _got ? '이미 연 보물 상자' : (_locked ? '잠긴 보물 상자 (앞 단계를 완료하면 열려요)' : '보물 상자 열기 (+15 XP, +5 다이아)');
       nodes += '<button type="button" class="' + _cls + '" data-sk="claim-chest" data-chest="' + E(_ck) + '" data-stage-id="' + E(_sid) + '"' + (_locked ? ' data-locked="1" aria-disabled="true"' : '') + (_got ? ' disabled' : '') + ' aria-label="' + _aria + '" style="position:absolute;left:' + (p.x - 30) + 'px;top:' + (p.y - 29) + 'px;width:60px;height:58px;border:none;border-radius:16px;background:transparent;box-shadow:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:' + (_got ? 'default' : 'pointer') + ';z-index:2">' + _svg + '</button>';
       return;
     }
-    var s = p.s, done = isDone(s.id), now = cur && s.id === cur.id, soon = s.status === 'soon', lvLock = !levelUnlocked(s.level), open = !soon && isStageOpen(s) && !lvLock;
+    var s = p.s, done = isDone(s.id), now = cur && s.id === cur.id, soon = s.status === 'soon', lvLock = !levelUnlocked(s.level), chestLock = !!_chestBlocked[s.id], open = !soon && isStageOpen(s) && !lvLock && !chestLock;
     var Lx = p.x - 36, Tp = p.y - 33, lbl = E(stTitle(s));
     if(s.sp && done){
       /* 2차 베타처럼 끝낸 스페셜도 일반 단계와 같은 회차 색(구리·은·금)과 체크로 표시 */
@@ -263,7 +281,7 @@ function mapView(){
       }
       nodes += '<a class="sk-node-coin" ' + (now ? ('data-sk="pop-toggle" data-pop-btn="' + s.id + '" aria-expanded="' + (SK.popClosedId === s.id ? 'false' : 'true') + '"') : ('data-act="open-stage"')) + ' data-id="' + s.id + '" role="button" tabindex="0" aria-label="' + s.order + '단계 ' + lbl + (now ? ' 설명 열기 또는 닫기' : '') + '" style="position:absolute;left:' + Lx + 'px;top:' + Tp + 'px;width:72px;height:66px;border-radius:50%;background:#6B5BEF;box-shadow:0 7px 0 #4F3FD0;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3">' + IC(50) + '</a>';
     } else {
-      var lkAttr = lvLock ? ('data-sk="lvl-lock" data-lv="' + s.level + '"') : ('data-act="open-stage" data-id="' + s.id + '"');
+      var lkAttr = chestLock ? ('data-sk="chest-lock" data-chest="' + E(_chestBlocked[s.id]) + '"') : (lvLock ? ('data-sk="lvl-lock" data-lv="' + s.level + '"') : ('data-act="open-stage" data-id="' + s.id + '"'));
       nodes += '<a class="sk-node-coin" ' + lkAttr + ' role="button" tabindex="0" aria-label="' + s.order + '단계 ' + lbl + (soon ? ' 준비 중' : (lvLock ? ' 수준 잠김' : ' 잠김')) + '" style="position:absolute;left:' + Lx + 'px;top:' + Tp + 'px;width:72px;height:66px;border-radius:50%;background:#E4E5EE;box-shadow:0 7px 0 #CFD1DD;display:flex;align-items:center;justify-content:center;color:#A3A6B6;cursor:pointer">' + (soon ? '<b style="font-size:13px">준비 중</b>' : IC(52)) + '</a>';
     }
     if(now){
@@ -477,7 +495,7 @@ function quizView(){
       return '<button type="button"' + (last && bg === '#F08A24' ? ' class="sk-no"' : '') + ' data-tp="' + p + '"' + (last ? ' disabled' : ' data-act="oplace" data-p="' + p + '"') + ' style="display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:48px;padding:0 14px;border:0;border-radius:14px;background:' + bg + ';color:#fff;font:inherit;font-size:18px;font-weight:700;box-shadow:0 3px 0 ' + sh + '">' + E(it.cards[ci]) + '</button>';
     }).join('');
     for(var e = d3.placed.length; e < it.answer.length; e++) tray += '<span style="display:inline-block;width:58px;height:48px;border-radius:14px;border:2px dashed #C9C2F7;background:#F8F7FF"></span>';
-    h += bubble(it.q) + card((it.cond ? '<p class="sk-lbl" style="display:flex;justify-content:space-between"><span>조건</span><span>' + run.draft.placed.length + ' / ' + it.answer.length + '</span></p><p style="margin-top:6px;font-size:15px;font-weight:700;color:#3B2DB8;background:#F4F2FF;border-radius:12px;padding:10px 12px">' + E(it.cond) + '</p>' : '') + '<div class="sk-tray" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:' + (it.cond ? 16 : 0) + 'px;padding:14px 0 16px;border-bottom:2px solid #ECEDF3;min-height:80px">' + tray + '</div>', 'padding:18px');
+    h += bubble(it.q) + card((it.cond ? '<p class="sk-lbl" style="display:flex;justify-content:space-between"><span>조건</span><span>' + run.draft.placed.length + ' / ' + it.answer.length + '</span></p><p style="margin-top:6px;font-size:15px;font-weight:700;color:#3B2DB8;background:#F4F2FF;border-radius:12px;padding:10px 12px">' + E(it.cond) + '</p>' : '') + '<div class="sk-tray" style="display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:8px;margin-top:' + (it.cond ? 16 : 0) + 'px;padding:14px 0 16px;border-bottom:2px solid #ECEDF3;min-height:80px">' + tray + '</div>', 'padding:18px');
     if(last && !last.correct) h += card('<p class="sk-lbl">정답</p><p style="font-size:17px;font-weight:700;margin-top:4px">' + E(it.answer.map(function(i){ return it.cards[i]; }).join(' ')) + '</p>', 'padding:14px 18px');
     if(!last){
       h += '<div class="sk-chips" style="display:flex;flex-wrap:wrap;gap:10px;padding:22px 18px 0">' + d3.pool.map(function(ci){
@@ -927,11 +945,34 @@ function realDraw(){
   if(SK.xrect){ var xr0 = SK.xrect; SK.xrect = null; try{ xExpand(xr0); }catch(e){} }
   if(k !== prev){
     if(state.view === 'map' && !SK.page) scrollToNow(prev);
-    else try{ window.scrollTo(0, 0); }catch(e){}
+    else {
+      var _resetTop = function(){
+        try{ window.scrollTo(0, 0); }catch(e){}
+        try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){}
+        try{
+          var _qs = document.getElementById('quizScreen'); if(_qs) _qs.scrollTop = 0;
+          var _sc = box && box.querySelector ? box.querySelector('.sk-scr') : null; if(_sc) _sc.scrollTop = 0;
+        }catch(e){}
+      };
+      _resetTop();
+      try{ requestAnimationFrame(_resetTop); }catch(e){}
+      setTimeout(_resetTop, 0);
+    }
   } else { try{ window.scrollTo(0, y); }catch(e){} }
   try{ keepScroll = false; }catch(e){}
   afterDraw(foc, caret);
   var sh = box.querySelector('.sk-sheet');
+  if(sh){
+    try{
+      var _mps = box.querySelectorAll('.sk-map-pop');
+      for(var _mi = 0; _mi < _mps.length; _mi++){
+        _mps[_mi].classList.remove('is-closing');
+        _mps[_mi].classList.add('is-closed');
+        var _mpid = _mps[_mi].getAttribute('data-pop-id');
+        if(_mpid) SK.popClosedId = +_mpid;
+      }
+    }catch(e){}
+  }
   if(sh && !had){ try{ (sh.querySelector('button:not([disabled]),[role=button],a[tabindex="0"],[tabindex="0"]') || sh).focus({ preventScroll: true }); }catch(e){} }
   else if(!sh && had && SK.opener){ try{ var o = box.querySelector(SK.opener); if(o) o.focus({ preventScroll: true }); }catch(e){} SK.opener = null; }
   else if(!sh && k !== prev && state.view === 'quiz' && !SK.page){ var dn = box.querySelector('[data-sk="dnext"]'); if(dn && !box.querySelector('[data-write-input]')){ try{ dn.focus({ preventScroll: true }); }catch(e){} } }
@@ -981,6 +1022,9 @@ function skAct(a, el){
           _ov.addEventListener('click', function(ev){ if(ev.target === _ov || ev.target.id === 'skPrevQClose') _ov.remove(); });
         }
       }
+      return;
+    case 'chest-lock':
+      if(typeof toast === 'function') toast('먼저 위 보물상자를 열어주세요');
       return;
     case 'claim-chest':
       try{
