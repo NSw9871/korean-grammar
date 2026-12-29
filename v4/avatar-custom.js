@@ -42,6 +42,117 @@
   var outfits = ['기본색', '네이비', '세이지', '따뜻한 베이지'];
   var accessories = ['둥근 안경','사각 안경','둥근 반투명 선글라스','사각 반투명 선글라스','둥근 검정 선글라스','사각 검정 선글라스','반짝이 안경','별가루']; /* 6·7은 움직이는 소품(초록 점) */
 
+  /* M120: 캐릭터별 전용 액세서리 카탈로그 및 1:1 썸네일/SVG 렌더링 */
+  var CHAR_ACCESSORIES = {
+    panda: [
+      { name: '대나무 모자', ic: '👒', kind: 'p-hat' },
+      { name: '빨간 리본', ic: '🎀', kind: 'p-ribbon' },
+      { name: '초록 나뭇잎', ic: '🍃', kind: 'p-leaf' },
+      { name: '대나무 가지', ic: '🎋', kind: 'p-bamboo' },
+      { name: '둥근 선글라스', ic: '🕶', kind: 'p-sun' },
+      { name: '꽃 핀', ic: '🌸', kind: 'p-flower' },
+      { name: '반짝이 별', ic: '✨', kind: 'p-spark' },
+      { name: '황금 별가루', ic: '🌟', kind: 'p-star' }
+    ],
+    student: [
+      { name: '둥근 안경', ic: '👓', kind: 'g-0' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    hajun: [
+      { name: '둥근 안경', ic: '👓', kind: 'g-0' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    minji: [
+      { name: '리본 머리핀', ic: '🎀', kind: 'g-7' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    doyun: [
+      { name: '둥근 안경', ic: '👓', kind: 'g-0' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    sora: [
+      { name: '둥근 안경', ic: '👓', kind: 'g-0' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    jihu: [
+      { name: '둥근 안경', ic: '👓', kind: 'g-0' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    yeona: [
+      { name: '꽃 머리핀', ic: '🌸', kind: 'g-7' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ],
+    taemin: [
+      { name: '둥근 안경', ic: '👓', kind: 'g-0' },
+      { name: '사각 안경', ic: '🤓', kind: 'g-1' },
+      { name: '둥근 반투명 선글라스', ic: '🕶', kind: 'g-2' },
+      { name: '사각 반투명 선글라스', ic: '🕶', kind: 'g-3' },
+      { name: '둥근 검정 선글라스', ic: '🕶', kind: 'g-4' },
+      { name: '사각 검정 선글라스', ic: '🕶', kind: 'g-5' },
+      { name: '반짝이 안경', ic: '✨', kind: 'g-6' },
+      { name: '별가루', ic: '🌟', kind: 'g-7' }
+    ]
+  };
+  function accListFor(charId){
+    return CHAR_ACCESSORIES[charId] || CHAR_ACCESSORIES.student;
+  }
+  function pandaExtraSVG(a, g, id){
+    if(!a.extra || !a.extra.length) return '';
+    var n = a.extra[0];
+    if(n === 0) return '<g class="kgav-panda-prop"><ellipse cx="120" cy="84" rx="56" ry="11" fill="#FDE68A" stroke="#B45309" stroke-width="2.4"/><path d="M74 84 Q120 34 166 84 Z" fill="#FCD34D" stroke="#B45309" stroke-width="2.4"/><path d="M84 74 Q120 66 156 74" fill="none" stroke="#16A34A" stroke-width="5" stroke-linecap="round"/></g>';
+    if(n === 1) return '<g class="kgav-panda-prop"><path d="M72 90 L52 76 Q46 90 52 104 Z M72 90 L92 76 Q98 90 92 104 Z" fill="#F43F5E" stroke="#9F1239" stroke-width="2"/><circle cx="72" cy="90" r="6" fill="#FDA4AF" stroke="#9F1239" stroke-width="2"/></g>';
+    if(n === 2) return '<g class="kgav-panda-prop"><path d="M120 76 Q116 56 128 46" fill="none" stroke="#15803D" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="136" cy="54" rx="14" ry="7" transform="rotate(-24 136 54)" fill="#4ADE80" stroke="#15803D" stroke-width="1.8"/></g>';
+    if(n === 3) return '<g class="kgav-panda-prop"><path d="M168 256 L198 176" stroke="#15803D" stroke-width="6" stroke-linecap="round"/><ellipse cx="192" cy="196" rx="13" ry="5.5" transform="rotate(-35 192 196)" fill="#4ADE80" stroke="#15803D" stroke-width="1.5"/><ellipse cx="204" cy="182" rx="11" ry="5" transform="rotate(15 204 182)" fill="#86EFAC" stroke="#15803D" stroke-width="1.5"/></g>';
+    if(n === 4) return '<g class="kgav-eyewear" data-char="panda" stroke-linecap="round"><ellipse cx="' + g.lx + '" cy="' + g.ey + '" rx="22" ry="16" fill="#1E2030" fill-opacity=".86" stroke="#11131A" stroke-width="3.2"/><ellipse cx="' + g.rx + '" cy="' + g.ey + '" rx="22" ry="16" fill="#1E2030" fill-opacity=".86" stroke="#11131A" stroke-width="3.2"/><path d="M' + (g.lx + 22) + ' ' + (g.ey - 2) + ' Q120 ' + (g.ey - 7) + ' ' + (g.rx - 22) + ' ' + (g.ey - 2) + '" fill="none" stroke="#11131A" stroke-width="3.2"/></g>';
+    if(n === 5) return '<g class="kgav-panda-prop"><circle cx="164" cy="96" r="11" fill="#F9A8D4" stroke="#BE185D" stroke-width="1.8"/><circle cx="164" cy="96" r="4.5" fill="#FDE047"/></g>';
+    if(n === 6) return '<g fill="#FFC53D" stroke="#E0A100" stroke-width="1.2"><path class="kgav-st" d="' + star(64, 52, 11) + '"/><path class="kgav-st" d="' + star(178, 56, 12) + '"/></g>';
+    if(n === 7) return stardust(a, g);
+    return '';
+  }
+
+
   /* 캐릭터별 개별 소품 좌표/크기 보정 맵 (총 8종) */
   var geom = {
     student: {
@@ -70,7 +181,7 @@
   };
 
   var draft = null, session = null, host = null, opener = null, onSave = null, serial = 0;
-  var curTab = 1, TABS = [['캐릭터','🙋'],['외모','🎨'],['옷','👕'],['안경','🕶']];
+  var curTab = 1, TABS = [['캐릭터','🙋'],['외모','🎨'],['옷','👕'],['소품','✨']];
   var hist = [], hi = -1, onlyOwned = false;
 
   function bounded(n, max, fallback) {
@@ -314,7 +425,7 @@
       '<ellipse cx="120" cy="158" rx="9" ry="6.5" fill="' + pk.line + '"/>' +
       mouth +
       prop +
-      eyewear(a, g, id) +
+      pandaExtraSVG(a, g, id) +
       sweat +
       '</svg>';
   }
@@ -370,7 +481,7 @@
     if(tab===0) items=CHAR_LIST.map(function(c,i){ return ['gender',i,c.name,'ch:'+c.id]; });
     else if(tab===1) items=looks[g].map(function(n,i){ return ['look',i,n,'sw:g'+g+'-'+i]; });
     else if(tab===2) items=outfits.map(function(n,i){ return ['outfit',i,n,'sw:o-'+i]; });
-    else items=['안경 없음'].concat(accessories).map(function(n,i){ return ['extra',i,n,(i?'👓':'∅')]; });
+    else items=[{name:'소품 없음',ic:'∅'}].concat(accListFor(a.gender)).map(function(it,i){ return ['extra',i,it.name,it.ic]; });
     var cards=items.filter(function(it){
       if(!onlyOwned) return true;
       if(it[0]==='extra'&&!it[1]) return true;
