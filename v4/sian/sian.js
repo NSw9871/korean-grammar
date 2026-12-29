@@ -533,7 +533,7 @@ function finish(){
 }
 function resultView(){
   var pct = R.pct || 0, c = R.hits.filter(Boolean).length, stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
-  var title = pct === 100 ? '완벽해요!' : pct >= 90 ? '아주 좋아요!' : pct >= 80 ? '잘했어요!' : pct >= 50 ? '조금만 더!' : '다시 해 봐요';
+  var title = pct === 100 ? '모두 맞혔어요!' : pct >= 90 ? '아주 좋아요!' : pct >= 80 ? '잘했어요!' : pct >= 50 ? '조금만 더!' : '다시 해 봐요';
   var st = R.st, t = T(stTopic(st));
   var conf = [[40, 70, 10, '#FFC531'], [330, 90, 12, '#6B5BEF'], [70, 200, 8, '#F0565B'], [318, 220, 10, '#18B47B'], [190, 50, 8, '#2D9CDB'], [110, 120, 14, '#C9C1FF'], [285, 150, 7, '#FFC531']];
   var h = '<div class="ph scr" style="align-items:center;overflow:hidden">' + (pct >= 70 ? conf.map(function(q){ return '<i aria-hidden="true" style="position:absolute;left:' + (q[0] / 390 * 100) + '%;top:' + q[1] + 'px;width:' + q[2] + 'px;height:' + q[2] + 'px;border-radius:3px;background:' + q[3] + ';transform:rotate(25deg);animation:pop .5s ' + (Math.random() * .4).toFixed(2) + 's both"></i>'; }).join('') : '');

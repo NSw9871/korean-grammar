@@ -19,6 +19,6 @@ function fx(k){
  var sk = document.getElementById('sk'), c = document.getElementById('card'), r = c.getBoundingClientRect();
  if(k === 'st1' || k === 'st2'){ sk.setAttribute('data-st', k === 'st1' ? '1' : '2'); return; }
  if(k === 'shine'){ var w = document.createElement('div'); w.className = 'skx-shine'; w.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border-radius:20px'; w.innerHTML = '<i></i>'; document.body.appendChild(w); setTimeout(function(){ w.parentNode.removeChild(w); }, 900); return; }
- var d = document.createElement('div'); d.className = 'skx-stamp ' + k; d.textContent = k === 'pf' ? '완벽해요!' : '5개 연속 정답!'; d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(d); setTimeout(function(){ d.parentNode.removeChild(d); }, 1500);
+ var d = document.createElement('div'); d.className = 'skx-stamp ' + k; d.textContent = k === 'pf' ? '정답이에요!' : '5개 연속 정답!'; d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(d); setTimeout(function(){ d.parentNode.removeChild(d); }, 1500);
 }
 </script></body></html>
