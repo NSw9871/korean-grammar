@@ -1783,6 +1783,28 @@ function checkItem(it, resp){
     if(Array.isArray(it.altAnswers)){
       for(var ai = 0; ai < it.altAnswers.length; ai++){ if(orderEq(resp, it.altAnswers[ai])) return true; }
     }
+    if(Array.isArray(resp) && Array.isArray(it.answer) && Array.isArray(it.cards) && resp.length === it.answer.length){
+      var splitSents = function(idxs){
+        var segs = [], cur = [];
+        for(var s = 0; s < idxs.length; s++){
+          var txt = String(it.cards[idxs[s]] === undefined ? "" : it.cards[idxs[s]]).trim();
+          cur.push(txt);
+          if(/[.!?。！？]["'”’)\]]*$/.test(txt)){ segs.push(cur.join("\u0001")); cur = []; }
+        }
+        if(cur.length) return null;
+        return segs;
+      };
+      var aSegs = splitSents(it.answer);
+      if(aSegs && aSegs.length >= 2){
+        var rSegs = splitSents(resp);
+        if(rSegs && rSegs.length === aSegs.length){
+          var aSorted = aSegs.slice().sort(), rSorted = rSegs.slice().sort();
+          var allEq = true;
+          for(var si = 0; si < aSorted.length; si++){ if(aSorted[si] !== rSorted[si]){ allEq = false; break; } }
+          if(allEq) return true;
+        }
+      }
+    }
     return false;
   }
   if(it.type === "match"){
@@ -2051,7 +2073,7 @@ function renderResult(){
   var title = "학습 완료";
   if(run.reason === "hearts") title = "하트를 다 썼어요";
   else if(run.reason === "quit") title = "여기까지 기록했어요";
-  else if(pct === 100) title = "완벽해요";
+  else if(pct === 100) title = "모두 맞혔어요";
   else if(pct >= 80) title = "아주 좋아요";
   else if(pct >= 60) title = "조금 더 다듬어 봐요";
   var nx = nextInCourse(run.stageId);
@@ -3043,12 +3065,12 @@ window.__kg2 = {
 <link rel="stylesheet" href="redesign.css?v=1228rel7">
 <script src="redesign.js?v=1229m113"></script>
 <link rel="stylesheet" href="motion.css?v=1228rel7">
-<script src="motion.js?v=1229m114"></script>
+<script src="motion.js?v=1229m116"></script>
 <link rel="stylesheet" href="look.css?v=1229m113">
 <script src="look.js?v=1229m113"></script><script src="poses.js?v=1228rel7"></script>
 <link rel="stylesheet" href="skin.css?v=1229m115">
 <script src="icons.js?v=1228rel7"></script>
-<script src="skin.js?v=1229m115"></script>
+<script src="skin.js?v=1229m116"></script>
 <script src="back.js?v=1228rel7"></script>
 <script src="shop.js?v=1229rel1"></script>
 <link rel="stylesheet" href="theme-dark.css?v=1229m115">

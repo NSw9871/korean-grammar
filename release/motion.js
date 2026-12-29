@@ -6,7 +6,7 @@
    - 카드 배열: 위로 올라간 카드 자리에 빈칸이 남음, 다 맞으면 카드가 초록으로 차례로 통통(fx.js의 점프에 색만 더함)
    - 짝짓기: 맞은 짝은 초록 반짝, 틀린 짝은 흔들림
    - 해설 보기: 중요한 말에 노란 형광펜이 그어짐
-   - 만점: 종이 조각이 크게 터지고 "완벽해요!"
+   - 만점: 종이 조각이 크게 터지고 "정답이에요!"
    설정의 "움직임 줄이기"(html[data-calm])나 기기의 움직임 줄이기가 켜져 있으면 모두 쉰다. */
 (function(){
   function calm(){
@@ -125,7 +125,7 @@
         i.style.animationDelay = (Math.random() * .15) + 's';
         box.appendChild(i);
       }
-      var big = document.createElement('div'); big.className = 'rd-perfect'; big.textContent = '완벽해요!';
+      var big = document.createElement('div'); big.className = 'rd-perfect'; big.textContent = '모두 맞혔어요!';
       box.appendChild(big);
       document.body.appendChild(box);
       setTimeout(function(){ box.remove(); }, 2200);

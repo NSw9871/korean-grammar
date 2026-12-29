@@ -685,7 +685,7 @@ function resultView(){
   var pct = Math.round(run.correct / Math.max(1, answeredN) * 100);
   var stars = stopped ? 0 : pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
   var wrongN = (run.hits || []).filter(function(v){ return v === false; }).length, rev = !!run.review;
-  var title = rev && !stopped ? (wrongN ? '복습을 끝냈어요' : '이제 다 맞혔어요!') : run.reason === 'hearts' ? '하트를 다 썼어요' : run.reason === 'quit' ? '여기까지 기록했어요' : pct === 100 ? '완벽해요!' : pct >= 90 ? '아주 좋아요!' : pct >= 80 ? '잘했어요!' : pct >= 50 ? '조금만 더!' : '다시 해 봐요';
+  var title = rev && !stopped ? (wrongN ? '복습을 끝냈어요' : '이제 다 맞혔어요!') : run.reason === 'hearts' ? '하트를 다 썼어요' : run.reason === 'quit' ? '여기까지 기록했어요' : pct === 100 ? '모두 맞혔어요!' : pct >= 90 ? '아주 좋아요!' : pct >= 80 ? '잘했어요!' : pct >= 50 ? '조금만 더!' : '다시 해 봐요';
   var saved = false; try{ saved = window.V2Avatar && V2Avatar.hasSaved(); }catch(e){}
   var who = saved ? meWho() : run.resultActor === 'hajun' ? 'hajun' : 'seoyun';
   var avHTML = ''; try{ if(saved && !stopped) avHTML = V2Avatar.renderResult(pct); }catch(e){}
@@ -1458,7 +1458,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
 
   /* 6. 결과: 숫자 올라가기, 만점 축하 */
   var resKey = '';
-  /* 2차 베타 fx.js countUp·doStats, motion.js perfect와 같게: 칸이 차례로 올라오고 숫자가 1.3초 동안 오르고 끝나면 통, 캐릭터 폴짝, 80점 이상 꽃가루, 100점은 크게 터지며 "완벽해요!" */
+  /* 2차 베타 fx.js countUp·doStats, motion.js perfect와 같게: 칸이 차례로 올라오고 숫자가 1.3초 동안 오르고 끝나면 통, 캐릭터 폴짝, 80점 이상 꽃가루, 100점은 크게 터지며 "정답이에요!" */
   function countUp(el, delay, done){
     var raw = el.textContent.trim(), m, fmt, to;
     if((m = /^(\d+):(\d{2})$/.exec(raw))){ to = (+m[1]) * 60 + (+m[2]); fmt = function(v){ return Math.floor(v / 60) + ':' + ('0' + (v % 60)).slice(-2); }; }
@@ -1477,7 +1477,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
       i.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); i.style.setProperty('--dy', Math.sin(ang) * dist + 'px'); i.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
       i.style.animationDelay = (Math.random() * .15) + 's'; box.appendChild(i);
     }
-    /* Nam 12-25: 결과 화면에서는 큰 '완벽해요!' 글자 움직임 없음 (꽃가루만) */
+    /* Nam 12-25: 결과 화면에서는 큰 '정답이에요!' 글자 움직임 없음 (꽃가루만) */
     document.body.appendChild(box);
     setTimeout(function(){ if(box.parentNode) box.parentNode.removeChild(box); }, 2200);
   }
@@ -1720,10 +1720,10 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var tg = $$('#sk .sk-ok').concat($$('#sk .sk-mok')); if(!tg.length) tg = [$('#sk .sk-stkcard') || $('#sk .sk-tray') || $('#sk .sk-slots')].filter(Boolean);
     var ok4 = function(){ return key() === k && !!window.last; };
     setTimeout(function(){ if(ok4()) tg.slice(0, 4).filter(function(x){ return x.isConnected; }).forEach(shine); }, 140);
-    /* 9-4. 한 판을 다 맞히면 마지막 문항에 '완벽해요' 도장, 5개 연속마다 큰 표시 */
-    if(r && r.i === r.len - 1 && r.correct === r.len) setTimeout(function(){ if(ok4()) stamp('완벽해요!', 'pf'); }, 250);
+    /* 9-4. 한 판을 다 맞히면 마지막 문항에 '정답이에요' 도장, 5개 연속마다 큰 표시 */
+    if(r && r.i === r.len - 1 && r.correct === r.len) setTimeout(function(){ if(ok4()) stamp('정답이에요!', 'pf'); }, 250);
     else if(r && r.streak >= 5 && r.streak % 5 === 0) setTimeout(function(){ if(ok4()){ stamp(r.streak + '개 연속 정답!', 'cb'); sfxP('streak'); } }, 250);
-    else { var itm = null; try{ itm = currentItem(); }catch(e){} if(itm && itm.type === 'match') setTimeout(function(){ if(ok4()){ stamp('완벽해요!', 'pf'); sfxP('streak'); } }, 250); }
+    else { var itm = null; try{ itm = currentItem(); }catch(e){} if(itm && itm.type === 'match') setTimeout(function(){ if(ok4()){ stamp('정답이에요!', 'pf'); sfxP('streak'); } }, 250); }
   }
 
   /* 9-5. 끝난 뒤 화면: 완료 화면 → 점수 → 진도·기록 화면 → 다음 */
