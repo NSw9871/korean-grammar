@@ -166,7 +166,9 @@ function vpQuiz(){
     if(prev!=='quiz')window.scrollTo(0,0);
   }
   if(vpRenderedIndex!==run.i){
+    if(!i||!i.answer||!i.answer.length)return;
     vpRenderedIndex=run.i;
+    const _card=vpEl('vpCard');if(_card){_card.classList.remove('lk-out','lk-down');_card.style.opacity='';_card.style.transform='';}
     const len=[...VocabPilot.norm(i.answer[0])].length;
     vpEl('vpCard').style.setProperty('--vp-count',String(len));
     var _posMap={'명사':'명','동사':'동','형용사':'형','부사':'부','관형사':'관','대명사':'대','수사':'수','조사':'조','감탄사':'감','의존명사':'의존명','보조용언':'보조','접사':'접','어미':'어미'};
