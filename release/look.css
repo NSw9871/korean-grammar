@@ -345,10 +345,26 @@ html[data-rd] .kgx-mecard{background:#F4F2FF!important;border:2px solid #C9C1FF!
 .lk-rab{flex:1;height:10px;border-radius:99px;background:#ECEDF3;overflow:hidden}.lk-rab i{display:block;height:100%;border-radius:99px}
 .lk-racc b{width:38px;text-align:right;font-size:13.5px;font-weight:900}
 .lk-rnone{font-size:12.5px;color:#686C7E;margin:10px 0 0!important}
-.lk-heat{display:flex;gap:3px;margin-top:12px;justify-content:space-between}
-.lk-hcol{display:flex;flex-direction:column;gap:3px}
-.lk-heat i{display:block;width:12px;height:12px;border-radius:3px;background:#ECEDF3}
-.lk-heat i.lk-h1{background:#C9C1FF}.lk-heat i.lk-h2{background:#8E7DF4}.lk-heat i.lk-h3{background:#4F3FD0}.lk-heat i.lk-h-1{background:transparent}
+.lk-heat{display:flex;gap:3px;margin-top:12px;justify-content:space-between;overflow-x:auto;padding:2px 0}
+.lk-hcol{display:flex;flex-direction:column;gap:3px;flex:none}
+.lk-heat i{display:block;width:12px;height:12px;border-radius:3px;background:#ECEDF3;cursor:pointer;transition:transform .12s ease}
+.lk-heat i.lk-hsel{outline:2px solid #2F1D80;outline-offset:1px;transform:scale(1.12)}
+.lk-heat i.lk-h-1{background:transparent;cursor:default;pointer-events:none}
+.lk-heat i.lk-h0,.lk-heat-legend i.lk-h0{background:#ECEDF3}
+.lk-heat i.lk-h1,.lk-heat-legend i.lk-h1{background:#EFEBFF}
+.lk-heat i.lk-h2,.lk-heat-legend i.lk-h2{background:#DED6FF}
+.lk-heat i.lk-h3,.lk-heat-legend i.lk-h3{background:#C9BBFF}
+.lk-heat i.lk-h4,.lk-heat-legend i.lk-h4{background:#B29EFF}
+.lk-heat i.lk-h5,.lk-heat-legend i.lk-h5{background:#9A80FA}
+.lk-heat i.lk-h6,.lk-heat-legend i.lk-h6{background:#8364F0}
+.lk-heat i.lk-h7,.lk-heat-legend i.lk-h7{background:#6C4BE0}
+.lk-heat i.lk-h8,.lk-heat-legend i.lk-h8{background:#5636C8}
+.lk-heat i.lk-h9,.lk-heat-legend i.lk-h9{background:#4125A6}
+.lk-heat i.lk-h10,.lk-heat-legend i.lk-h10{background:#2B1675}
+.lk-heat-legend{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:8px;font-size:11px;color:#686C7E}
+.lk-heat-legend span{margin:0 2px;white-space:nowrap}
+.lk-heat-legend i{display:block;width:9px;height:9px;border-radius:2px;flex:none}
+.lk-heat-tip{font-size:11.5px;color:#5F6375;margin:6px 0 0!important;text-align:right;min-height:16px}
 html[data-rd] #mg2{background:#F4F5F9!important}
 html[data-rd] #mg2 .m2-top,html[data-rd] #mg2 .m2-chips{background:#F4F5F9}
 .pz-face{object-fit:contain!important;object-position:50% 0!important}

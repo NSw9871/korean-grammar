@@ -254,7 +254,7 @@
   function logRead(){ try{ var o = JSON.parse(store.get(LOGK, '{}') || '{}'); if(!o || typeof o !== 'object') o = {}; o.days = o.days || {}; o.topics = o.topics || {}; o.since = o.since || dkey(Date.now()); return o; }catch(e){ return { days: {}, topics: {}, since: dkey(Date.now()) }; } }
   function logGrade(it, ok){
     if(!it) return;
-    var o = logRead(), now = Date.now(), k = dkey(now), d = o.days[k] || (o.days[k] = { g: 0, s: 0, t: 0 });
+    var o = logRead(), now = Date.now(), k = dkey(now), d = o.days[k]; if(!d || typeof d !== 'object') d = o.days[k] = { g: dayCount(d), s: 0, t: 0 }; if(d.g == null) d.g = 0; if(d.s == null) d.s = 0; if(d.t == null) d.t = 0;
     var m = run && STAGE_BY_ID[run.stageId], sp = (m && m.topic === 'special') || /^(dialog|radio|book|write)$/.test(it.type);
     if(sp) d.s++; else d.g++;
     var gap = lastGradeAt ? (now - lastGradeAt) / 1000 : 20; lastGradeAt = now;
@@ -264,7 +264,73 @@
     var keys = Object.keys(o.days).sort(); while(keys.length > 140){ delete o.days[keys.shift()]; }
     try{ store.set(LOGK, JSON.stringify(o)); }catch(e){}
   }
-  window.KGLook = { log: logRead, dkey: dkey };
+  function dayCount(day){
+    if(day == null) return 0;
+    if(typeof day === 'number') return isFinite(day) && day > 0 ? day : 0;
+    if(typeof day !== 'object') return 0;
+    var g = Number(day.g || 0), s = Number(day.s || 0);
+    if(g > 0 || s > 0) return g + s;
+    var alt = day.count != null ? day.count : day.n != null ? day.n : day.total != null ? day.total : day.q != null ? day.q : 0;
+    alt = Number(alt);
+    return isFinite(alt) && alt > 0 ? alt : 0;
+  }
+  function heatLevel(q){
+    q = Number(q) || 0;
+    if(q <= 0) return 0;
+    if(q >= 100) return 10;
+    if(q >= 81) return 9;
+    return Math.ceil(q / 10);
+  }
+  var HEAT_RANGES = ['0문제', '1~10문제', '11~20문제', '21~30문제', '31~40문제', '41~50문제', '51~60문제', '61~70문제', '71~80문제', '81~99문제', '100+문제'];
+  function heatHTML(L, days, nowTs){
+    var td = new Date(nowTs || Date.now());
+    var tdMid = new Date(td.getFullYear(), td.getMonth(), td.getDate());
+    var thisSun = new Date(tdMid.getFullYear(), tdMid.getMonth(), tdMid.getDate() - tdMid.getDay());
+    var start = new Date(thisSun.getFullYear(), thisSun.getMonth(), thisSun.getDate() - 17 * 7);
+    var dayMap = (L && L.days && typeof L.days === 'object') ? L.days : {};
+    var cols = '';
+    for(var w = 0; w < 18; w++){
+      cols += '<div class="lk-hcol">';
+      for(var dd = 0; dd < 7; dd++){
+        var cd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (w * 7 + dd));
+        var k = dkey(cd.getTime());
+        var future = cd.getTime() > tdMid.getTime();
+        if(future){
+          cols += '<i class="lk-h-1" aria-hidden="true"></i>';
+        }else{
+          var q = dayCount(dayMap[k]);
+          var lv = heatLevel(q);
+          var tip = k + ' · ' + q + '문제';
+          cols += '<i class="lk-h' + lv + '" data-hd="' + k + '" data-hq="' + q + '" title="' + tip + '" aria-label="' + tip + '" role="button" tabindex="0"></i>';
+        }
+      }
+      cols += '</div>';
+    }
+    var legend = '<div class="lk-heat-legend" aria-label="문제 수 농도 범례"><span>적음</span>';
+    for(var li = 1; li <= 10; li++){
+      legend += '<i class="lk-h' + li + '" title="' + HEAT_RANGES[li] + '"></i>';
+    }
+    legend += '<span>많음 (100+)</span></div>';
+    return '<div class="lk-heat" role="group" aria-label="최근 18주 동안 공부한 날 기록, ' + (days || 0) + '일 연속">' + cols + '</div>' +
+      legend +
+      '<p class="lk-heat-tip" aria-live="polite">칸을 누르면 날짜별 문제 수를 볼 수 있어요.</p>';
+  }
+  function bindHeatTip(){
+    if(document.__lkHeatBound) return;
+    document.__lkHeatBound = true;
+    document.addEventListener('click', function(e){
+      var el = e.target && e.target.closest ? e.target.closest('.lk-heat i[data-hd]') : null;
+      if(!el) return;
+      var box = el.closest('.lk-rbox, .sk-card');
+      if(!box) return;
+      var prev = box.querySelector('.lk-heat i.lk-hsel');
+      if(prev && prev !== el) prev.classList.remove('lk-hsel');
+      el.classList.add('lk-hsel');
+      var tip = box.querySelector('.lk-heat-tip');
+      if(tip) tip.textContent = el.getAttribute('data-hd') + ' · ' + el.getAttribute('data-hq') + '문제';
+    });
+  }
+  window.KGLook = { log: logRead, dkey: dkey, dayCount: dayCount, heatLevel: heatLevel, heatHTML: heatHTML };
 
   var renderHooked = false;
   function boot(){
@@ -295,6 +361,7 @@
     w.__lk = true; window.renderHome = w;
   }
   /* 원래 함수들은 이미 위에서 정의돼 있으므로 바로 감싼다(첫 화면 kgInit 전에) */
+  bindHeatTip();
   boot();
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 })();

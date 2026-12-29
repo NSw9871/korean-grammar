@@ -158,9 +158,7 @@
         var trows = '';
         COURSES.forEach(function(c){ var a = L.topics[c.id]; if(!a || !a[1]) return; var pc = Math.round(a[0] * 100 / a[1]); trows += '<div class="lk-racc"><span>' + c.name.replace('·바른 문장', '') + '</span><span class="lk-rab"><i style="width:' + pc + '%;background:' + c.c + '"></i></span><b>' + pc + '%</b></div>'; });
         extra += '<div class="lk-rbox"><b>과목별 정답률</b>' + (trows ? '<div class="lk-raccs">' + trows + '</div>' : '<p class="lk-rnone">문제를 풀면 과목마다 정답률이 쌓여요.</p>') + '</div>';
-        var cells = '', start = new Date(now - 125 * 86400000); start = new Date(start.getFullYear(), start.getMonth(), start.getDate() - start.getDay());
-        for(var w = 0; w < 18; w++){ cells += '<div class="lk-hcol">'; for(var dd = 0; dd < 7; dd++){ var tt = start.getTime() + (w * 7 + dd) * 86400000; var day = L.days[KGLook.dkey(tt)], q = day ? day.g + day.s : 0; var lv = tt > now ? -1 : q >= 30 ? 3 : q >= 10 ? 2 : q > 0 ? 1 : 0; cells += '<i class="lk-h' + lv + '"></i>'; } cells += '</div>'; }
-        extra += '<div class="lk-rbox"><div class="lk-rbh"><b>공부한 날</b><span>최근 18주 · ' + days + '일 연속</span></div><div class="lk-heat">' + cells + '</div>' +
+        extra += '<div class="lk-rbox"><div class="lk-rbh"><b>공부한 날</b><span>최근 18주 · ' + days + '일 연속</span></div>' + (KGLook.heatHTML ? KGLook.heatHTML(L, days) : '') +
           '<p class="lk-rnone">날짜별 기록은 ' + L.since.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$2월 $3일') + '부터 모으고 있어요.</p></div>';
       }
     }catch(e){}

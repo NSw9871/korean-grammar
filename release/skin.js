@@ -183,7 +183,7 @@ function mapView(){
     seg.list.forEach(function(s, i){
       var x = Math.round(XS[pxi % XS.length] * KX); pxi++;
       pts.push({ x: x, y: y + 33, s: s });
-      if(cur && s.id === cur.id) y += 104 + 140; else y += s.sp ? 104 : 84;
+      if(cur && s.id === cur.id) y += 104 + 140; else y += 84;
       (spots[i] || []).forEach(function(g){ pts.push({ g: g, y: y + 29, at: i, lv: seg.lv, llist: seg.list }); y += 90; });
       if(i % 3 === 1 && i < seg.list.length - 1){
         var _cx = Math.round(XS[pxi % XS.length] * KX); pxi++;
@@ -766,7 +766,7 @@ function recordView(){
   var tsec = 0, tq = 0, wk = [], mx = 1;
   if(Lg){
     var DAYN = ['일', '월', '화', '수', '목', '금', '토'], now = Date.now();
-    for(var i = 6; i >= 0; i--){ var t = now - i * 864e5, d = Lg.days[KGLook.dkey(t)] || { g: 0, s: 0, t: 0 }; wk.push({ n: i === 0 ? '오늘' : DAYN[new Date(t).getDay()], g: d.g || 0, s: d.s || 0 }); tsec += d.t || 0; tq += (d.g || 0) + (d.s || 0); mx = Math.max(mx, (d.g || 0) + (d.s || 0)); }
+    for(var i = 6; i >= 0; i--){ var dt = new Date(now); var cd = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - i); var d = Lg.days[KGLook.dkey(cd.getTime())] || { g: 0, s: 0, t: 0 }; var dc = (KGLook.dayCount ? KGLook.dayCount(d) : ((d.g || 0) + (d.s || 0))); var dg = (d && typeof d === 'object' ? (d.g || 0) : dc), ds = (d && typeof d === 'object' ? (d.s || 0) : 0); if(dg === 0 && ds === 0 && dc > 0) dg = dc; wk.push({ n: i === 0 ? '오늘' : DAYN[cd.getDay()], g: dg, s: ds }); tsec += (d && d.t) || 0; tq += dc; mx = Math.max(mx, dc); }
   }
   var hh = Math.floor(tsec / 3600), mm = Math.round((tsec % 3600) / 60);
   if(Lg) h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 18px 0">' +
@@ -779,10 +779,8 @@ function recordView(){
     var rows = '';
     COURSES.forEach(function(c){ var a = Lg.topics[c.id]; if(!a || !a[1]) return; var pc = Math.round(a[0] * 100 / a[1]); rows += '<div style="display:flex;align-items:center;gap:10px"><span style="width:70px;font-size:13.5px;font-weight:700">' + E(cName(c.id)) + '</span><span style="flex:1;height:10px;border-radius:99px;background:#ECEDF3;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;border-radius:99px;background:' + c.c + '"></i></span><span style="width:38px;text-align:right;font-size:13.5px;font-weight:900">' + pc + '%</span></div>'; });
     h += '<div class="sk-card" style="margin:12px 18px 0;padding:16px"><b style="font-size:15px">과목별 정답률</b>' + (rows ? '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">' + rows + '</div>' : '<p class="sk-sub" style="margin-top:8px">문제를 풀면 과목마다 정답률이 쌓여요.</p>') + '</div>';
-    var cells = '', now2 = Date.now(), start = new Date(now2 - 125 * 864e5); start = new Date(start.getFullYear(), start.getMonth(), start.getDate() - start.getDay());
-    var COL = ['#ECEDF3', '#DCD6FF', '#B7ABFA', '#6B5BEF'];
-    for(var w = 0; w < 18; w++){ cells += '<span style="display:flex;flex-direction:column;gap:3px">'; for(var dd = 0; dd < 7; dd++){ var tt = start.getTime() + (w * 7 + dd) * 864e5, day = Lg.days[KGLook.dkey(tt)], q = day ? (day.g || 0) + (day.s || 0) : 0; var lv = tt > now2 ? -1 : q >= 30 ? 3 : q >= 10 ? 2 : q > 0 ? 1 : 0; cells += '<i style="display:block;width:13px;height:13px;border-radius:4px;background:' + (lv < 0 ? 'transparent' : COL[lv]) + '"></i>'; } cells += '</span>'; }
-    h += '<div class="sk-card" style="margin:12px 18px 0;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">공부한 날</b><span class="sk-sub" style="font-size:12px">최근 18주 · ' + days + '일 연속</span></div><div role="img" aria-label="최근 18주 동안 공부한 날 기록, ' + days + '일 연속" style="display:flex;gap:3px;margin-top:10px;justify-content:space-between;overflow-x:auto">' + cells + '</div><p class="sk-sub" style="font-size:12px;margin-top:8px">날짜별 기록은 ' + E(String(Lg.since).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$2월 $3일')) + '부터 모으고 있어요.</p></div>';
+    var heatBody = (KGLook.heatHTML ? KGLook.heatHTML(Lg, days) : '');
+    h += '<div class="sk-card" style="margin:12px 18px 0;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">공부한 날</b><span class="sk-sub" style="font-size:12px">최근 18주 · ' + days + '일 연속</span></div>' + heatBody + '<p class="sk-sub" style="font-size:12px;margin-top:8px">날짜별 기록은 ' + E(String(Lg.since).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$2월 $3일')) + '부터 모으고 있어요.</p></div>';
   }
   h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 18px 0">' + [['모은 XP', totalXP().toLocaleString('ko-KR'), '#9D6700'], ['끝낸 단계', doneN, '#4B3BC9'], ['최고 연속 정답', bestS + '문제', '#C9661A']].map(function(x){
     return '<div class="sk-card" style="padding:12px 8px;text-align:center"><p class="sk-sub" style="font-size:12px">' + x[0] + '</p><p style="font-size:20px;font-weight:900;color:' + x[2] + ';margin-top:2px">' + x[1] + '</p></div>';

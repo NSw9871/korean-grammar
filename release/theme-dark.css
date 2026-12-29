@@ -403,8 +403,21 @@ html[data-theme="dark"] .lk-rbar span{color:#B6B9C3}
 html[data-theme="dark"] .lk-rbar span.on{color:#E6E7EF}
 html[data-theme="dark"] .lk-rab{background:#2C3040}
 html[data-theme="dark"] .lk-rnone{color:#B6B9C3}
-html[data-theme="dark"] .lk-heat i{background:#2C3040}
-html[data-theme="dark"] .lk-heat i.lk-h1{background:#312B5F}
+html[data-theme="dark"] .lk-heat i,html[data-theme="dark"] .lk-heat i.lk-h0,html[data-theme="dark"] .lk-heat-legend i.lk-h0{background:#2C3040}
+html[data-theme="dark"] .lk-heat i.lk-h-1{background:transparent}
+html[data-theme="dark"] .lk-heat i.lk-hsel{outline-color:#DCD2FF}
+html[data-theme="dark"] .lk-heat i.lk-h1,html[data-theme="dark"] .lk-heat-legend i.lk-h1{background:#2D2854}
+html[data-theme="dark"] .lk-heat i.lk-h2,html[data-theme="dark"] .lk-heat-legend i.lk-h2{background:#383070}
+html[data-theme="dark"] .lk-heat i.lk-h3,html[data-theme="dark"] .lk-heat-legend i.lk-h3{background:#463B8E}
+html[data-theme="dark"] .lk-heat i.lk-h4,html[data-theme="dark"] .lk-heat-legend i.lk-h4{background:#5748AC}
+html[data-theme="dark"] .lk-heat i.lk-h5,html[data-theme="dark"] .lk-heat-legend i.lk-h5{background:#6A57C9}
+html[data-theme="dark"] .lk-heat i.lk-h6,html[data-theme="dark"] .lk-heat-legend i.lk-h6{background:#7E69DE}
+html[data-theme="dark"] .lk-heat i.lk-h7,html[data-theme="dark"] .lk-heat-legend i.lk-h7{background:#937DF0}
+html[data-theme="dark"] .lk-heat i.lk-h8,html[data-theme="dark"] .lk-heat-legend i.lk-h8{background:#A994FA}
+html[data-theme="dark"] .lk-heat i.lk-h9,html[data-theme="dark"] .lk-heat-legend i.lk-h9{background:#C0B0FF}
+html[data-theme="dark"] .lk-heat i.lk-h10,html[data-theme="dark"] .lk-heat-legend i.lk-h10{background:#DCD2FF}
+html[data-theme="dark"] .lk-heat-legend{color:#B6B9C3}
+html[data-theme="dark"] .lk-heat-tip{color:#C7C9D1}
 html[data-theme="dark"][data-rd] #mg2{background:#12141F!important}
 html[data-theme="dark"][data-rd] #mg2 .m2-top,html[data-theme="dark"][data-rd] #mg2 .m2-chips{background:#12141F}
 html[data-theme="dark"] #sk .sk-ph{background:#12141F;color:#E6E7EF}
