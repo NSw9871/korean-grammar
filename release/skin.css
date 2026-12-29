@@ -533,3 +533,198 @@ html, body { scroll-padding-top: 0; }
 }
 #sk[data-noanim] .kg-panda-char,#sk[data-noanim] .kg-panda-ears,
 body.calm .kg-panda-char,body.calm .kg-panda-ears{animation:none !important}
+
+/* M119: 홈 3×3 단원 카드 — 모바일 .sk-card margin/padding 강제 규칙 차단, 좁은 간격·3D 입체 버튼·1줄 정렬 */
+#sk .sk-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 14px 0;
+  box-sizing: border-box;
+}
+#sk .sk-topic-card {
+  margin: 0 !important;
+  padding: 10px 4px 9px !important;
+  min-height: 88px;
+  height: 100%;
+  border-radius: 18px !important;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-decoration: none;
+  color: #1E2030;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E5F0;
+  border-bottom: 4px solid #CBD0E0;
+  box-shadow: 0 3px 0 #CBD0E0, 0 5px 12px rgba(30, 32, 48, .06) !important;
+  cursor: pointer;
+  transition: transform .10s ease, box-shadow .10s ease, border-color .15s ease;
+  overflow: hidden;
+}
+#sk .sk-topic-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #CBD0E0, 0 2px 6px rgba(30, 32, 48, .08) !important;
+}
+#sk .sk-topic-card.is-on {
+  border-color: #6B5BEF;
+  border-bottom-color: #4F3FD0;
+  box-shadow: 0 3px 0 #4F3FD0, 0 6px 14px rgba(107, 91, 239, .20) !important;
+}
+#sk .sk-topic-card.is-on:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #4F3FD0, 0 2px 6px rgba(107, 91, 239, .18) !important;
+}
+#sk .sk-topic-card.is-off {
+  opacity: .55;
+}
+#sk .sk-topic-ic {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18);
+}
+#sk .sk-topic-nm {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(12px, 3.3vw, 13.5px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+#sk .sk-topic-ct {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(10.5px, 2.8vw, 11.5px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #686C7E;
+  white-space: nowrap;
+  word-break: keep-all;
+  margin-top: -2px;
+  text-align: center;
+}
+body.dark #sk .sk-topic-card,
+html.kg-dark #sk .sk-topic-card,
+[data-theme="dark"] #sk .sk-topic-card {
+  background: #23263A;
+  color: #F1F3FA;
+  border-color: #383C57;
+  border-bottom-color: #161826;
+  box-shadow: 0 3px 0 #161826, 0 6px 14px rgba(0, 0, 0, .28) !important;
+}
+body.dark #sk .sk-topic-card.is-on,
+html.kg-dark #sk .sk-topic-card.is-on,
+[data-theme="dark"] #sk .sk-topic-card.is-on {
+  border-color: #8B7DFF;
+  border-bottom-color: #5B4CE0;
+  box-shadow: 0 3px 0 #5B4CE0, 0 6px 16px rgba(139, 125, 255, .28) !important;
+}
+body.dark #sk .sk-topic-ct,
+html.kg-dark #sk .sk-topic-ct,
+[data-theme="dark"] #sk .sk-topic-ct {
+  color: #A5AAC2;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sk .sk-topic-card { transition: none !important; }
+}
+
+/* M119(추가): 학습 화면 맨 윗줄 — 모바일 .sk-card margin/padding 차단, 좁은 간격(6px)·과목명 전체 표시 */
+#sk .sk-map-topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 0;
+  z-index: 3;
+  box-sizing: border-box;
+}
+#sk .sk-map-topic {
+  margin: 0 !important;
+  padding: 0 10px !important;
+  flex: 1 1 auto !important;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  border-radius: 15px !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  font: inherit;
+  font-size: clamp(13.5px, 3.7vw, 15.5px);
+  font-weight: 800;
+  color: #1E2030;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#sk .sk-map-topic-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+#sk .sk-map-topic-tx {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: visible;
+  letter-spacing: -0.025em;
+}
+#sk .sk-map-topic > svg {
+  flex: none;
+}
+#sk .sk-map-xp {
+  margin: 0 !important;
+  padding: 0 10px !important;
+  flex: 0 0 auto !important;
+  height: 46px;
+  border-radius: 15px !important;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+#sk .sk-map-quest {
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: 0 0 46px !important;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px !important;
+  color: #C98A00;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+body.dark #sk .sk-map-topic,
+html.kg-dark #sk .sk-map-topic,
+[data-theme="dark"] #sk .sk-map-topic {
+  color: #F1F3FA;
+}
