@@ -108,7 +108,7 @@ function soundRight(){ sfx("right"); }
 function soundWrong(){ sfx("wrong"); }
 function soundFinish(pf){ sfx(pf === true ? "perfect" : "finish"); }
 
-var NM={right:"정답",wrong:"오답",place:"카드 놓기",tick:"작은 누름",streak:"5개 연속 정답",recap:"다섯 문항 정리",finish:"한 판 끝",perfect:"한 판 완벽",unlock:"새 단계 열림"};
+var NM={right:"정답",wrong:"오답",place:"카드 놓기",tick:"작은 누름",streak:"5개 연속 정답",recap:"다섯 문항 정리",finish:"한 판 끝",perfect:"완벽해요",unlock:"새 단계 열림"};
 Object.keys(NM).forEach(function(k){var b=document.createElement("button");b.textContent=NM[k];b.onclick=function(){sfx(k);};document.getElementById("bt").appendChild(b);});
 function drawLv(){var h="";for(var i=1;i<=5;i++)h+='<button data-v="'+i+'" class="'+(sfxLv()===i?"on":"")+'">'+i+'</button>';document.getElementById("lv").innerHTML=h;}
 document.getElementById("lv").onclick=function(e){var v=e.target.getAttribute("data-v");if(!v)return;localStorage.setItem("kgchk_v4.v1.rd.sfxLv",v);drawLv();sfx("right");};drawLv();

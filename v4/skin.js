@@ -672,7 +672,13 @@ function expBox(it, col, wexp){
   if(it.type === 'order' && it.answer && it.cards){
     ordLine = '<p class="sk-ordans" style="font-size:14.5px;line-height:1.6;margin-top:6px;font-weight:700;color:#1E2030">' + E(it.answer.map(function(i){ return plain(it.cards[i]); }).join(' ')) + '</p>';
   }
-  return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p>' + pickedLine + ordLine + (it.exp ? '<p class="sk-expb" style="font-size:14.5px;line-height:1.65;margin-top:6px">' + Rt(it.exp) + '</p>' : '') + '</div>';
+  return '<div style="margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px"><p style="font-size:13px;font-weight:900;color:' + col + '">해설' + (it.base ? ' · ' + E(it.base) : '') + '</p>' + pickedLine + ordLine + (it.exp ? '<p class="sk-expb" style="font-size:14.5px;line-height:1.65;margin-top:6px">' + fmtHanjaGloss(Rt(it.exp)) + '</p>' : '') + '</div>';
+}
+function fmtHanjaGloss(htmlStr){
+  return String(htmlStr || '').replace(/\s*\[한자 풀이:\s*([^\]]+)\]/g, function(_, inner){
+    var clean = inner.replace(/\s*·\s*/g, '·').replace(/\s*\/\s*/g, ' / ');
+    return '<span class="kg-hanja-gloss">' + clean + '</span>';
+  });
 }
 function hintSheet(){
   var st = run ? (STAGE_FULL[run.stageId] || stageNow()) : null, c = conceptOf(st);
@@ -1774,7 +1780,7 @@ window.KGSkin = { SK: SK, draw: skDraw, on: ON, pathOf: pathOf, mgSpotOpen: mgSp
     var secs = Math.max(0, Math.floor(((r.endedAt || Date.now()) - (r.startedAt || Date.now())) / 1000));
     var pct = Math.round(r.correct / Math.max(1, r.len) * 100);
     var line = r.review ? (r.passed ? '복습 합산 ' + r.revPct + '%로 통과했어요!' : '복습 합산 ' + r.revPct + '% · 90% 이상이면 통과예요.') : pct < 80 ? r.len + '문항을 끝까지 풀었어요. 80점이 넘으면 통과예요.' : r.len + '문항을 끝까지 풀었어요.';
-    var o = ovOpen('<div class="skx-hero"></div><h2 class="skx-h big">' + (r.review ? '복습 끝!' : pct === 100 ? '한 판 완벽!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + '</p>', function(){ resWait = false; try{ doResult(); }catch(e){} }, '한 판 끝');
+    var o = ovOpen('<div class="skx-hero"></div><h2 class="skx-h big">' + (r.review ? '복습 끝!' : pct === 100 ? '완벽해요!' : '한 판 끝!') + '</h2><p class="skx-sub">' + line + '</p>', function(){ resWait = false; try{ doResult(); }catch(e){} }, '한 판 끝');
     if(o) resWait = true; /* 11회차 [2]: 덮개를 연 뒤에 기다림 표시 */
     if(o && art){ art.removeAttribute('style'); art.className = 'skx-art'; Array.prototype.slice.call(art.children).forEach(function(ch){ if(ch.tagName === 'SPAN') drop(ch); }); o.querySelector('.skx-hero').appendChild(art); }
   }

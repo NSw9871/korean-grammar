@@ -483,3 +483,17 @@ html[data-calm] #sk *{animation:none!important;transition:none!important}
 #sk .sk-ph.sk-scr { scroll-padding-top: 0; }
 #sk .sk-ph.sk-scr:has(.sk-tray) { padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px)) !important; }
 html, body { scroll-padding-top: 0; }
+
+/* M117: 고사성어 각 글자 뜻(훈음+한자) 보조 줄 — 모바일 1줄 compact 표시 */
+.kg-hanja-gloss {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(9.5px, 2.55vw, 11.5px);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #5B5F73;
+  font-weight: 600;
+}

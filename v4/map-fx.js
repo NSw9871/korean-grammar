@@ -6,21 +6,21 @@
 (function(global){
   'use strict';
 
-  /* 1. 동적 N칸 분할 원형 SVG 링 (버튼 72x66 + 하단 3D 그림자 7px → 시각적 높이 73px, 중심 y+3.5px) */
-  function arcPath(cx, cy, r, startDeg, endDeg){
+  /* 1. 동적 N칸 분할 타원 SVG 링 — 버튼(72x66) + 하단 기둥(7px) = 72x73 전체 외곽선 기준 상·하·좌·우 동일 9px 간격 (M117e) */
+  function arcPath(cx, cy, rx, ry, startDeg, endDeg){
     var rad = Math.PI / 180;
     var s = (startDeg - 90) * rad;
     var e = (endDeg - 90) * rad;
-    var x1 = cx + r * Math.cos(s), y1 = cy + r * Math.sin(s);
-    var x2 = cx + r * Math.cos(e), y2 = cy + r * Math.sin(e);
+    var x1 = cx + rx * Math.cos(s), y1 = cy + ry * Math.sin(s);
+    var x2 = cx + rx * Math.cos(e), y2 = cy + ry * Math.sin(e);
     var large = (endDeg - startDeg) > 180 ? 1 : 0;
-    return 'M ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2);
+    return 'M ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2);
   }
 
   function ringHTML(totalRounds, completedRounds, px, py){
     var N = Math.max(1, Math.floor(Number(totalRounds) || 1));
     var done = Math.max(0, Math.min(N, Math.floor(Number(completedRounds) || 0)));
-    var size = 112, cx = 56, cy = 56, r = 47, yOffset = 3.5;
+    var size = 114, cx = 57, cy = 57, rx = 47.75, ry = 48.25, yOffset = 3.5;
     var gap = N === 1 ? 0 : 12;
     var seg = (360 - gap * N) / N;
     var paths = '';
@@ -29,21 +29,21 @@
       var en = st + seg;
       var col = i < done ? '#18B47B' : (i === done ? '#6B5BEF' : '#DCDDE6');
       var op = i < done ? '1' : (i === done ? '0.95' : '0.85');
-      paths += '<path d="' + arcPath(cx, cy, r, st, en) + '" fill="none" stroke="' + col + '" stroke-width="5.5" stroke-linecap="round" opacity="' + op + '" data-seg="' + i + '" data-done="' + (i < done) + '"/>';
+      paths += '<path d="' + arcPath(cx, cy, rx, ry, st, en) + '" fill="none" stroke="' + col + '" stroke-width="5.5" stroke-linecap="round" opacity="' + op + '" data-seg="' + i + '" data-done="' + (i < done) + '"/>';
     }
     return '<div class="kgm-ring-wrap" data-kgm-ring="' + N + '" data-kgm-done="' + done + '" style="left:' + (px - size / 2) + 'px;top:' + (py - size / 2 + yOffset) + 'px;width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' +
       '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '">' + paths + '</svg></div>';
   }
 
-  /* 2. 하늘색 전기(번개) 흐름 SVG — 버튼 중앙(아이콘 위)을 좌하→우상으로 대각선 횡단 (M109) */
+  /* 2. 하늘색 전기(번개) 흐름 SVG — 버튼 표면(72x66) 끝에서 끝까지만 클리핑 (M117e) */
   function lightningHTML(px, py){
-    var size = 114, yOffset = 3.5;
-    return '<div class="kgm-zap-wrap" data-kgm-zap="1" style="left:' + (px - size / 2) + 'px;top:' + (py - size / 2 + yOffset) + 'px;width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' +
-      '<svg viewBox="0 0 114 114" width="114" height="114">' +
-      '<path class="kgm-zap-path z1" d="M 10 86 L 26 68 L 36 78 L 52 40 L 66 60 L 79 44 L 104 30"/>' +
-      '<path class="kgm-zap-path z2" d="M 10 86 L 26 68 L 36 78 L 52 40 L 66 60 L 79 44 L 104 30"/>' +
-      '<circle class="kgm-zap-spark s1" cx="22" cy="36" r="3"/>' +
-      '<circle class="kgm-zap-spark s2" cx="92" cy="76" r="2.6"/>' +
+    var w = 72, h = 66;
+    return '<div class="kgm-zap-wrap" data-kgm-zap="1" style="left:' + (px - w / 2) + 'px;top:' + (py - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px" aria-hidden="true">' +
+      '<svg viewBox="0 0 72 66" width="72" height="66">' +
+      '<path class="kgm-zap-path z1" d="M 6 50 L 18 39 L 25 46 L 36 22 L 46 36 L 56 26 L 66 16"/>' +
+      '<path class="kgm-zap-path z2" d="M 6 50 L 18 39 L 25 46 L 36 22 L 46 36 L 56 26 L 66 16"/>' +
+      '<circle class="kgm-zap-spark s1" cx="18" cy="24" r="2.2"/>' +
+      '<circle class="kgm-zap-spark s2" cx="55" cy="44" r="2"/>' +
       '</svg></div>';
   }
 
